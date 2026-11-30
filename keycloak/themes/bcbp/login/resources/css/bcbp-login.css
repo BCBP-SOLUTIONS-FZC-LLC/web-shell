@@ -64,11 +64,12 @@
   position: relative;
   width: 100%;
   max-width: 420px;
-  /* Frosted glass: a dark-blue tint at 50% over a blur of the picture behind (it shows through, softened), a thin
-     light edge, rounded corners. The tint keeps the white text over 4.5:1 on both the sky and the pavement. */
-  background: rgba(30, 27, 75, 0.5);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  /* Frosted glass in the theme's colours: the pink-to-violet-to-indigo of the Sign In button as a gradient at 60%
+     opacity over a blur of the picture behind, which shows through it, softened. The 60% keeps the white text over
+     4.5:1 on both the sky and the pavement. */
+  background: linear-gradient(145deg, rgba(190, 24, 93, 0.6) 0%, rgba(109, 40, 217, 0.6) 55%, rgba(67, 56, 202, 0.6) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 20px;
   padding: 1.65rem 1.75rem 1.5rem;
@@ -120,7 +121,7 @@
 .bcbp-field input:-webkit-autofill {
   -webkit-text-fill-color: #fff;
   caret-color: #fff;
-  box-shadow: 0 0 0 1000px rgba(60, 56, 130, 0.9) inset;
+  box-shadow: 0 0 0 1000px rgba(88, 52, 190, 0.92) inset;
 }
 
 .bcbp-field input:focus {
