@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useShellText } from '../../shared/i18n'
 import { HELP_LINK, LEGAL_LINKS, published } from '../../shared/constants/links'
 
@@ -14,16 +15,55 @@ export function HelpLink({ className }: { className: string }) {
 }
 
 /** "New to BCBP Solutions? Start a free trial", at the bottom of the sign-in section, when the sign-up URL is set. */
-export function SignupLink({ href, className }: { href: string | undefined; className: string }) {
+export function SignupLink({ href, onOpen, className }: { href: string | undefined; onOpen: () => void; className: string }) {
   const text = useShellText()
   if (!href) return null
   return (
     <p className="mt-6 text-center text-sm text-gray-600">
       {text('login.signup.prompt')}{' '}
-      <a href={href} className={className}>
+      {/* A real link (new-tab and copy still work); a plain click swaps the panel instead of leaving the page. */}
+      <a
+        href={href}
+        className={className}
+        onClick={(e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          onOpen()
+        }}
+      >
         {text('login.signup.link')}
       </a>
     </p>
+  )
+}
+
+/**
+ * The sign-up page in place of the sign-in form (the sign-up app, framed): "Back to login" returns. The frame is
+ * sandboxed with only what the page needs (scripts, its own origin for its cookie, forms, popups for its legal
+ * links, and top navigation on a click so its "Go to sign in" leaves the frame).
+ */
+export function SignupPanel({ href, onBack }: { href: string; onBack: () => void }) {
+  const text = useShellText()
+  const back = useRef<HTMLButtonElement>(null)
+  useEffect(() => back.current?.focus(), [])
+  return (
+    <div className="flex min-h-dvh flex-1 flex-col">
+      <button
+        ref={back}
+        type="button"
+        onClick={onBack}
+        className="cursor-pointer self-start border-0 bg-transparent px-8 pb-2 pt-6 text-sm font-medium text-[#6d5efc] hover:underline sm:px-12"
+      >
+        ← {text('login.signup.back')}
+      </button>
+      <iframe
+        src={href}
+        title={text('login.signup.frame')}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
+        referrerPolicy="strict-origin"
+        className="w-full flex-1 border-0"
+      />
+    </div>
   )
 }
 
