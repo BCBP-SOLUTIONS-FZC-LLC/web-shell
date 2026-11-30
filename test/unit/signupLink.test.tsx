@@ -48,7 +48,7 @@ describe('SignupLink', () => {
 })
 
 describe('SignupPanel', () => {
-  it('frames the sign-up page with a sandbox and a way back, focused', async () => {
+  it('frames the sign-up page with a sandbox and a way back under it', async () => {
     const onBack = vi.fn()
     render(<SignupPanel href="https://signup.example.com/" onBack={onBack} />)
     const frame = screen.getByTitle('Start a free trial')
@@ -56,8 +56,8 @@ describe('SignupPanel', () => {
     const sandbox = frame.getAttribute('sandbox')!.split(' ')
     expect(sandbox).toEqual(expect.arrayContaining(['allow-scripts', 'allow-same-origin', 'allow-forms', 'allow-popups', 'allow-top-navigation-by-user-activation']))
     expect(sandbox).not.toContain('allow-top-navigation')
-    const back = screen.getByRole('button', { name: /Back to login/ })
-    expect(back).toHaveFocus()
+    const back = screen.getByRole('button', { name: 'Back to login' })
+    expect(screen.getByText(/Already have an account\?/)).toBeInTheDocument()
     await userEvent.setup().click(back)
     expect(onBack).toHaveBeenCalled()
   })

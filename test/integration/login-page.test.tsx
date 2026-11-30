@@ -34,7 +34,7 @@ describe.each(pages)('login page %s', (_name, LoginPage) => {
     expect(screen.getByTitle('Start a free trial')).toHaveAttribute('src', 'https://signup.example.com/')
     expect(screen.queryByRole('textbox', { name: /work email or workspace name/i })).toBeNull()
     expect(screen.getByRole('img', { name: 'Beyond Code' })).toBeInTheDocument() // the hero stays
-    await user.click(screen.getByRole('button', { name: /Back to login/ }))
+    await user.click(screen.getByRole('button', { name: 'Back to login' }))
     expect(screen.queryByTitle('Start a free trial')).toBeNull()
     expect(emailBox()).toHaveValue('ada@bcbp.com')
   })
