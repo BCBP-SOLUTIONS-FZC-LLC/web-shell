@@ -13,6 +13,8 @@ export type LoginPageProps = {
    * shows. Without it, "Forgot your password?" is not shown.
    */
   onForgotPassword?: (identifier: string) => Promise<void>
+  /** The sign-up page's URL (runtime flag `signup.url`, validated by the bootstrap); without it no sign-up link is shown. */
+  signupUrl?: string | undefined
   /** A message from the bootstrap (a catalogue key), e.g. why the last sign-in did not complete. */
   notice?: ShellKey | null
   /** "Remember Email": given by the composition root (the page never touches storage itself). */

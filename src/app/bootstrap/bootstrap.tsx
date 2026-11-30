@@ -47,6 +47,7 @@ import { loadWorkspaceStatus } from '../../application/use-cases/loadWorkspaceSt
 import { readOnlyUntil, recentlyUpgraded, workspaceBanners } from '../../domain/rules/workspaceBanners'
 import { isPageWorkspace } from '../../domain/rules/workspaceAccess'
 import { passwordResetUrl } from '../../infrastructure/auth/passwordReset'
+import { signupUrlFromFlags } from '../../infrastructure/auth/signupUrl'
 import { localStorageRememberedEmail } from '../../infrastructure/storage/rememberedEmail'
 import { shellNavigator } from '../../infrastructure/federation/navigator'
 import { permissions } from '../../domain/rules/permissions'
@@ -173,6 +174,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       open: (url) => window.location.assign(url),
     }),
     rememberedEmail: localStorageRememberedEmail,
+    signupUrl: signupUrlFromFlags(),
   }
 
   const idp = createOidcProvider(cfg.auth, workspaceResolver)
