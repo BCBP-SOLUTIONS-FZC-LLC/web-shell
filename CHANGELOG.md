@@ -10,6 +10,9 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed (2026-11-30 — the Keycloak sign-in card is a translucent gradient with rounded corners)
+**The sign-in card of the `bcbp` Keycloak login theme has a soft white-to-pink/violet gradient at 80–92% opacity over a 14px backdrop blur, and 20px rounded corners.** `keycloak/themes/bcbp/login/resources/css/bcbp-login.css`: `.bcbp-card` (it was solid white with square corners); `overflow: hidden` keeps the gradient accent bar at the top inside the rounded corners. The page behind it is still the city picture. The text keeps its contrast: the lightest stop is 80% opaque and the text is `#1a1a2e`. Local-development theme only: the deployed realm's theme is the platform's (Keycloak is not owned here). *(Previously: a solid white card with square corners.)*
+
 ### Changed (2026-11-28 — #ff4fa3 for the selected tab and a notice card's edge)
 **The selected tab (mfe-me's underline, mfe-admin's pill text) and the coloured start edge of a notice card (`.notice`, every kind) are `#ff4fa3` in every remote.** `.shell-page` rules in `src/shared/ui/index.css` (with `!important`, a stopgap like the type and button rules: LLD §15 #23); the notice's other three edges stay the card's white edge. Every kind of notice (error, warning, info) now shares the one colour, so the words, not the colour, say which it is. Pink on the pill's soft pink background and on white is about 2.6–3:1. *(Previously: the brand pink for tabs, and red, amber or violet for notices by kind.)*
 
