@@ -64,10 +64,10 @@
   position: relative;
   width: 100%;
   max-width: 420px;
-  /* Frosted glass in the theme's colours: the pink-to-violet-to-indigo of the Sign In button as a gradient at 60%
-     opacity over a blur of the picture behind, which shows through it, softened. The 60% keeps the white text over
-     4.5:1 on both the sky and the pavement. */
-  background: linear-gradient(145deg, rgba(190, 24, 93, 0.6) 0%, rgba(109, 40, 217, 0.6) 55%, rgba(67, 56, 202, 0.6) 100%);
+  /* Frosted glass in the theme's colours: the pink-to-violet-to-indigo of the Sign In button as a gradient at 30%
+     opacity over a blur of the picture behind, which shows through it, softened. At 30% the white text no longer
+     meets 4.5:1 over the bright sky on its own: a soft dark shadow behind the text carries it. */
+  background: linear-gradient(145deg, rgba(190, 24, 93, 0.3) 0%, rgba(109, 40, 217, 0.3) 55%, rgba(67, 56, 202, 0.3) 100%);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
   backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -75,6 +75,7 @@
   padding: 1.65rem 1.75rem 1.5rem;
   box-shadow: 0 18px 48px rgba(15, 23, 42, 0.25);
   color: #fff;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.55), 0 0 12px rgba(15, 23, 42, 0.35);
 }
 
 .bcbp-title {
