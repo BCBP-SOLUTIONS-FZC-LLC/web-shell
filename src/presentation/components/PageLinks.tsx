@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { useShellText } from '../../shared/i18n'
 import { HELP_LINK, LEGAL_LINKS, published } from '../../shared/constants/links'
 
@@ -44,18 +43,8 @@ export function SignupLink({ href, onOpen, className }: { href: string | undefin
  */
 export function SignupPanel({ href, onBack }: { href: string; onBack: () => void }) {
   const text = useShellText()
-  const back = useRef<HTMLButtonElement>(null)
-  useEffect(() => back.current?.focus(), [])
   return (
     <div className="flex min-h-dvh flex-1 flex-col">
-      <button
-        ref={back}
-        type="button"
-        onClick={onBack}
-        className="cursor-pointer self-start border-0 bg-transparent px-8 pb-2 pt-6 text-sm font-medium text-[#6d5efc] hover:underline sm:px-12"
-      >
-        ← {text('login.signup.back')}
-      </button>
       <iframe
         src={href}
         title={text('login.signup.frame')}
@@ -63,6 +52,13 @@ export function SignupPanel({ href, onBack }: { href: string; onBack: () => void
         referrerPolicy="strict-origin"
         className="w-full flex-1 border-0"
       />
+      {/* The way back sits where the sign-in form's links do: under the section, as the sign-up page's own footer. */}
+      <p className="m-0 px-8 pb-6 pt-2 text-center text-sm text-gray-600">
+        {text('login.signup.haveAccount')}{' '}
+        <button type="button" onClick={onBack} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-[#6d5efc] hover:underline">
+          {text('login.signup.back')}
+        </button>
+      </p>
     </div>
   )
 }
