@@ -11,7 +11,7 @@ import image6 from '../../../shared/ui/assets/images/image6.jpg'
 import image7 from '../../../shared/ui/assets/images/image7.jpg'
 import image8 from '../../../shared/ui/assets/images/image8.jpg'
 import image9 from '../../../shared/ui/assets/images/image9.jpg'
-import { ForgotPasswordButton, HelpLink, LegalFooter, SignupLink } from '../../components/PageLinks'
+import { ForgotPasswordButton, HelpLink, LegalFooter, SignupLink, SignupPanel } from '../../components/PageLinks'
 import { MAX_IDENTIFIER_LENGTH } from '../../../domain/rules/identifier'
 import { useShellText, type ShellKey } from '../../../shared/i18n'
 
@@ -41,6 +41,7 @@ export default function LoginPage({ onContinue, onForgotPassword, rememberedEmai
     useEmailSignIn(onContinue, rememberedEmail, onForgotPassword)
   const text = useShellText()
   const linkClass = 'font-medium text-[#6d5efc] no-underline hover:underline'
+  const [view, setView] = useState<'login' | 'signup'>('login')
   const [slide, setSlide] = useState(0)
   const [settledSlide, setSettledSlide] = useState(0)
   const [loadedSlides, setLoadedSlides] = useState<ReadonlySet<number>>(() => new Set())
@@ -197,6 +198,9 @@ export default function LoginPage({ onContinue, onForgotPassword, rememberedEmai
       </section>
 
       <aside className="relative z-20 flex w-full shrink-0 flex-col bg-white text-gray-900 lg:w-[min(100%,30rem)] lg:shadow-[-16px_0_40px_rgba(6,16,24,0.18)] xl:w-[34rem]">
+        {view === 'signup' && signupUrl ? (
+          <SignupPanel href={signupUrl} onBack={() => setView('login')} />
+        ) : (
         <div className="flex flex-1 flex-col justify-center px-8 py-12 sm:px-12">
           <div className="mb-10 flex items-center gap-3">
             <img
@@ -271,9 +275,9 @@ export default function LoginPage({ onContinue, onForgotPassword, rememberedEmai
             />
             <HelpLink className={linkClass} />
           </div>
-          <SignupLink href={signupUrl} className={linkClass} />
+          <SignupLink href={signupUrl} onOpen={() => setView('signup')} className={linkClass} />
         </div>
-
+        )}
         <LegalFooter
           className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-8 pb-6 text-[0.7rem] text-gray-400"
           linkClassName="no-underline hover:underline"

@@ -1,10 +1,11 @@
 // The sign-in page's "Start a free trial" link: the URL is the runtime flag `signup.url`, validated by the
 // infrastructure helper; the component only renders what it is given.
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createTestPlatform } from '@bcbp-solutions-fzc-llc/frontend-sdk/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { safeSignupUrl, signupUrlFromFlags } from '../../src/infrastructure/auth/signupUrl'
-import { SignupLink } from '../../src/presentation/components/PageLinks'
+import { SignupLink, SignupPanel } from '../../src/presentation/components/PageLinks'
 
 describe('safeSignupUrl', () => {
   it('accepts https, and http only on localhost', () => {
@@ -30,14 +31,34 @@ describe('signupUrlFromFlags', () => {
 
 describe('SignupLink', () => {
   it('renders nothing without a URL', () => {
-    const { container } = render(<SignupLink href={undefined} className="l" />)
+    const { container } = render(<SignupLink href={undefined} onOpen={() => undefined} className="l" />)
     expect(container).toBeEmptyDOMElement()
   })
-  it('renders the prompt and the link, in the same tab', () => {
-    render(<SignupLink href="https://signup.example.com/" className="l" />)
+  it('a plain click swaps the panel (no navigation); a modified click keeps the link working', async () => {
+    const onOpen = vi.fn()
+    render(<SignupLink href="https://signup.example.com/" onOpen={onOpen} className="l" />)
     expect(screen.getByText(/New to BCBP Solutions\?/)).toBeInTheDocument()
     const a = screen.getByRole('link', { name: 'Start a free trial' })
     expect(a).toHaveAttribute('href', 'https://signup.example.com/')
-    expect(a).not.toHaveAttribute('target')
+    await userEvent.setup().click(a)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    for (const mod of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { button: 1 }]) fireEvent.click(a, mod)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SignupPanel', () => {
+  it('frames the sign-up page with a sandbox and a way back, focused', async () => {
+    const onBack = vi.fn()
+    render(<SignupPanel href="https://signup.example.com/" onBack={onBack} />)
+    const frame = screen.getByTitle('Start a free trial')
+    expect(frame).toHaveAttribute('src', 'https://signup.example.com/')
+    const sandbox = frame.getAttribute('sandbox')!.split(' ')
+    expect(sandbox).toEqual(expect.arrayContaining(['allow-scripts', 'allow-same-origin', 'allow-forms', 'allow-popups', 'allow-top-navigation-by-user-activation']))
+    expect(sandbox).not.toContain('allow-top-navigation')
+    const back = screen.getByRole('button', { name: /Back to login/ })
+    expect(back).toHaveFocus()
+    await userEvent.setup().click(back)
+    expect(onBack).toHaveBeenCalled()
   })
 })

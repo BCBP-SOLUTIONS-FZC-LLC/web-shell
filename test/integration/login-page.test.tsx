@@ -21,6 +21,24 @@ describe.each(pages)('login page %s', (_name, LoginPage) => {
     expect(screen.getByText('Safety & Compliance')).toBeInTheDocument()
   })
 
+  it('shows no sign-up link without a sign-up URL', () => {
+    render(<LoginPage rememberedEmail={remembered} onContinue={vi.fn()} />)
+    expect(screen.queryByRole('link', { name: 'Start a free trial' })).toBeNull()
+  })
+
+  it('swaps the sign-in section for the sign-up page and back, keeping what was typed', async () => {
+    const user = userEvent.setup()
+    render(<LoginPage rememberedEmail={remembered} onContinue={vi.fn()} signupUrl="https://signup.example.com/" />)
+    await user.type(emailBox(), 'ada@bcbp.com')
+    await user.click(screen.getByRole('link', { name: 'Start a free trial' }))
+    expect(screen.getByTitle('Start a free trial')).toHaveAttribute('src', 'https://signup.example.com/')
+    expect(screen.queryByRole('textbox', { name: /work email or workspace name/i })).toBeNull()
+    expect(screen.getByRole('img', { name: 'Beyond Code' })).toBeInTheDocument() // the hero stays
+    await user.click(screen.getByRole('button', { name: /Back to login/ }))
+    expect(screen.queryByTitle('Start a free trial')).toBeNull()
+    expect(emailBox()).toHaveValue('ada@bcbp.com')
+  })
+
   it('prefills a remembered email', () => {
     localStorage.setItem('bcbp.rememberEmail', 'true')
     localStorage.setItem('bcbp.loginEmail', 'ada@bcbp.com')

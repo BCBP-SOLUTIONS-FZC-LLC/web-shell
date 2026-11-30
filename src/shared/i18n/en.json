@@ -88,6 +88,8 @@
   "links.help": "Trouble logging in?",
   "login.signup.prompt": "New to BCBP Solutions?",
   "login.signup.link": "Start a free trial",
+  "login.signup.back": "Back to login",
+  "login.signup.frame": "Start a free trial",
   "links.privacy": "Privacy Policy",
   "links.terms": "Terms of Service",
   "links.trust": "Trust & Security",
