@@ -64,10 +64,10 @@
   position: relative;
   width: 100%;
   max-width: 420px;
-  /* Frosted glass in the theme's own colours: the Sign In button's gradient (#ff2d9a, #7c3aed, #6366f1) at 50%
+  /* Frosted glass in the theme's own colours: the Sign In button's gradient (#ff2d9a, #7c3aed, #6366f1) at 65%
      opacity over a blur of the picture behind, which shows through it, softened. A soft dark shadow behind the
      text carries it over the bright parts of the picture. */
-  background: linear-gradient(145deg, rgba(255, 45, 154, 0.5) 0%, rgba(124, 58, 237, 0.5) 55%, rgba(99, 102, 241, 0.5) 100%);
+  background: linear-gradient(145deg, rgba(255, 45, 154, 0.65) 0%, rgba(124, 58, 237, 0.65) 55%, rgba(99, 102, 241, 0.65) 100%);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
   backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -118,11 +118,14 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* The browser's autofill paints its own light field: keep the glass. */
-.bcbp-field input:-webkit-autofill {
+/* The browser's autofill paints its own filled field (a dark or yellow one, for a saved password): keep the
+   field's glass by holding the autofill colour back indefinitely, and keep the text white. */
+.bcbp-field input:-webkit-autofill,
+.bcbp-field input:-webkit-autofill:hover,
+.bcbp-field input:-webkit-autofill:focus {
   -webkit-text-fill-color: #fff;
   caret-color: #fff;
-  box-shadow: 0 0 0 1000px #7c3aed inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
 }
 
 .bcbp-field input:focus {
