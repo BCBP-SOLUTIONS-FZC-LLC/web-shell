@@ -660,6 +660,14 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(window.location.pathname).toBe('/t/acme/me')
   })
 
+  it('marks the slot a remote loads into, with the "Oops!" heading for the screen shown when it cannot load', () => {
+    window.history.replaceState({}, '', '/t/acme/tenders')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    const slot = screen.getByTestId('remote').closest('.remote-slot') as HTMLElement
+    expect(slot).not.toBeNull()
+    expect(slot.style.getPropertyValue('--shell-oops')).toBe('"Oops!"')
+  })
+
   it("hides the sidebar completely from the top bar's menu button, and shows it again", () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     render(<App basename="/t/acme" remotes={ALL} />)
