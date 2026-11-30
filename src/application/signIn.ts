@@ -8,4 +8,6 @@ export interface SignInUseCases {
   resolveWorkspace: ResolveWorkspace
   requestPasswordReset: RequestPasswordReset
   rememberedEmail: RememberedEmailRepository
+  /** The sign-up page's URL, already validated; undefined hides the link. */
+  signupUrl?: string | undefined
 }

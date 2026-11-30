@@ -13,6 +13,20 @@ export function HelpLink({ className }: { className: string }) {
   )
 }
 
+/** "New to BCBP Solutions? Start a free trial", at the bottom of the sign-in section, when the sign-up URL is set. */
+export function SignupLink({ href, className }: { href: string | undefined; className: string }) {
+  const text = useShellText()
+  if (!href) return null
+  return (
+    <p className="mt-6 text-center text-sm text-gray-600">
+      {text('login.signup.prompt')}{' '}
+      <a href={href} className={className}>
+        {text('login.signup.link')}
+      </a>
+    </p>
+  )
+}
+
 /** The legal footer: only links that have a URL; nothing at all when none has. */
 export function LegalFooter({
   className,

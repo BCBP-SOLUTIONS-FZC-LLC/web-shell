@@ -84,6 +84,7 @@ export function SignInScreen({ useCases, notice, onChosen }: { useCases: SignInU
     <LoginPage
       notice={notice ?? null}
       rememberedEmail={useCases.rememberedEmail}
+      signupUrl={useCases.signupUrl}
       onContinue={async (identifier) => {
         const workspace = await withPageMessage(useCases.resolveWorkspace(identifier), 'login.error.signIn')
         // A workspace name or URL is not a login: only an email becomes Keycloak's login_hint.

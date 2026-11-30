@@ -11,7 +11,7 @@ import image6 from '../../../shared/ui/assets/images/image6.jpg'
 import image7 from '../../../shared/ui/assets/images/image7.jpg'
 import image8 from '../../../shared/ui/assets/images/image8.jpg'
 import image9 from '../../../shared/ui/assets/images/image9.jpg'
-import { ForgotPasswordButton, HelpLink, LegalFooter } from '../../components/PageLinks'
+import { ForgotPasswordButton, HelpLink, LegalFooter, SignupLink } from '../../components/PageLinks'
 import { MAX_IDENTIFIER_LENGTH } from '../../../domain/rules/identifier'
 import { useShellText, type ShellKey } from '../../../shared/i18n'
 
@@ -36,7 +36,7 @@ const SLIDES = [
 
 const SLIDE_MS = 6000
 
-export default function LoginPage({ onContinue, onForgotPassword, rememberedEmail, notice = null }: LoginPageProps) {
+export default function LoginPage({ onContinue, onForgotPassword, rememberedEmail, signupUrl, notice = null }: LoginPageProps) {
   const { email, setEmail, remember, setRemember, submitting, error, handleSubmit, handleForgotPassword } =
     useEmailSignIn(onContinue, rememberedEmail, onForgotPassword)
   const text = useShellText()
@@ -271,6 +271,7 @@ export default function LoginPage({ onContinue, onForgotPassword, rememberedEmai
             />
             <HelpLink className={linkClass} />
           </div>
+          <SignupLink href={signupUrl} className={linkClass} />
         </div>
 
         <LegalFooter
