@@ -64,10 +64,10 @@
   position: relative;
   width: 100%;
   max-width: 420px;
-  /* Frosted glass in the theme's colours: the pink-to-violet-to-indigo of the Sign In button as a gradient at 30%
-     opacity over a blur of the picture behind, which shows through it, softened. At 30% the white text no longer
-     meets 4.5:1 over the bright sky on its own: a soft dark shadow behind the text carries it. */
-  background: linear-gradient(145deg, rgba(190, 24, 93, 0.3) 0%, rgba(109, 40, 217, 0.3) 55%, rgba(67, 56, 202, 0.3) 100%);
+  /* Frosted glass in the theme's own colours: the Sign In button's gradient (#ff2d9a, #7c3aed, #6366f1) at 50%
+     opacity over a blur of the picture behind, which shows through it, softened. A soft dark shadow behind the
+     text carries it over the bright parts of the picture. */
+  background: linear-gradient(145deg, rgba(255, 45, 154, 0.5) 0%, rgba(124, 58, 237, 0.5) 55%, rgba(99, 102, 241, 0.5) 100%);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
   backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -122,7 +122,7 @@
 .bcbp-field input:-webkit-autofill {
   -webkit-text-fill-color: #fff;
   caret-color: #fff;
-  box-shadow: 0 0 0 1000px rgba(88, 52, 190, 0.92) inset;
+  box-shadow: 0 0 0 1000px #7c3aed inset;
 }
 
 .bcbp-field input:focus {
@@ -135,7 +135,7 @@
   display: block;
   margin-top: 0.35rem;
   font-size: 0.75rem;
-  color: #ffc9d6;
+  color: #fff;
 }
 
 .bcbp-password-wrap {
@@ -185,11 +185,11 @@
 .bcbp-check input {
   width: 0.9rem;
   height: 0.9rem;
-  accent-color: #ff4fa3;
+  accent-color: #ff2d9a;
 }
 
 .bcbp-link {
-  color: #ffd1e8;
+  color: #fff;
   font-weight: 500;
   text-decoration: none;
 }
