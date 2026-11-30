@@ -1,6 +1,6 @@
 // The signed-in shell. The bootstrap renders this only with an authenticated session, so there is
 // no signed-out route here: sign-in screens are mounted by the bootstrap outside this tree.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   MFEErrorBoundary,
@@ -238,6 +238,8 @@ export const HEADER_HEIGHT_VAR = '--shell-header-height'
  * wide screen, `0px` on a narrow one (a drawer over the page then). Absent while the frame is off.
  */
 export const SIDEBAR_WIDTH_VAR = '--shell-sidebar-width'
+/** The "Oops!" heading of the screen shown when a remote cannot load (CSS `content`, from the text catalogue). */
+const OOPS_VAR = '--shell-oops'
 
 /**
  * Publishes a size of an element as a custom property on <html>, kept current by a ResizeObserver and window
@@ -434,6 +436,7 @@ export default function App({
   /** Where the sidebar's collapsed state is saved (the bootstrap's SDK storage); none keeps it for the page only. */
   sidebar?: SidebarPreferenceRepository
 }) {
+  const text = useShellText()
   const context = useSessionContext()
   const { banners, readOnlyUntil, workspaceName } = useSyncExternalStore(notices.subscribe, notices.get, notices.get)
   const frame = useFeatureFlag(FRAME_FLAG, true)
@@ -467,7 +470,7 @@ export default function App({
             {frame ? <FrameTopBar basename={basename} remotes={remotes} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
             {/* The update notice heads the page, beside the sidebar and under the narrow-screen bar. */}
             <Update />
-            <div className="flex-1" key={visit}>
+            <div className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>
               <Routes>
                 <Route path="/dashboard/*" element={<Dashboard />} />
                 <Route path="/tenders/*" element={<Tenders />} />
