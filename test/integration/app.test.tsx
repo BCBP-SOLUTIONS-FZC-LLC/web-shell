@@ -574,6 +574,14 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(screen.queryByRole('button', { name: 'Ada Lovelace' })).toBeNull()
   })
 
+  it('keeps the user menu, labelled "My account", for a user with neither name nor email (a profile not made yet)', () => {
+    frame.user = { sub: 'u-1' }
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    render(<App basename="/t/acme" />)
+    fireEvent.click(screen.getByRole('button', { name: 'My account' }))
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
   it('on a narrow screen, the bar opens and closes the sidebar, and a link or Escape closes it', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     render(<App basename="/t/acme" remotes={ALL} />)

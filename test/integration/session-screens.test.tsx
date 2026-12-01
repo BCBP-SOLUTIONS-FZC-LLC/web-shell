@@ -177,11 +177,21 @@ describe('workspace unavailable (spec A6, A8)', () => {
     ['tenant-unavailable', en['session.workspaceUnavailable.title'], en['session.workspaceUnavailable.text']],
     ['member-paused', en['session.accessPaused.title'], en['session.accessPaused.text']],
     ['no-access', en['session.noAccess.title'], en['session.noAccess.text']],
-  ] as const)('%s: says why, with sign out and switch workspace and no retry', (block, title, text) => {
+  ] as const)('%s: says why, with sign out and switch workspace', (block, title, text) => {
     act(() => screens.showWorkspaceUnavailable(block, idp, useCases))
     const dialog = screen.getByRole('alertdialog', { name: title })
     expect(dialog).toHaveTextContent(text)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Sign out', 'Switch workspace'])
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent)
+    // Only "no access" offers Try again: a new owner's membership may still be being created.
+    expect(buttons).toEqual(block === 'no-access' ? ['Try again', 'Sign out', 'Switch workspace'] : ['Sign out', 'Switch workspace'])
+  })
+
+  it('Try again on "no access" reloads the page', async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+    act(() => screens.showWorkspaceUnavailable('no-access', idp, useCases))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+    expect(reload).toHaveBeenCalledOnce()
+    reload.mockRestore()
   })
 
   it('signs out, or switches to the workspace the user names', async () => {

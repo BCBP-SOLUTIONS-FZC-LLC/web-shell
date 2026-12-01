@@ -341,6 +341,13 @@ describe('the shell, end to end', () => {
     expect(window.location.pathname).toBe('/t/acme/dashboard')
   })
 
+  it('a deep link to a slug PUB-1 does not know shows the sign-in screen, never another workspace\'s realm', async () => {
+    await load('/t/nope/dashboard')
+    await emailBox()
+    expect(new URL(net.sent('/api/v1/public/tenants/resolve')[0]!.url).searchParams.get('identifier')).toBe('nope')
+    expect(assigned).toEqual([])
+  })
+
   it('a deep link to /t/<slug>/tenders/… loads only the tenders remote, there, after sign-in', async () => {
     await load('/t/acme/tenders/T-1/documents')
     await until(() => assigned.length > 0, 'the redirect to Keycloak')
