@@ -12,6 +12,7 @@ const frame = {
   user: { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' } as { sub: string; name?: string; email?: string } | undefined,
   workspace: { realm: 'tenant-acme', trial: false, slug: 'acme' } as { realm: string; trial: boolean; slug?: string } | undefined,
   admin: false,
+  workflows: true, // read:workflows
   on: true,
   signOut: vi.fn(() => Promise.resolve()),
   switchWorkspace: vi.fn<(identifier: string) => Promise<void>>(() => Promise.resolve()),
@@ -32,7 +33,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
   useSwitchWorkspace: () => frame.switchWorkspace,
   useHasPermission: (action: string, resource: string) => {
     permissionAsked(`${action}:${resource}`)
-    return frame.admin
+    return action === 'read' && resource === 'workflows' ? frame.workflows : frame.admin
   },
   useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : fallback),
   RemoteBoundary: (p: { remote: string; module: string; fallback: unknown; props?: unknown }) => {
@@ -294,6 +295,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
   
   afterEach(() => {
     frame.admin = false
+    frame.workflows = true
     frame.on = true
     frame.user = { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' }
     frame.workspace = { realm: 'tenant-acme', trial: false, slug: 'acme' }
@@ -313,6 +315,14 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     ])
     expect(nav().getByRole('link', { name: 'Tenders' })).toHaveAttribute('aria-current', 'page')
     expect(nav().getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows Workflows only to a user who holds read:workflows (a plain member has none)', () => {
+    frame.workflows = false
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Tenders', 'Drafting'])
+    expect(permissionAsked).toHaveBeenCalledWith('read:workflows')
   })
 
   it('lists the sections in a fixed order, and none when the manifest serves none', () => {

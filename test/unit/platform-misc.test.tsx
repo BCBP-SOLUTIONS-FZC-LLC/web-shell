@@ -79,9 +79,22 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
     expect(can([], 'act', 'tasks')).toBe(false)
   })
 
+  // workflow-product-screen-spec §4.3 (the UI may grant less than the services, never more).
+  it.each([
+    ['manage', 'workflows', ['tenant_admin', 'tenant_owner']],
+    ['manage', 'connector-credentials', ['tenant_admin', 'tenant_owner']],
+    ['start', 'workflows', ['tender_admin', 'tenant_admin', 'tenant_owner']],
+    ['read', 'workflows', ['tender_admin', 'tenant_admin', 'tenant_owner']],
+  ] as const)('grants %s:%s to %j only', (action, resource, allowed) => {
+    for (const role of IAM_ROLES) {
+      expect(can([role], action, resource), role).toBe((allowed as readonly string[]).includes(role))
+    }
+  })
+
   it('does not count the workflow grants among the IAM admin grants', () => {
-    expect(ADMIN_PERMISSIONS).not.toContain('manage:workflow-runs')
-    expect(ADMIN_PERMISSIONS).not.toContain('act:tasks')
+    for (const p of ['manage:workflow-runs', 'manage:workflows', 'manage:connector-credentials', 'start:workflows', 'read:workflows', 'act:tasks']) {
+      expect(ADMIN_PERMISSIONS).not.toContain(p)
+    }
   })
 
   it('lets only tenant owners and tenant admins manage members', () => {

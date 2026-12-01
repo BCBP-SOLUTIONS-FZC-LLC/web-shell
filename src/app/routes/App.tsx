@@ -15,7 +15,7 @@ import {
   useSignOut,
   useWorkspace,
 } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
-import { ADMIN_ENTRY } from '../../domain/rules/permissions'
+import { ADMIN_ENTRY, WORKFLOWS_ENTRY } from '../../domain/rules/permissions'
 import type { SidebarPreferenceRepository } from '../../domain/repositories/sidebarPreference'
 import { useShellText, type ShellKey } from '../../shared/i18n'
 import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
@@ -117,11 +117,11 @@ function Account() {
 }
 
 /** The sidebar's section links: the remote, its route and its label. Shown only when the remote is served. */
-const SECTIONS: readonly { remote: string; to: string; label: ShellKey }[] = [
+const SECTIONS: readonly { remote: string; to: string; label: ShellKey; needs?: 'workflows' }[] = [
   { remote: DASHBOARD_REMOTE, to: '/dashboard', label: 'app.frame.dashboard' },
   { remote: TENDERS_REMOTE, to: '/tenders', label: 'app.frame.tenders' },
   { remote: DRAFTING_REMOTE, to: '/drafting', label: 'app.frame.drafting' },
-  { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows' },
+  { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows', needs: 'workflows' },
 ]
 
 /** The update notice, with the SDK's update state (presentation takes it as props). */
@@ -335,6 +335,7 @@ function Frame({
   const { pathname } = useLocation()
   const workspace = useWorkspace()
   const mayAdminister = useHasPermission(ADMIN_ENTRY.action, ADMIN_ENTRY.resource)
+  const mayReadWorkflows = useHasPermission(WORKFLOWS_ENTRY.action, WORKFLOWS_ENTRY.resource)
   const adminSections = useAdminSections()
   const topBar = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
@@ -361,7 +362,7 @@ function Frame({
       sidebarRef={sidebar}
       collapsed={collapsed}
       onDrawerChange={onDrawerChange}
-      links={SECTIONS.filter((s) => remotes.has(s.remote)).map((s) => link(s.remote, s.to, s.label))}
+      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => link(s.remote, s.to, s.label))}
       admin={mayAdminister && remotes.has(ADMIN_REMOTE) ? adminLink() : undefined}
       workspace={workspaceName ?? workspace?.slug}
       onNavigate={(to) => {
