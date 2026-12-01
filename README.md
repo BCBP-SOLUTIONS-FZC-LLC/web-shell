@@ -469,7 +469,7 @@ The SDK reads no environment variables in the browser. It loads `/config/runtime
 | `telemetry` | `/otel`, sample `0.1`, `info` | `/otel`, sample `1`, `debug` |
 | `remotes.allowedOrigins` | `[]` | `["http://localhost:5002", "http://localhost:5003", "http://localhost:5004", "http://localhost:5005", "http://localhost:5006", "http://localhost:5007"]` |
 | `i18n` | `en` | `en` |
-| `flags` | `{}` (platform flags; tenant flags come from P-35). `shell.frame: false` turns the shell's sidebar off; `remote.<name>.disabled` switches a remote off | `{}` |
+| `flags` | `{}` (platform flags; tenant flags come from P-35). `shell.frame: false` turns the shell's sidebar off; `signup.url` (a string: an absolute `https` URL, `http` only on localhost) shows "Start a free trial" on the sign-in page, which opens that sign-up app in a frame (add its origin to the CSP's `frame-src`), and without it there is no such link; `remote.<name>.disabled` switches a remote off | `{}` |
 
 The full schema is in the SDK's README (Runtime configuration) and the SDK LLD §12.1.
 

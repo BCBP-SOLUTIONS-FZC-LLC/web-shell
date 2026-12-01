@@ -7,6 +7,8 @@
 # SDK's global sign-out POSTs a form to it. mfe-me's signature upload PUTs straight to object storage: add the
 # bucket's https origin (mfe-me runtime flag me.signature.uploadOrigins) to connect-src, and a CORS rule for PUT
 # with Content-Type from the app origin on the bucket (mfe-me ADR 0006). Without it the upload fails; the rest works. Same directives as platform-reactcommon
-# examples/cloudfront/csp.mjs (alpha.4). Add HSTS only where the environment serves HTTPS.
-add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://auth.bcbpsolutions.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self' https://auth.bcbpsolutions.com; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types platform-sdk platform-webpack dompurify 'allow-duplicates'; report-uri /csp-report; report-to csp" always;
+# examples/cloudfront/csp.mjs (alpha.4). The sign-in page shows the sign-up app in a frame (runtime flag signup.url): add
+# `frame-src <that origin>` (for example https://signup.bcbpsolutions.com), or the panel stays blank; the sign-up host must
+# allow this app origin in its frame-ancestors (mfe-signup nginx/security.d/csp.conf). Add HSTS only where the environment serves HTTPS.
+add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://auth.bcbpsolutions.com; manifest-src 'self'; worker-src 'self'; frame-src https://signup.bcbpsolutions.com; base-uri 'none'; form-action 'self' https://auth.bcbpsolutions.com; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types platform-sdk platform-webpack dompurify 'allow-duplicates'; report-uri /csp-report; report-to csp" always;
 add_header Reporting-Endpoints 'csp="/csp-report"' always;

@@ -13,6 +13,56 @@ export function HelpLink({ className }: { className: string }) {
   )
 }
 
+/** "New to BCBP Solutions? Start a free trial", at the bottom of the sign-in section, when the sign-up URL is set. */
+export function SignupLink({ href, onOpen, className }: { href: string | undefined; onOpen: () => void; className: string }) {
+  const text = useShellText()
+  if (!href) return null
+  return (
+    <p className="mt-6 text-center text-sm text-gray-600">
+      {text('login.signup.prompt')}{' '}
+      {/* A real link (new-tab and copy still work); a plain click swaps the panel instead of leaving the page. */}
+      <a
+        href={href}
+        className={className}
+        onClick={(e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          onOpen()
+        }}
+      >
+        {text('login.signup.link')}
+      </a>
+    </p>
+  )
+}
+
+/**
+ * The sign-up page in place of the sign-in form (the sign-up app, framed): "Back to login" returns. The frame is
+ * sandboxed with only what the page needs (scripts, its own origin for its cookie, forms, popups for its legal
+ * links, and top navigation on a click so its "Go to sign in" leaves the frame).
+ */
+export function SignupPanel({ href, onBack }: { href: string; onBack: () => void }) {
+  const text = useShellText()
+  return (
+    <div className="flex min-h-dvh flex-1 flex-col">
+      <iframe
+        src={href}
+        title={text('login.signup.frame')}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
+        referrerPolicy="strict-origin"
+        className="w-full flex-1 border-0"
+      />
+      {/* The way back sits where the sign-in form's links do: under the section, as the sign-up page's own footer. */}
+      <p className="m-0 px-8 pb-6 pt-2 text-center text-sm text-gray-600">
+        {text('login.signup.haveAccount')}{' '}
+        <button type="button" onClick={onBack} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-[#6d5efc] hover:underline">
+          {text('login.signup.back')}
+        </button>
+      </p>
+    </div>
+  )
+}
+
 /** The legal footer: only links that have a URL; nothing at all when none has. */
 export function LegalFooter({
   className,

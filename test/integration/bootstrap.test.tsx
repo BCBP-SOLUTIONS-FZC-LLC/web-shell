@@ -80,6 +80,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/flags', () => ({
   runtimeConfigFlagProvider: () => 'runtime-flags',
   sessionContextFlagProvider: () => 'context-flags',
   isRemoteKilled: (name: string) => killed.has(name),
+  getFlag: (_key: string, fallback: unknown) => fallback,
 }))
 vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/auth', () => ({
   createOidcProvider: (...a: unknown[]) => (calls.push('createOidcProvider'), void a, idp),
