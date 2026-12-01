@@ -14,6 +14,7 @@
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | The `mfe-signup` and IAM handoffs: Try again on "no access" (§7.1), the entry URL, A4 and IAM's contracts checked against its Swagger (§15 #25) |
 | 2026-12-01 | The workflow UI permissions (`act:tasks`, `read:workflows`, `start:workflows`, `manage:workflows`, `manage:workflow-runs`, `manage:connector-credentials`) and the Workflows entry's gate: §4.3, §6.6d |
 | 2026-11-27 | The sidebar is light (white, the selected item a filled pink tile, the BCBP mark, one row per item, Admin in the same list with a sub-menu that opens on a click); a top bar (wide screens) has the menu button that hides the sidebar completely and the notifications bell and the avatar's menu (name and email, My account, Theme mode, Settings, Sign out); the workspace switcher, the user and Sign out leave the sidebar: §6.6d |
 | 2026-11-26 | The frame becomes a sidebar (a drawer on a narrow screen) with icons; `--shell-sidebar-width` added, `--shell-header-height` is now the narrow-screen bar's height; the update notice heads the page column: §2, §3, §4.3, §4.5, §5, §6.6a, §6.6d, §7, §9.1, §9.3, §12, §15 #23 and #24 ; dark, an icon rail beside a panel of labels, collapsible to the rail on a wide screen |
