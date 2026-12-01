@@ -504,6 +504,34 @@ describe('the shell, end to end', () => {
     expect(posted[0]!.url).toBe(`POST ${IDP}/realms/tenant-acme/protocol/openid-connect/logout`)
   })
 
+  it('"no access" for a membership IAM has not made yet: Try again reloads, and once the membership exists the app loads', { timeout: 20_000 }, async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+    net.on('GET /api/v1/me/session-context', (req) =>
+      bearerOf(req) ? mockProblem(PlatformProblemTypes.Forbidden, { errorCode: 'DENY_UNRESOLVABLE_SUBJECT' }) : mockProblem(PlatformProblemTypes.Unauthorized),
+    )
+    await load('/t/acme/dashboard')
+    await until(() => assigned.length > 0, 'the redirect to Keycloak')
+    await approveLogin()
+    await screen.findByRole('alertdialog', { name: "You don't have access to this workspace" }, { timeout: 10_000 })
+    expect(injected).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(reload).toHaveBeenCalledOnce()
+    reload.mockRestore()
+
+    // The page reloads; the backstop has made the membership meanwhile.
+    net.on('GET /api/v1/me/session-context', (req) =>
+      bearerOf(req)
+        ? Response.json({ tenant_id: TENANT, slug: 'acme', roles: ['member'], feature_flags: [], read_only: false, locale: 'en' })
+        : mockProblem(PlatformProblemTypes.Unauthorized),
+    )
+    assigned.length = 0
+    await load('/t/acme/dashboard')
+    await until(() => assigned.length > 0, 'the redirect to Keycloak after the reload')
+    await approveLogin()
+    await screen.findByRole('heading', { name: /Dashboard for Ada Lovelace/ }, { timeout: 5_000 })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
   it("a trial deep link whose session is another trial tenant's shows the wrong-workspace screen, never the app (SDK alpha.7)", async () => {
     // Every trial tenant shares one realm: the session (P-35 slug acme) is not the one /t/beta named.
     net.on('GET /api/v1/public/tenants/resolve', (req) =>
