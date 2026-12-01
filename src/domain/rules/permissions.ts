@@ -14,13 +14,17 @@
 // - SSO, the delegation policy and the audit log: `tenant_admin` and `tenant_owner`. SSO also needs
 //   the plan's feature flag, which the screens check; the role map does not.
 // - restricted-tender access grants (`manage:tender-access`, TAC-1/2/3): `tender_admin` and above.
+// - workflow tasks (Workflow spec §4.3, for mfe-dashboard's task inbox): `act:tasks` (claim, complete, send back; the
+//   service checks the assignment) for every member, so for every role; `manage:workflow-runs` (reassign, the
+//   in-flight views) for `tenant_admin` and `tenant_owner`. Not `tender_admin` until the workflow spec's
+//   WF-FE-Q5 / Q16 are answered. These are not IAM admin grants (`ADMIN_PERMISSIONS` leaves them out).
 // - tenders: not IAM's to decide. These grants are provisional until Tender Service confirms them.
 export const IAM_ROLES = ['member', 'tenant_owner', 'tenant_admin', 'tender_admin'] as const
 
 type Role = (typeof IAM_ROLES)[number]
 type Permission = `${string}:${string}`
 
-const MEMBER: readonly Permission[] = ['read:tender', 'read:members']
+const MEMBER: readonly Permission[] = ['read:tender', 'read:members', 'act:tasks']
 const TENDER_ADMIN: readonly Permission[] = [...MEMBER, 'update:tender', 'delete:tender', 'manage:tender-access']
 const TENANT_ADMIN: readonly Permission[] = [
   ...TENDER_ADMIN,
@@ -28,6 +32,7 @@ const TENANT_ADMIN: readonly Permission[] = [
   'manage:sso',
   'manage:delegation-policy',
   'read:audit',
+  'manage:workflow-runs',
 ]
 // The signup owner usually holds tenant_owner without tenant_admin, so the owner gets every admin
 // right plus the owner-only ones.
@@ -41,7 +46,7 @@ export const permissions: Record<Role, readonly Permission[]> = {
 }
 
 /** IAM's admin grants in this map: the rights mfe-admin's screens (`/admin/*`) are for. */
-export const ADMIN_PERMISSIONS: readonly Permission[] = TENANT_OWNER.filter((p) => !TENDER_ADMIN.includes(p))
+export const ADMIN_PERMISSIONS: readonly Permission[] = TENANT_OWNER.filter((p) => !TENDER_ADMIN.includes(p) && p !== 'manage:workflow-runs')
 
 /**
  * What shows the Admin entry point in the shell's sidebar. mfe-admin's rule (`useAdminAccess`) is

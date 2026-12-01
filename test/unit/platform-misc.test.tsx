@@ -70,6 +70,20 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
     }
   })
 
+  // Workflow spec §4.3, for the task inbox in mfe-dashboard: access by permission, never by role name.
+  it('lets every role act on workflow tasks, and only tenant admins and owners manage workflow runs', () => {
+    for (const role of IAM_ROLES) {
+      expect(can(['member', role], 'act', 'tasks'), role).toBe(true)
+      expect(can([role], 'manage', 'workflow-runs'), role).toBe(role === 'tenant_admin' || role === 'tenant_owner')
+    }
+    expect(can([], 'act', 'tasks')).toBe(false)
+  })
+
+  it('does not count the workflow grants among the IAM admin grants', () => {
+    expect(ADMIN_PERMISSIONS).not.toContain('manage:workflow-runs')
+    expect(ADMIN_PERMISSIONS).not.toContain('act:tasks')
+  })
+
   it('lets only tenant owners and tenant admins manage members', () => {
     expect(can(['member', 'tenant_owner'], 'manage', 'members')).toBe(true)
     expect(can(['member', 'tenant_admin'], 'manage', 'members')).toBe(true)

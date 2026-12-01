@@ -307,12 +307,12 @@ Keys are IAM's closed role set: `member`, `tenant_owner`, `tenant_admin`, `tende
 
 | Role | Grants |
 |---|---|
-| `member` | `read:tender`, `read:members` |
+| `member` | `read:tender`, `read:members`, `act:tasks` |
 | `tender_admin` | member + `update:tender`, `delete:tender`, `manage:tender-access` |
-| `tenant_admin` | tender_admin + `manage:members`, `manage:sso`, `manage:delegation-policy`, `read:audit` |
+| `tenant_admin` | tender_admin + `manage:members`, `manage:sso`, `manage:delegation-policy`, `read:audit`, `manage:workflow-runs` |
 | `tenant_owner` | tenant_admin + `manage:admin-roles`, `manage:tenant-settings` (the signup owner usually holds `tenant_owner` without `tenant_admin`) |
 
-`setAuthorizer(roleMapAuthorizer(permissions))`; the subject is `{ roles, tenantId }` from P-35, or none (deny all). These are UI hints; the gateway and services authorise every request. Tender grants are provisional until Tender Service confirms them.
+`setAuthorizer(roleMapAuthorizer(permissions))`; the subject is `{ roles, tenantId }` from P-35, or none (deny all). These are UI hints; the gateway and services authorise every request. Tender grants are provisional until Tender Service confirms them. `act:tasks` (every role) and `manage:workflow-runs` (`tenant_admin`, `tenant_owner`) are Workflow spec §4.3's UI permissions for mfe-dashboard's task inbox (claim, send back; reassign, the in-flight views); they are not IAM admin grants, so `ADMIN_PERMISSIONS` leaves them out. `tender_admin` does not hold `manage:workflow-runs` until the workflow spec's WF-FE-Q5 / Q16 are answered.
 
 The IAM grants follow the IAM screen spec v0.1 §2.2 and §4.3. Two differences from §4.3: granting or removing `tenant_owner` / `tenant_admin` is `manage:admin-roles`, because the spec's `manage:roles:admin` has two colons and the SDK's `roleMapAuthorizer` throws on it; and it is owner only, following the HLD (§6.4) until IAM-FE-Q14 is answered. `manage:sso` also needs the plan's feature flag, which the screens check.
 
