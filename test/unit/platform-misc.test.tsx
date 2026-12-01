@@ -70,6 +70,33 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
     }
   })
 
+  // Workflow spec §4.3, for the task inbox in mfe-dashboard: access by permission, never by role name.
+  it('lets every role act on workflow tasks, and only tenant admins and owners manage workflow runs', () => {
+    for (const role of IAM_ROLES) {
+      expect(can(['member', role], 'act', 'tasks'), role).toBe(true)
+      expect(can([role], 'manage', 'workflow-runs'), role).toBe(role === 'tenant_admin' || role === 'tenant_owner')
+    }
+    expect(can([], 'act', 'tasks')).toBe(false)
+  })
+
+  // workflow-product-screen-spec §4.3 (the UI may grant less than the services, never more).
+  it.each([
+    ['manage', 'workflows', ['tenant_admin', 'tenant_owner']],
+    ['manage', 'connector-credentials', ['tenant_admin', 'tenant_owner']],
+    ['start', 'workflows', ['tender_admin', 'tenant_admin', 'tenant_owner']],
+    ['read', 'workflows', ['tender_admin', 'tenant_admin', 'tenant_owner']],
+  ] as const)('grants %s:%s to %j only', (action, resource, allowed) => {
+    for (const role of IAM_ROLES) {
+      expect(can([role], action, resource), role).toBe((allowed as readonly string[]).includes(role))
+    }
+  })
+
+  it('does not count the workflow grants among the IAM admin grants', () => {
+    for (const p of ['manage:workflow-runs', 'manage:workflows', 'manage:connector-credentials', 'start:workflows', 'read:workflows', 'act:tasks']) {
+      expect(ADMIN_PERMISSIONS).not.toContain(p)
+    }
+  })
+
   it('lets only tenant owners and tenant admins manage members', () => {
     expect(can(['member', 'tenant_owner'], 'manage', 'members')).toBe(true)
     expect(can(['member', 'tenant_admin'], 'manage', 'members')).toBe(true)

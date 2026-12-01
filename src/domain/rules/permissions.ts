@@ -14,20 +14,39 @@
 // - SSO, the delegation policy and the audit log: `tenant_admin` and `tenant_owner`. SSO also needs
 //   the plan's feature flag, which the screens check; the role map does not.
 // - restricted-tender access grants (`manage:tender-access`, TAC-1/2/3): `tender_admin` and above.
+// - Workflow (workflow-product-screen-spec §4.3, §2.4; the services re-check every call):
+//   `act:tasks` (claim, complete, send back; the service checks the assignment): every role.
+//   `manage:workflow-runs` (reassign, the in-flight views): `tenant_admin` and `tenant_owner`; not `tender_admin`
+//   (Execution admits only those two; WF-FE-Q5 / Q16 are open). `manage:workflows` (designer actions) and
+//   `manage:connector-credentials`: `tenant_admin` and `tenant_owner`. `start:workflows` (start a Stage's
+//   workflow, through Tender; WF-FE-Q4): `tender_admin` and above. `read:workflows` (the designer's read-only
+//   screens): `tender_admin` and above, less than §4.3's "all": the product spec (§5, Workflows) shows the
+//   designer to admins and, read-only, to Tender Admin, never to a plain member.
+//   None is an IAM admin grant (`ADMIN_PERMISSIONS` leaves them out).
 // - tenders: not IAM's to decide. These grants are provisional until Tender Service confirms them.
 export const IAM_ROLES = ['member', 'tenant_owner', 'tenant_admin', 'tender_admin'] as const
 
 type Role = (typeof IAM_ROLES)[number]
 type Permission = `${string}:${string}`
 
-const MEMBER: readonly Permission[] = ['read:tender', 'read:members']
-const TENDER_ADMIN: readonly Permission[] = [...MEMBER, 'update:tender', 'delete:tender', 'manage:tender-access']
+const MEMBER: readonly Permission[] = ['read:tender', 'read:members', 'act:tasks']
+const TENDER_ADMIN: readonly Permission[] = [
+  ...MEMBER,
+  'update:tender',
+  'delete:tender',
+  'manage:tender-access',
+  'read:workflows',
+  'start:workflows',
+]
 const TENANT_ADMIN: readonly Permission[] = [
   ...TENDER_ADMIN,
   'manage:members',
   'manage:sso',
   'manage:delegation-policy',
   'read:audit',
+  'manage:workflow-runs',
+  'manage:workflows',
+  'manage:connector-credentials',
 ]
 // The signup owner usually holds tenant_owner without tenant_admin, so the owner gets every admin
 // right plus the owner-only ones.
@@ -41,7 +60,11 @@ export const permissions: Record<Role, readonly Permission[]> = {
 }
 
 /** IAM's admin grants in this map: the rights mfe-admin's screens (`/admin/*`) are for. */
-export const ADMIN_PERMISSIONS: readonly Permission[] = TENANT_OWNER.filter((p) => !TENDER_ADMIN.includes(p))
+const WORKFLOW_ADMIN: readonly Permission[] = ['manage:workflow-runs', 'manage:workflows', 'manage:connector-credentials']
+export const ADMIN_PERMISSIONS: readonly Permission[] = TENANT_OWNER.filter((p) => !TENDER_ADMIN.includes(p) && !WORKFLOW_ADMIN.includes(p))
+
+/** What shows the Workflows entry in the sidebar: the designer's read access (a member has none). */
+export const WORKFLOWS_ENTRY = { action: 'read', resource: 'workflows' } as const
 
 /**
  * What shows the Admin entry point in the shell's sidebar. mfe-admin's rule (`useAdminAccess`) is
