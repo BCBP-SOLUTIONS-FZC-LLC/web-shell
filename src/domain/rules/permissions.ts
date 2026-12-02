@@ -20,7 +20,7 @@ export const IAM_ROLES = ['member', 'tenant_owner', 'tenant_admin', 'tender_admi
 type Role = (typeof IAM_ROLES)[number]
 type Permission = `${string}:${string}`
 
-const MEMBER: readonly Permission[] = ['read:tender', 'read:members']
+const MEMBER: readonly Permission[] = ['read:tender', 'read:members', 'read:workflows']
 const TENDER_ADMIN: readonly Permission[] = [...MEMBER, 'update:tender', 'delete:tender', 'manage:tender-access']
 const TENANT_ADMIN: readonly Permission[] = [
   ...TENDER_ADMIN,
@@ -28,6 +28,8 @@ const TENANT_ADMIN: readonly Permission[] = [
   'manage:sso',
   'manage:delegation-policy',
   'read:audit',
+  'manage:workflows',
+  'manage:connector-credentials',
 ]
 // The signup owner usually holds tenant_owner without tenant_admin, so the owner gets every admin
 // right plus the owner-only ones.

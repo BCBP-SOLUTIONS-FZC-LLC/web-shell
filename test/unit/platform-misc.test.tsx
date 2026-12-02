@@ -103,10 +103,12 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
   it('lists the IAM admin grants, none of which a member or tender admin holds', () => {
     expect([...ADMIN_PERMISSIONS].sort()).toEqual([
       'manage:admin-roles',
+      'manage:connector-credentials',
       'manage:delegation-policy',
       'manage:members',
       'manage:sso',
       'manage:tenant-settings',
+      'manage:workflows',
       'read:audit',
     ])
     for (const p of ADMIN_PERMISSIONS) {

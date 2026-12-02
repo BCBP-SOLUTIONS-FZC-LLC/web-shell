@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppTopBar } from '../../src/presentation/widgets/AppTopBar'
 
@@ -7,6 +7,7 @@ const props = () => ({ onToggleSidebar: vi.fn(), user: { name: 'Ada Lovelace', e
 
 afterEach(() => {
   delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.palette
 })
 
 describe('AppTopBar', () => {
@@ -43,16 +44,69 @@ describe('AppTopBar', () => {
     expect(screen.queryByRole('link', { name: 'My account' })).toBeNull()
   })
 
-  it('switches the page theme, which every remote reads from html[data-theme]', () => {
+  it('picks the theme mode from a dropdown: Theme 1 to 5; remotes read html[data-theme] (Themes 3 and 4 are dark)', () => {
     render(<AppTopBar {...props()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
-    const mode = screen.getByRole('switch', { name: /Theme mode/ })
-    expect(mode).toHaveAttribute('aria-checked', 'false')
-    fireEvent.click(mode)
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(mode).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(mode)
+    const mode = screen.getByRole('combobox', { name: 'Theme mode' })
+    expect(mode).toHaveValue('theme-1')
+    expect([...(mode as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Theme 1', 'Theme 2', 'Theme 3', 'Theme 4', 'Theme 5'])
+    fireEvent.change(mode, { target: { value: 'theme-2' } })
     expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.palette).toBe('theme-2')
+    fireEvent.change(mode, { target: { value: 'theme-3' } })
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.dataset.palette).toBe('theme-3')
+    expect(mode).toHaveValue('theme-3')
+    fireEvent.change(mode, { target: { value: 'theme-1' } })
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.palette).toBeUndefined()
+  })
+
+  it('Theme 5 is light for the remotes, with its own palette, and opens selected when the page has it', () => {
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    const mode = screen.getByRole('combobox', { name: 'Theme mode' })
+    fireEvent.change(mode, { target: { value: 'theme-5' } })
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.palette).toBe('theme-5')
+    cleanup()
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    expect(screen.getByRole('combobox', { name: 'Theme mode' })).toHaveValue('theme-5')
+  })
+
+  it('Theme 4 is dark for the remotes, with its own palette', () => {
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    const mode = screen.getByRole('combobox', { name: 'Theme mode' })
+    fireEvent.change(mode, { target: { value: 'theme-4' } })
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.dataset.palette).toBe('theme-4')
+    expect(mode).toHaveValue('theme-4')
+  })
+
+  it('opens on Theme 4 when the page already has it', () => {
+    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.dataset.palette = 'theme-4'
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    expect(screen.getByRole('combobox', { name: 'Theme mode' })).toHaveValue('theme-4')
+  })
+
+  it('opens on Theme 3 when the page already has it', () => {
+    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.dataset.palette = 'theme-3'
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    expect(screen.getByRole('combobox', { name: 'Theme mode' })).toHaveValue('theme-3')
+  })
+
+  it('opens on Theme 2 when the page already has it', () => {
+    document.documentElement.dataset.theme = 'light'
+    document.documentElement.dataset.palette = 'theme-2'
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    expect(screen.getByRole('combobox', { name: 'Theme mode' })).toHaveValue('theme-2')
   })
 
   it('closes on Escape and on a press outside', () => {

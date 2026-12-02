@@ -1,18 +1,23 @@
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { useShellText } from '../../shared/i18n'
-import { BrandLogo } from '../components/BrandLogo'
+import { BrandLogo, BrandLogoWide } from '../components/BrandLogo'
 import {
   AdminIcon,
   AuditIcon,
   ChevronDownIcon,
   CloseIcon,
+  ConnectorsIcon,
   DashboardIcon,
   DepartmentsIcon,
   DraftingIcon,
   GroupMappingsIcon,
+  InboxIcon,
   MenuIcon,
+  ModulesIcon,
   SettingsIcon,
+  StartersIcon,
   TendersIcon,
+  TendersListIcon,
   UsersIcon,
   WorkflowsIcon,
 } from '../components/Icons'
@@ -55,8 +60,14 @@ function plainClick(e: MouseEvent<HTMLAnchorElement>): boolean {
 const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   dashboard: DashboardIcon,
   tenders: TendersIcon,
+  'tenders.all': TendersListIcon,
+  'tenders.intake': InboxIcon,
   drafting: DraftingIcon,
   workflows: WorkflowsIcon,
+  'workflows.all': TendersListIcon,
+  'workflows.modules': ModulesIcon,
+  'workflows.starters': StartersIcon,
+  'workflows.connectors': ConnectorsIcon,
   admin: AdminIcon,
   'admin.users': UsersIcon,
   'admin.departments': DepartmentsIcon,
@@ -65,20 +76,21 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   'admin.audit': AuditIcon,
 }
 
-// The sidebar's colours, light (the product design): a white panel, text #18181b (17:1 on white) and secondary
-// #52525b (7.7:1), WCAG AA (measured in test/browser/shell.spec.ts); the selected item is below.
-const PANEL = 'bg-white text-[#18181b] border-e border-[#e4e4e7]'
-const RAIL = 'bg-white'
-// The selected main item is a filled #ff4fa3 tile with white text (3:1, the minimum for large text and interface
-// components, below AA's 4.5:1 for small text: the colour is the design's); a selected sub-menu item's text turns #ff4fa3.
-const CURRENT_TILE = 'bg-[#ff4fa3] text-white'
-const CURRENT = 'text-[#ff4fa3]'
-const IDLE_PILL = 'text-[#3f3f46] hover:bg-[#f4f4f5] hover:text-[#18181b]'
-const MUTED = 'text-[#52525b]'
+// The sidebar's and the top bar's colours are the `--chrome-*` tokens of the chosen theme mode (Theme 1, Light or
+// Dark: src/shared/ui/index.css). Theme 1 is the product design: a white panel, text #090a0f and secondary
+// #5c5670, WCAG AA (measured in test/browser/shell.spec.ts).
+const PANEL =
+  'bg-[var(--chrome-bg)] text-[color:var(--chrome-text)] rounded-e-[length:var(--chrome-radius)] border-e border-[color:var(--chrome-edge)] [box-shadow:var(--chrome-shadow)]'
+const RAIL = 'bg-[var(--chrome-bg)]'
+// The selected main item is a tinted tile with the accent text; a selected sub-menu item's text turns the accent.
+const CURRENT_TILE = 'bg-[var(--chrome-cur-bg)] text-[color:var(--chrome-cur-text)]'
+const CURRENT = 'text-[color:var(--chrome-cur-text)]'
+const IDLE_PILL =
+  'text-[color:var(--chrome-muted)] hover:bg-[var(--chrome-hover)] hover:text-[color:var(--chrome-text)]'
+const MUTED = 'text-[color:var(--chrome-muted)]'
 /** A menu item: one pill holding the icon and the label . */
 const PILL =
-  'group mx-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.95rem] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be185d]'
-
+  'chrome-pill group mx-3 flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]'
 
 /**
  * The shell's frame around every remote, as a sidebar: an icon rail beside a panel with the labels. Top: the
@@ -154,14 +166,18 @@ export function AppSidebar({
     // A link with a sub-menu only opens and closes it (the page opens from a sub-menu item); it starts open
     // while the user is in that section.
     const open = parent && (opened[l.id] ?? l.current)
-    const pill = `${PILL} ${l.current ? CURRENT_TILE : IDLE_PILL}`
+    const pill = `${PILL} ${l.current ? CURRENT_TILE : IDLE_PILL} ${collapsed ? 'lg:justify-center! lg:gap-0! lg:px-0!' : ''}`
     const content = (
       <>
         <Icon />
-        <span data-label className="truncate">
+        <span data-label className={`truncate ${collapsed ? 'lg:sr-only!' : ''}`}>
           {l.label}
         </span>
-        {parent ? <ChevronDownIcon className={`ms-auto size-4 transition-transform ${open ? 'rotate-180' : ''}`} /> : null}
+        {parent ? (
+          <ChevronDownIcon
+            className={`ms-auto size-4 transition-transform ${open ? 'rotate-180' : ''} ${collapsed ? 'lg:hidden!' : ''}`}
+          />
+        ) : null}
       </>
     )
     return (
@@ -170,6 +186,7 @@ export function AppSidebar({
           <button
             type="button"
             aria-expanded={open}
+            title={collapsed ? l.label : undefined}
             onClick={() => setOpened({ ...opened, [l.id]: !open })}
             className={`${pill} w-[calc(100%-1.5rem)] text-start`}
           >
@@ -178,6 +195,7 @@ export function AppSidebar({
         ) : (
           <a
             href={l.href}
+            title={collapsed ? l.label : undefined}
             onClick={(e) => follow(e, l.to)}
             aria-current={l.current ? 'page' : undefined}
             className={pill}
@@ -186,27 +204,36 @@ export function AppSidebar({
           </a>
         )}
         {/* The section's sub-menu, under the parent: a pill with an icon for each item, indented from the parent's. */}
-        {open ? (
-          <ul className="mb-1 ms-6 me-3 space-y-0.5">
-            {subs.map((sub) => {
-              const SubIcon = ICONS[sub.id] ?? DashboardIcon
-              return (
-                <li key={sub.id}>
-                  <a
-                    href={sub.href}
-                    onClick={(e) => follow(e, sub.to)}
-                    aria-current={sub.current ? 'page' : undefined}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be185d] ${
-                      sub.current ? CURRENT : `${MUTED} hover:bg-[#f4f4f5] hover:text-[#18181b]`
-                    }`}
-                  >
-                    <SubIcon className="size-4" />
-                    <span className="truncate">{sub.label}</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
+        {parent ? (
+          <div
+            aria-hidden={!open}
+            inert={!open}
+            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+              open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <ul className={`min-h-0 space-y-1 overflow-hidden py-1 ${collapsed ? 'ms-8 me-3 lg:ms-3!' : 'ms-8 me-3'}`}>
+              {subs.map((sub) => {
+                const SubIcon = ICONS[sub.id] ?? DashboardIcon
+                return (
+                  <li key={sub.id}>
+                    <a
+                      href={sub.href}
+                      title={collapsed ? sub.label : undefined}
+                      onClick={(e) => follow(e, sub.to)}
+                      aria-current={sub.current ? 'page' : undefined}
+                      className={`flex items-center gap-2.5 border-s border-[color:var(--chrome-border)] px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)] ${
+                        collapsed ? 'lg:justify-center! lg:gap-0! lg:border-s-0! lg:px-0!' : ''
+                      } ${sub.current ? CURRENT : `${MUTED} hover:text-[color:var(--chrome-text)]`}`}
+                    >
+                      <SubIcon className="size-4" />
+                      <span className={`truncate ${collapsed ? 'lg:sr-only!' : ''}`}>{sub.label}</span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         ) : null}
       </li>
     )
@@ -214,21 +241,30 @@ export function AppSidebar({
   return (
     <>
       {/* Narrow screens: a bar at the top opens the sidebar as a drawer below it, so its Close menu stays in view. */}
-      <div ref={topBarRef} className={`sticky top-0 z-[60] flex items-center gap-3 px-4 py-2 font-sans shadow lg:hidden! ${RAIL} text-[#18181b]`}>
+      <div
+        ref={topBarRef}
+        className={`sticky top-0 z-[60] flex items-center gap-3 px-4 py-2 font-sans shadow lg:hidden! ${RAIL} text-[color:var(--chrome-text)]`}
+      >
         <button
           ref={toggleRef}
           type="button"
           aria-expanded={drawer}
           aria-controls={sidebarId}
           onClick={() => (drawer ? closeDrawer() : openDrawer())}
-          className="rounded-lg p-2 hover:bg-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be185d]"
+          className="rounded-lg p-2 hover:bg-[var(--chrome-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]"
         >
           {drawer ? <CloseIcon /> : <MenuIcon />}
           <span className="sr-only">{drawer ? text('app.frame.closeMenu') : text('app.frame.openMenu')}</span>
         </button>
         <span className="truncate font-semibold">{workspace}</span>
       </div>
-      {drawer ? <div aria-hidden="true" className="fixed inset-x-0 bottom-0 top-[var(--shell-header-height,0px)] z-40 bg-black/60 lg:hidden!" onClick={closeDrawer} /> : null}
+      {drawer ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 bottom-0 top-[var(--shell-header-height,0px)] z-40 bg-black/60 lg:hidden!"
+          onClick={closeDrawer}
+        />
+      ) : null}
 
       <aside
         id={sidebarId}
@@ -237,25 +273,38 @@ export function AppSidebar({
           if (sidebarRef) sidebarRef.current = el
         }}
         aria-label={text('app.frame.sidebar')}
-        className={`fixed bottom-0 start-0 top-[var(--shell-header-height,0px)] z-50 flex w-[248px] flex-col font-sans transition-[transform,width] lg:sticky! lg:top-0! lg:h-dvh! lg:z-30! lg:translate-x-0! lg:visible! rtl:lg:translate-x-0! lg:w-[248px]! ${PANEL} ${
-          collapsed ? 'lg:hidden!' : ''
-        } ${drawer ? 'translate-x-0 shadow-2xl' : 'invisible -translate-x-full rtl:translate-x-full'}`}
+        className={`fixed bottom-0 start-0 top-[var(--shell-header-height,0px)] z-50 flex w-[17.5rem] flex-col font-sans overflow-hidden transition-[transform,width,box-shadow,visibility] duration-300 ease-out motion-reduce:transition-none lg:sticky! lg:top-0! lg:h-dvh! lg:z-30! lg:translate-x-0! rtl:lg:translate-x-0! ${PANEL} ${
+          collapsed ? 'lg:visible! lg:w-[4.5rem]!' : 'lg:visible! lg:w-[17.5rem]!'
+        } ${drawer ? 'translate-x-0' : 'invisible -translate-x-full rtl:translate-x-full'}`}
       >
-        {/* The brand mark, as on the login page. */}
-        <div className="relative flex items-center justify-center gap-2 px-4 pb-1 pt-5">
-          <BrandLogo size={40} blend={false} />
-          <span className="leading-none">
-            <span className="block text-2xl font-extrabold tracking-wide">{text('app.frame.brand')}</span>
-            <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.35em] text-[#be185d]">{text('app.frame.brandSub')}</span>
+        {/* The brand mark, as on the login page. In the dark themes the wide logo replaces the mark and the words on
+            an expanded sidebar (the words stay for assistive technology; src/shared/ui/index.css). */}
+        <div
+          className="chrome-brand relative flex items-center justify-center gap-2 px-4 pb-1 pt-5"
+          data-collapsed={collapsed}
+        >
+          <BrandLogo size={40} blend={false} className="chrome-logo-mark" />
+          <BrandLogoWide className="chrome-logo-wide hidden h-auto w-44" />
+          <span className={`chrome-brand-text leading-none ${collapsed ? 'lg:hidden!' : ''}`}>
+            <span className="chrome-brand-name block text-2xl font-extrabold tracking-wide">{text('app.frame.brand')}</span>
+            <span className="chrome-brand-sub block text-[0.6rem] font-semibold uppercase tracking-[0.35em] text-[color:var(--chrome-accent)]">
+              {text('app.frame.brandSub')}
+            </span>
           </span>
         </div>
 
         {/* The sections, with Admin in the same list. */}
-        <nav aria-label={text('app.frame.nav')} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2">
-          <p className={`px-5 pb-2 text-xs font-semibold uppercase tracking-wider ${MUTED}`}>{text('app.frame.menu')}</p>
+        <nav
+          aria-label={text('app.frame.nav')}
+          className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-3"
+        >
+          <p
+            className={`px-5 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider ${MUTED} ${collapsed ? 'lg:hidden!' : ''}`}
+          >
+            {text('app.frame.menu')}
+          </p>
           <ul className="space-y-1">{(admin ? [...links, admin] : links).map(item)}</ul>
         </nav>
-
       </aside>
     </>
   )

@@ -5,6 +5,8 @@
 //   sign-in works against the local Keycloak realm. Set DEV_API_URL to proxy /api to a real API
 //   instead; DEV_REALM picks the realm the stub resolves every identifier to (default
 //   "tenant-bcbp", the local Keycloak realm).
+// - /api/v1/{workflows,modules,starters,bpmn,connectors} go to the Workflow Definition Service at
+//   DEV_DEFINITION_URL (default http://127.0.0.1:8090) with identity headers (DEV_DEFINITION_TENANT_ID, _USER_ID, _ROLES, _PLAN).
 // - /otel accepts and drops telemetry.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,12 +27,14 @@ function sendProblem(res, type, extra) {
   void r.text().then((body) => send(res, r.status, body, r.headers.get('content-type') ?? 'application/problem+json'))
 }
 
-async function proxy(req, res, upstream) {
+const DEFINITION_PATH = /^\/api\/v1\/(workflows|modules|starters|bpmn|connectors)(\/|$)/
+
+async function proxy(req, res, upstream, extraHeaders = {}) {
   const chunks = []
   for await (const c of req) chunks.push(c)
   const r = await fetch(new URL(req.url, upstream), {
     method: req.method,
-    headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'host')),
+    headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'host')), ...extraHeaders },
     ...(chunks.length ? { body: Buffer.concat(chunks) } : {}),
   })
   res.statusCode = r.status
@@ -42,6 +46,7 @@ async function proxy(req, res, upstream) {
 export function devPlatformMiddleware(root) {
   const local = (file) => readFileSync(join(root, 'config', file), 'utf8')
   const upstream = process.env.DEV_API_URL
+  const definitionUpstream = process.env.DEV_DEFINITION_URL ?? 'http://127.0.0.1:8090'
   const realm = process.env.DEV_REALM ?? 'tenant-bcbp'
 
   return (req, res, next) => {
@@ -53,6 +58,18 @@ export function devPlatformMiddleware(root) {
     if (req.method === 'POST' && path.startsWith('/otel/')) return send(res, 204)
     if (!path.startsWith('/api/')) return next()
 
+    // The Workflow Definition Service routes (the workflows remote). A gateway resolves the caller and sets the
+    // identity headers; here they come from DEV_DEFINITION_* (the session's 'local-tenant' is not a UUID).
+    if (DEFINITION_PATH.test(path)) {
+      const headers = {
+        'x-tenant-id': process.env.DEV_DEFINITION_TENANT_ID ?? '7ca648b2-b432-4744-884c-35fd556a310c',
+        'x-user-id': process.env.DEV_DEFINITION_USER_ID ?? '4da18bde-7244-47ac-986c-665cd42caaaa',
+        'x-tenant-roles': process.env.DEV_DEFINITION_ROLES ?? 'tenant_admin',
+        'x-plan': process.env.DEV_DEFINITION_PLAN ?? 'pro',
+      }
+      proxy(req, res, definitionUpstream, headers).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
+      return
+    }
     if (upstream) {
       // The platform has no 502 problem type: an unreachable upstream answers 503, as a gateway would.
       proxy(req, res, upstream).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))

@@ -145,3 +145,1091 @@
     animation: none;
   }
 }
+
+/* The shell's chrome (sidebar, top bar) per theme mode. Theme 1 is the default;
+   Dark follows html[data-theme="dark"], which every remote reads too. */
+:root {
+  --chrome-bg: #ffffff;
+  --chrome-text: #090a0f;
+  --chrome-muted: #5c5670;
+  --chrome-border: #e6e1ef;
+  --chrome-hover: #ece8f4;
+  --chrome-cur-bg: #fce7f0;
+  --chrome-cur-text: #b81d5f;
+  --chrome-accent: #be185d;
+  --chrome-avatar: var(--chrome-accent);
+  /* The panel's and the bar's shape: Theme 1 floats them as cards; Theme 2 lays them flat, with an edge. */
+  --chrome-radius: 1rem;
+  --chrome-edge: transparent;
+  --chrome-shadow: 6px 0 20px -4px rgba(9, 10, 15, 0.12);
+  --chrome-bar-bg: var(--chrome-bg);
+  --chrome-bar-margin: 1.5rem;
+  --chrome-bar-radius: 1rem;
+  --chrome-bar-shadow: 0 6px 20px -4px rgba(9, 10, 15, 0.12);
+  --chrome-bar-filter: none;
+  --chrome-bar-height: 4rem;
+  /* The bar's own buttons: they follow the sidebar's colours unless a theme gives the bar another tone. */
+  --chrome-bar-fg: var(--chrome-muted);
+  --chrome-bar-hover: var(--chrome-hover);
+}
+
+html[data-theme='dark'] {
+  --chrome-bg: #18181b;
+  --chrome-text: #f4f4f5;
+  --chrome-muted: #a1a1aa;
+  --chrome-border: #3f3f46;
+  --chrome-hover: #27272a;
+  --chrome-cur-bg: rgba(255, 79, 163, 0.18);
+  --chrome-cur-text: #ff8cc4;
+  --chrome-accent: #ff4fa3;
+}
+
+/* Theme 2: the "Dashboard (Light)" design (Stitch, project Admin Dashboard Layout Design): warm off-white surfaces,
+   #ff5070 accent. It is still `data-theme="light"` for every remote; `data-palette="theme-2"` swaps the colours and
+   the chrome's shape: a flat sidebar and top bar with a hairline edge, a solid accent pill for the current item. */
+html[data-theme='light'][data-palette='theme-2'] {
+  --aura-canvas: #fcf8fc;
+  --shell-canvas: #fcf8fc;
+  --aura-surface: #f6f2f6;
+  --aura-surface-elevated: #ffffff;
+  --aura-border: #e1dcdf;
+  --aura-text: #1c1b1c;
+  --aura-text-muted: #494548;
+  --aura-primary: #ff5070;
+  --aura-primary-soft: #ffe3e7;
+  --aura-primary-on-soft: #9c4153;
+  --aura-secondary: #8c4ab7;
+  --aura-secondary-soft: #f1d7ff;
+  --aura-secondary-on-soft: #5b2a85;
+  --aura-tertiary: #006970;
+  --aura-tertiary-soft: #d9f7f9;
+  --aura-hover: #e6e1e6;
+  --aura-input: #f0ecef;
+  --aura-shadow: rgba(28, 27, 28, 0.08);
+
+  --chrome-bg: #f6f2f6;
+  --chrome-text: #1c1b1c;
+  --chrome-muted: #494548;
+  --chrome-border: #cbc4c7;
+  --chrome-hover: #e6e1e6;
+  --chrome-cur-bg: #ff5070;
+  --chrome-cur-text: #ffffff;
+  --chrome-accent: #9c4153;
+  --chrome-avatar: #ff5070;
+  --chrome-radius: 0;
+  --chrome-edge: rgb(203 196 199 / 0.3);
+  --chrome-shadow: none;
+  --chrome-bar-bg: rgb(252 248 252 / 0.8);
+  --chrome-bar-margin: 0;
+  --chrome-bar-radius: 0;
+  --chrome-bar-shadow: none;
+  --chrome-bar-filter: blur(24px);
+}
+
+html[data-palette='theme-2'] .chrome-pill {
+  border-radius: 0.25rem;
+}
+
+html[data-palette='theme-2'] .chrome-pill[aria-current='page'] {
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* The brand sits at the start, as one line in the accent: no stacked sub-line. */
+html[data-palette='theme-2'] .chrome-brand {
+  justify-content: flex-start;
+  padding-inline: 1.5rem;
+  padding-block: 2rem 1rem;
+}
+
+html[data-palette='theme-2'] .chrome-brand-name {
+  font-size: 1.286rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #ff5070;
+}
+
+html[data-palette='theme-2'] .chrome-brand-sub {
+  display: none;
+}
+
+/* Headlines in every remote: tighter letter-spacing (the face is Inter, as in every theme). */
+html[data-palette='theme-2'] .shell-page :is(h1, h2, h3),
+html[data-palette='theme-2'] .shell-page :is(h1, h2, h3) * {
+  letter-spacing: -0.01em;
+}
+
+/* Theme 2's card, as in the design: #f6f2f6 on the #fcf8fc page, a hairline #cbc4c7 edge at 20%, 8px corners, a faint
+   shadow, a soft accent glow in the bottom-end corner (a gradient: no extra markup, and nothing clipped), and a
+   darker tint on hover. It matches the remotes' card classes (`shadow-dash`, 18px corners, and `rounded-xl` with
+   `shadow-sm`), whose own fills and edges are overridden like the stopgaps above (LLD §15 #23). */
+html[data-palette='theme-2'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm) {
+  background-color: #f6f2f6 !important;
+  background-image: radial-gradient(
+    circle at calc(100% - 0.5rem) calc(100% - 0.5rem),
+    color-mix(in srgb, var(--chip, #ff5070) 10%, transparent) 0,
+    transparent 6rem
+  );
+  border: 1px solid rgb(203 196 199 / 0.2) !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 1px 2px rgba(28, 27, 28, 0.06) !important;
+  transition: background-color 0.15s;
+}
+
+html[data-palette='theme-2'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm):hover {
+  background-color: #f0ecef !important;
+}
+
+/* Theme 2, the rest of the design's kit. Its named colours, as `--md-*` tokens any remote may read (Material 3 names,
+   as the design's Tailwind config gives them), and its type scale: Inter 14/20 for text and headlines
+   (32/700, 24/600, 18/600), 12px labels. */
+html[data-theme='light'][data-palette='theme-2'] {
+  --md-background: #fcf8fc;
+  --md-surface: #fcf8fc;
+  --md-surface-dim: #fcf8fc;
+  --md-surface-bright: #fcf8fc;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #f6f2f6;
+  --md-surface-container: #f0ecef;
+  --md-surface-container-high: #e6e1e6;
+  --md-surface-container-highest: #e4e0e4;
+  --md-surface-variant: #e6e0e4;
+  --md-surface-tint: #9c4153;
+  --md-on-surface: #1c1b1c;
+  --md-on-surface-variant: #494548;
+  --md-on-background: #1c1b1c;
+  --md-outline: #797477;
+  --md-outline-variant: #cbc4c7;
+  --md-inverse-surface: #312e31;
+  --md-inverse-on-surface: #f4eff3;
+  --md-inverse-primary: #ffb2b9;
+  --md-primary: #9c4153;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #ff5070;
+  --md-on-primary-container: #ffffff;
+  --md-primary-fixed: #ffdadc;
+  --md-primary-fixed-dim: #ffb2b9;
+  --md-secondary: #8c4ab7;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #f1d7ff;
+  --md-on-secondary-container: #480063;
+  --md-secondary-fixed: #f8d8ff;
+  --md-secondary-fixed-dim: #ecb2ff;
+  --md-tertiary: #006970;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #00a0aa;
+  --md-on-tertiary-container: #ffffff;
+  --md-tertiary-fixed: #7df4ff;
+  --md-tertiary-fixed-dim: #00dbe9;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #410002;
+  --aura-accent-coral: #ba1a1a;
+  --aura-accent-coral-soft: #ffdad6;
+  --aura-placeholder: #494548;
+}
+
+html[data-palette='theme-2'] .shell-page {
+  color: #1c1b1c;
+  font-size: 1rem;
+  line-height: 20px;
+  --aura-placeholder: #494548;
+}
+
+html[data-palette='theme-2'] .shell-page input::placeholder,
+html[data-palette='theme-2'] .shell-page textarea::placeholder {
+  color: #494548;
+  opacity: 0.8;
+}
+
+html[data-palette='theme-2'] .shell-page h1 {
+  font-size: 32px !important;
+  line-height: 40px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html[data-palette='theme-2'] .shell-page h2 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html[data-palette='theme-2'] .shell-page h3 {
+  font-size: 18px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+}
+
+/* Primary button: #ff5070, white text, the design's soft shadow (the violet and glow above are Theme 1's). */
+html[data-palette='theme-2'] .shell-page button.bg-aura-primary,
+html[data-palette='theme-2'] .shell-page a.bg-aura-primary,
+html[data-palette='theme-2'] .shell-page .btn-primary {
+  background-color: #ff5070 !important;
+  border-color: #ff5070 !important;
+  color: #fff !important;
+  border-radius: 0.5rem !important;
+  font-weight: 500 !important;
+}
+
+html[data-palette='theme-2'] .shell-page button.bg-aura-primary:not(:disabled),
+html[data-palette='theme-2'] .shell-page a.bg-aura-primary {
+  box-shadow: 0 1px 8px rgba(255, 80, 112, 0.2) !important;
+}
+
+/* Selected tab and a notice's edge: the accent #ff5070, not Theme 1's pink. */
+html[data-palette='theme-2'] .shell-page .border-aura-primary,
+html[data-palette='theme-2'] .shell-page .notice,
+html[data-palette='theme-2'] .shell-page .notice-error,
+html[data-palette='theme-2'] .shell-page .notice-warning,
+html[data-palette='theme-2'] .shell-page .notice-info {
+  border-color: #ff5070 !important;
+}
+
+html[data-palette='theme-2'] .shell-page [role='tab'][aria-selected='true'] {
+  color: #9c4153 !important;
+}
+
+html[data-palette='theme-2'] .shell-page .notice,
+html[data-palette='theme-2'] .shell-page .notice-error,
+html[data-palette='theme-2'] .shell-page .notice-warning,
+html[data-palette='theme-2'] .shell-page .notice-info {
+  border-block-color: rgb(203 196 199 / 0.2) !important;
+  border-inline-end-color: rgb(203 196 199 / 0.2) !important;
+}
+
+/* mfe-dashboard's KPI cards in Theme 2, as the design's stat card: the icon is a small round chip tinted at 10% with
+   the accent's own icon (16px), the label is an uppercase 12px caption, the count is a 32px headline, and each card's
+   glow takes its chip's colour. The remote's markup is a `button` with `rounded-[18px]` holding a `div.rounded-xl.p-2.5`
+   badge (`bg-aura-*`, a white icon); the badge's fill and the card's per-view tint are replaced. The selected card
+   (`aria-pressed`) gets a 2px accent ring. */
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-primary) {
+  --chip: var(--aura-primary);
+}
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-secondary) {
+  --chip: var(--aura-secondary);
+}
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-tertiary) {
+  --chip: var(--aura-tertiary);
+}
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-coral) {
+  --chip: var(--aura-accent-coral);
+}
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-amber) {
+  --chip: var(--aura-accent-amber);
+}
+
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl {
+  display: flex;
+  border-radius: 9999px !important;
+  padding: 0.5rem !important;
+  border: 0 !important;
+  background-color: color-mix(in srgb, var(--chip, #ff5070) 10%, transparent) !important;
+}
+
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl svg {
+  width: 1.143rem;
+  height: 1.143rem;
+  color: var(--chip, #ff5070) !important;
+}
+
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]'] > p:nth-of-type(1) {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #494548 !important;
+}
+
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]'] > p.text-2xl {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-palette='theme-2'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] {
+  border-color: var(--chip, #ff5070) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chip, #ff5070) 40%, transparent) !important;
+}
+
+/* Theme 3: the "Dashboard (Navy Blue)" design (Stitch, project Admin Dashboard Layout Design): deep navy surfaces,
+   a teal #4ee3cf accent with glows, Inter throughout. It is
+   `data-theme="dark"` for every remote (their `dark:` styles apply); `data-palette="theme-3"` swaps the colours and
+   the chrome's shape, as Theme 2 does for light. */
+html[data-theme='dark'][data-palette='theme-3'] {
+  --aura-canvas: #0a1128;
+  --shell-canvas: #0a1128;
+  --aura-surface: #101b3a;
+  --aura-surface-elevated: #111f42;
+  --aura-border: #1e3466;
+  --aura-text: #f1f5fd;
+  --aura-text-muted: #94a9c9;
+  --aura-primary: #4ee3cf;
+  --aura-primary-soft: rgb(78 227 207 / 0.12);
+  --aura-primary-on-soft: #4ee3cf;
+  --aura-secondary: #ffb690;
+  --aura-secondary-soft: rgb(255 182 144 / 0.12);
+  --aura-secondary-on-soft: #ffb690;
+  --aura-tertiary: #67e8f9;
+  --aura-tertiary-soft: rgb(103 232 249 / 0.12);
+  --aura-accent-coral: #ff8e88;
+  --aura-accent-coral-soft: rgb(255 142 136 / 0.12);
+  --aura-accent-amber: #fbbf24;
+  --aura-accent-amber-soft: rgb(251 191 36 / 0.12);
+  --aura-hover: #132247;
+  --aura-input: #0e1939;
+  --aura-shadow: rgba(4, 12, 34, 0.8);
+  --aura-placeholder: #94a9c9;
+
+  --chrome-bg: #080d22;
+  --chrome-text: #f1f5fd;
+  --chrome-muted: #94a9c9;
+  --chrome-border: #1a2d58;
+  --chrome-hover: #111f42;
+  --chrome-cur-bg: rgb(78 227 207 / 0.15);
+  --chrome-cur-text: #4ee3cf;
+  --chrome-accent: #4ee3cf;
+  --chrome-avatar: rgb(78 227 207 / 0.1);
+  --chrome-radius: 0;
+  --chrome-edge: #1a2d58;
+  --chrome-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  --chrome-bar-bg: rgb(9 16 38 / 0.9);
+  --chrome-bar-margin: 0;
+  --chrome-bar-radius: 0;
+  --chrome-bar-shadow: none;
+  --chrome-bar-filter: blur(12px);
+  --chrome-bar-height: 5rem;
+
+  --md-background: #0a1128;
+  --md-surface: #0d1736;
+  --md-surface-dim: #070c1e;
+  --md-surface-bright: #1e3362;
+  --md-surface-elevated: #111f42;
+  --md-surface-container-lowest: #060b1c;
+  --md-surface-container-low: #0d1838;
+  --md-surface-container: #111f43;
+  --md-surface-container-high: #1a2c58;
+  --md-surface-container-highest: #21386d;
+  --md-surface-variant: #17264c;
+  --md-surface-border: #1e3563;
+  --md-surface-tint: #4ee3cf;
+  --md-on-surface: #f1f5fd;
+  --md-on-surface-variant: #94a9c9;
+  --md-on-background: #f0f4ff;
+  --md-text-muted: #8da2c4;
+  --md-outline: #415c8f;
+  --md-outline-variant: #223b70;
+  --md-primary: #4ee3cf;
+  --md-on-primary: #003732;
+  --md-primary-container: #208b80;
+  --md-on-primary-container: #00302b;
+  --md-secondary: #ffb690;
+  --md-secondary-container: #ec6a06;
+  --md-tertiary: #67e8f9;
+  --md-tertiary-container: #0284c7;
+  --md-error: #ff8e88;
+  --md-error-container: #5c131a;
+  --md-status-info: #38bdf8;
+  --md-status-success: #34d399;
+  --md-status-warning: #fbbf24;
+  --md-status-danger: #f87171;
+}
+
+html[data-palette='theme-3'] .shell-page {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgb(20 48 105 / 0.45) 0%, transparent 45%),
+    radial-gradient(circle at 85% 35%, rgb(14 38 88 / 0.4) 0%, transparent 50%),
+    radial-gradient(circle at 50% 90%, rgb(18 42 92 / 0.35) 0%, transparent 60%);
+  background-attachment: fixed;
+  color: #f1f5fd;
+  font-size: 1rem;
+  line-height: 20px;
+  --aura-placeholder: #94a9c9;
+}
+
+html[data-palette='theme-3'] .shell-page h1 {
+  font-size: 36px !important;
+  line-height: 44px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html[data-palette='theme-3'] .shell-page h2 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html[data-palette='theme-3'] .shell-page h3 {
+  font-size: 18px !important;
+  line-height: 26px !important;
+  font-weight: 600 !important;
+}
+
+html[data-palette='theme-3'] .shell-page input::placeholder,
+html[data-palette='theme-3'] .shell-page textarea::placeholder {
+  color: #94a9c9;
+  opacity: 0.7;
+}
+
+/* The shell's chrome. */
+html[data-palette='theme-3'] .chrome-pill {
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+}
+
+html[data-palette='theme-3'] .chrome-pill[aria-current='page'] {
+  border-color: rgb(78 227 207 / 0.4);
+  box-shadow: 0 0 18px rgb(78 227 207 / 0.18);
+}
+
+html[data-palette='theme-3'] .chrome-brand {
+  justify-content: flex-start;
+  padding-inline: 1.5rem;
+  padding-block: 2rem 1rem;
+}
+
+html[data-palette='theme-3'] .chrome-brand-name {
+  font-size: 1.286rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+
+html[data-palette='theme-3'] .chrome-brand-sub {
+  display: none;
+}
+
+html[data-palette='theme-3'] .chrome-avatar {
+  color: #4ee3cf;
+  border: 1px solid rgb(78 227 207 / 0.4);
+  box-shadow: 0 0 10px rgb(78 227 207 / 0.25);
+}
+
+/* The card: a navy gradient, a blue edge, a deep shadow with a top highlight, and a teal edge and glow on hover. */
+html[data-palette='theme-3'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm) {
+  background-color: transparent !important;
+  background-image: linear-gradient(135deg, rgb(20 39 84 / 0.88) 0%, rgb(11 22 50 / 0.94) 100%);
+  border: 1px solid rgb(45 90 160 / 0.45) !important;
+  border-radius: 0.5rem !important;
+  box-shadow:
+    rgba(4, 12, 34, 0.8) 0 10px 30px -10px,
+    rgb(103 232 249 / 0.1) 0 1px 0 inset !important;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+html[data-palette='theme-3'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm):hover {
+  border-color: rgb(78 227 207 / 0.5) !important;
+  box-shadow:
+    rgba(4, 12, 34, 0.8) 0 10px 30px -10px,
+    0 0 24px rgb(78 227 207 / 0.18) !important;
+}
+
+/* mfe-dashboard's KPI cards: a round teal-tinted chip with a thin border and a glow, an uppercase mono caption, a
+   24px count, and a glow in the chip's colour on the selected card. */
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-primary) {
+  --chip: var(--aura-primary);
+}
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-secondary) {
+  --chip: var(--aura-secondary);
+}
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-tertiary) {
+  --chip: var(--aura-tertiary);
+}
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-coral) {
+  --chip: var(--aura-accent-coral);
+}
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-amber) {
+  --chip: var(--aura-accent-amber);
+}
+
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl {
+  display: flex;
+  border-radius: 9999px !important;
+  padding: 0.5rem !important;
+  border: 1px solid color-mix(in srgb, var(--chip, #4ee3cf) 30%, transparent) !important;
+  background-color: color-mix(in srgb, var(--chip, #4ee3cf) 15%, transparent) !important;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--chip, #4ee3cf) 20%, transparent);
+}
+
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl svg {
+  width: 1.286rem;
+  height: 1.286rem;
+  color: var(--chip, #4ee3cf) !important;
+}
+
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]'] > p:nth-of-type(1) {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #94a9c9 !important;
+}
+
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]'] > p.text-2xl {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+html[data-palette='theme-3'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] {
+  border-color: var(--chip, #4ee3cf) !important;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--chip, #4ee3cf) 35%, transparent) !important;
+}
+
+/* Primary button: teal with dark text and a glow. */
+html[data-palette='theme-3'] .shell-page button.bg-aura-primary,
+html[data-palette='theme-3'] .shell-page a.bg-aura-primary,
+html[data-palette='theme-3'] .shell-page .btn-primary {
+  background-color: #4ee3cf !important;
+  border-color: #4ee3cf !important;
+  color: #003732 !important;
+  border-radius: 0.5rem !important;
+  font-weight: 600 !important;
+}
+
+html[data-palette='theme-3'] .shell-page button.bg-aura-primary:not(:disabled),
+html[data-palette='theme-3'] .shell-page a.bg-aura-primary {
+  box-shadow: 0 0 22px rgb(78 227 207 / 0.35) !important;
+}
+
+html[data-palette='theme-3'] .shell-page .border-aura-primary,
+html[data-palette='theme-3'] .shell-page .notice,
+html[data-palette='theme-3'] .shell-page .notice-error,
+html[data-palette='theme-3'] .shell-page .notice-warning,
+html[data-palette='theme-3'] .shell-page .notice-info {
+  border-color: #4ee3cf !important;
+}
+
+html[data-palette='theme-3'] .shell-page .notice,
+html[data-palette='theme-3'] .shell-page .notice-error,
+html[data-palette='theme-3'] .shell-page .notice-warning,
+html[data-palette='theme-3'] .shell-page .notice-info {
+  border-block-color: rgb(45 90 160 / 0.45) !important;
+  border-inline-end-color: rgb(45 90 160 / 0.45) !important;
+}
+
+html[data-palette='theme-3'] .shell-page [role='tab'][aria-selected='true'] {
+  color: #4ee3cf !important;
+}
+
+/* Theme 4: the "Team Management UI Dashboard" concept (Dribbble, CoCreate): a dark navy-indigo page with soft violet
+   and blue glows in its corners, translucent indigo cards with a hairline edge, and one accent, violet #7c5eea,
+   which fills the current item, the selected tab, the selected card and the primary button. Inter throughout, 11px
+   uppercase captions. It is `data-theme="dark"` for every remote (their `dark:` styles apply);
+   `data-palette="theme-4"` swaps the colours and the chrome's shape, as Themes 2 and 3 do. */
+html[data-theme='dark'][data-palette='theme-4'] {
+  --aura-canvas: #0d1527;
+  --shell-canvas: #0d1527;
+  --aura-surface: #1a2342;
+  --aura-surface-elevated: #2d375a;
+  --aura-border: #2a3558;
+  --aura-text: #f4f6fb;
+  --aura-text-muted: #a3adc9;
+  --aura-primary: #7c5eea;
+  --aura-primary-soft: rgb(124 94 234 / 0.16);
+  --aura-primary-on-soft: #b9a6ff;
+  --aura-secondary: #6ab7f5;
+  --aura-secondary-soft: rgb(106 183 245 / 0.14);
+  --aura-secondary-on-soft: #8fcbf8;
+  --aura-tertiary: #5fd3b0;
+  --aura-tertiary-soft: rgb(95 211 176 / 0.14);
+  --aura-accent-coral: #f2766b;
+  --aura-accent-coral-soft: rgb(242 118 107 / 0.14);
+  --aura-accent-amber: #f5b84a;
+  --aura-accent-amber-soft: rgb(245 184 74 / 0.14);
+  --aura-hover: #263053;
+  --aura-input: #0b162b;
+  --aura-shadow: rgba(2, 2, 6, 0.5);
+  --aura-placeholder: #7f8aab;
+
+  --chrome-bg: #0e1629;
+  --chrome-text: #f4f6fb;
+  --chrome-muted: #a3adc9;
+  --chrome-border: #243055;
+  --chrome-hover: rgb(255 255 255 / 0.06);
+  --chrome-cur-bg: #7c5eea;
+  --chrome-cur-text: #ffffff;
+  --chrome-accent: #a58bff;
+  --chrome-avatar: #7c5eea;
+  --chrome-radius: 0;
+  --chrome-edge: rgb(255 255 255 / 0.06);
+  --chrome-shadow: none;
+  --chrome-bar-bg: rgb(13 21 39 / 0.7);
+  --chrome-bar-margin: 0;
+  --chrome-bar-radius: 0;
+  --chrome-bar-shadow: none;
+  --chrome-bar-filter: blur(12px);
+  --chrome-bar-height: 4.5rem;
+}
+
+html[data-palette='theme-4'] .shell-page {
+  background-image:
+    radial-gradient(circle at 0% 100%, rgb(168 85 160 / 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, rgb(60 90 210 / 0.22) 0%, transparent 50%),
+    radial-gradient(circle at 70% 0%, rgb(60 80 160 / 0.18) 0%, transparent 45%);
+  background-attachment: fixed;
+  color: #f4f6fb;
+  font-size: 1rem;
+  line-height: 20px;
+  --aura-placeholder: #7f8aab;
+}
+
+html[data-palette='theme-4'] .shell-page input::placeholder,
+html[data-palette='theme-4'] .shell-page textarea::placeholder {
+  color: #7f8aab;
+  opacity: 1;
+}
+
+html[data-palette='theme-4'] .shell-page h1 {
+  font-size: 28px !important;
+  line-height: 36px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html[data-palette='theme-4'] .shell-page h2 {
+  font-size: 20px !important;
+  line-height: 28px !important;
+  font-weight: 600 !important;
+}
+
+html[data-palette='theme-4'] .shell-page h3 {
+  font-size: 16px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+}
+
+/* The shell's chrome: a flat sidebar, the current item a solid violet pill with white text. */
+html[data-palette='theme-4'] .chrome-pill {
+  border-radius: 0.5rem;
+}
+
+html[data-palette='theme-4'] .chrome-brand {
+  justify-content: flex-start;
+  padding-inline: 1.5rem;
+  padding-block: 1.75rem 1rem;
+}
+
+html[data-palette='theme-4'] .chrome-brand-name {
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f4f6fb;
+}
+
+html[data-palette='theme-4'] .chrome-brand-sub {
+  display: none;
+}
+
+/* The card: translucent indigo, a hairline edge, 12px corners; the edge turns violet on hover. */
+html[data-palette='theme-4'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm) {
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, rgb(40 52 96 / 0.6) 0%, rgb(27 36 70 / 0.6) 100%);
+  border: 1px solid rgb(255 255 255 / 0.08) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5) !important;
+  transition: border-color 0.15s;
+}
+
+html[data-palette='theme-4'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm):hover {
+  border-color: rgb(124 94 234 / 0.55) !important;
+}
+
+/* mfe-dashboard's KPI cards: a rounded tinted chip with the accent's icon, an uppercase 11px caption, a 24px count.
+   The selected card (`aria-pressed`) fills solid violet with white text, as the concept's selected task. */
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-primary) {
+  --chip: var(--aura-primary);
+}
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-secondary) {
+  --chip: var(--aura-secondary);
+}
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-tertiary) {
+  --chip: var(--aura-tertiary);
+}
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-coral) {
+  --chip: var(--aura-accent-coral);
+}
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-amber) {
+  --chip: var(--aura-accent-amber);
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl {
+  display: flex;
+  border-radius: 0.625rem !important;
+  padding: 0.5rem !important;
+  border: 0 !important;
+  background-color: color-mix(in srgb, var(--chip, #7c5eea) 18%, transparent) !important;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl svg {
+  width: 1.286rem;
+  height: 1.286rem;
+  color: var(--chip, #7c5eea) !important;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'] > p:nth-of-type(1) {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a3adc9 !important;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'] > p.text-2xl {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  color: #f4f6fb;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] {
+  background-image: none;
+  background-color: #7c5eea !important;
+  border-color: #7c5eea !important;
+  box-shadow: 0 8px 24px -10px rgb(124 94 234 / 0.6) !important;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] p {
+  color: #fff !important;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] > div:first-child > div.rounded-xl {
+  background-color: rgb(255 255 255 / 0.2) !important;
+}
+
+html[data-palette='theme-4'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] svg {
+  color: #fff !important;
+}
+
+/* Primary button: violet, white text. */
+html[data-palette='theme-4'] .shell-page button.bg-aura-primary,
+html[data-palette='theme-4'] .shell-page a.bg-aura-primary,
+html[data-palette='theme-4'] .shell-page .btn-primary {
+  background-color: #7c5eea !important;
+  border-color: #7c5eea !important;
+  color: #fff !important;
+  border-radius: 0.5rem !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+/* The selected tab: a solid violet pill with white text. A notice's start edge: light violet. */
+html[data-palette='theme-4'] .shell-page [role='tab'][aria-selected='true'] {
+  background-color: #7c5eea !important;
+  border-color: transparent !important;
+  border-radius: 0.5rem !important;
+  color: #fff !important;
+}
+
+html[data-palette='theme-4'] .shell-page .border-aura-primary,
+html[data-palette='theme-4'] .shell-page .notice,
+html[data-palette='theme-4'] .shell-page .notice-error,
+html[data-palette='theme-4'] .shell-page .notice-warning,
+html[data-palette='theme-4'] .shell-page .notice-info {
+  border-color: #a58bff !important;
+}
+
+html[data-palette='theme-4'] .shell-page .notice,
+html[data-palette='theme-4'] .shell-page .notice-error,
+html[data-palette='theme-4'] .shell-page .notice-warning,
+html[data-palette='theme-4'] .shell-page .notice-info {
+  border-block-color: rgb(255 255 255 / 0.08) !important;
+  border-inline-end-color: rgb(255 255 255 / 0.08) !important;
+}
+
+/* Theme 5: the Aviro dashboard's "Brass & Pine" palette (a screen recording: primary #d5a42c, secondary #405b53,
+   tint #e1e8e5): a pale green-grey page, near-white cards with 20px corners and a soft raised shadow, a pine
+   sidebar whose current item is a pale tab flush with the page, pill buttons in brass, Inter throughout with
+   uppercase letter-spaced headings and captions. It is `data-theme="light"` for every remote; `data-palette="theme-5"`
+   swaps the colours and the chrome's shape, as Themes 2 to 4 do. */
+html[data-theme='light'][data-palette='theme-5'] {
+  --aura-canvas: #e1e8e5;
+  --shell-canvas: #e1e8e5;
+  --aura-surface: #f8fbfa;
+  --aura-surface-elevated: #ffffff;
+  --aura-border: #dfe6e2;
+  --aura-text: #23332d;
+  --aura-text-muted: #55655e;
+  --aura-primary: #d5a42c;
+  --aura-primary-soft: #f4ecce;
+  --aura-primary-on-soft: #6b4e08;
+  --aura-secondary: #405b53;
+  --aura-secondary-soft: #dce7e2;
+  --aura-secondary-on-soft: #2f4a41;
+  --aura-tertiary: #3e8e6e;
+  --aura-tertiary-soft: #dcefe6;
+  --aura-accent-coral: #c8553d;
+  --aura-accent-coral-soft: #f7e1db;
+  --aura-accent-amber: #b8861b;
+  --aura-accent-amber-soft: #f4ecce;
+  --aura-hover: #e8eeeb;
+  --aura-input: #dfe6e2;
+  --aura-shadow: rgba(40, 70, 60, 0.12);
+  --aura-placeholder: #7d8c86;
+
+  --chrome-bg: #3e5a51;
+  --chrome-text: #eef7f3;
+  --chrome-muted: #d3f0e5;
+  --chrome-border: rgb(255 255 255 / 0.14);
+  --chrome-hover: rgb(255 255 255 / 0.08);
+  --chrome-cur-bg: #e1e8e5;
+  --chrome-cur-text: #2e4a41;
+  --chrome-accent: #d5a42c;
+  --chrome-avatar: #e8eeeb;
+  --chrome-radius: 0;
+  --chrome-edge: transparent;
+  --chrome-shadow: none;
+  --chrome-bar-bg: rgb(225 232 229 / 0.85);
+  --chrome-bar-margin: 0;
+  --chrome-bar-radius: 0;
+  --chrome-bar-shadow: none;
+  --chrome-bar-filter: blur(12px);
+  --chrome-bar-height: 4.5rem;
+  --chrome-bar-fg: #405b53;
+  --chrome-bar-hover: rgb(64 91 83 / 0.1);
+}
+
+html[data-palette='theme-5'] .shell-page {
+  color: #23332d;
+  font-size: 1rem;
+  line-height: 20px;
+  --aura-placeholder: #7d8c86;
+}
+
+html[data-palette='theme-5'] .shell-page input::placeholder,
+html[data-palette='theme-5'] .shell-page textarea::placeholder {
+  color: #7d8c86;
+  opacity: 1;
+}
+
+html[data-palette='theme-5'] .shell-page h1 {
+  font-size: 22px !important;
+  line-height: 28px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase;
+}
+
+html[data-palette='theme-5'] .shell-page h2 {
+  font-size: 18px !important;
+  line-height: 24px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+}
+
+html[data-palette='theme-5'] .shell-page h3 {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+}
+
+/* The shell's chrome: a pine sidebar; the current item is the same pill as in the other themes (a pale fill with
+   dark pine text); the brand is an uppercase wordmark. */
+html[data-palette='theme-5'] .chrome-pill {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-palette='theme-5'] aside li li a[aria-current='page'] {
+  color: #f2cf6b;
+}
+
+html[data-palette='theme-5'] .chrome-brand {
+  justify-content: flex-start;
+  padding-inline: 1.5rem;
+  padding-block: 1.75rem 1rem;
+}
+
+html[data-palette='theme-5'] .chrome-brand-name {
+  font-size: 1.286rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+html[data-palette='theme-5'] .chrome-brand-sub {
+  display: none;
+}
+
+html[data-palette='theme-5'] .chrome-avatar {
+  color: #2e4a41;
+  box-shadow: 0 0 0 2px #d5a42c;
+}
+
+/* The card: near-white, 20px corners, a soft raised shadow with a white top edge. */
+html[data-palette='theme-5'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm) {
+  background-color: #f8fbfa !important;
+  border: 1px solid rgb(255 255 255 / 0.9) !important;
+  border-radius: 1.25rem !important;
+  box-shadow:
+    0 10px 30px -12px rgb(40 70 60 / 0.2),
+    0 2px 6px rgb(40 70 60 / 0.06) !important;
+  transition: box-shadow 0.15s;
+}
+
+html[data-palette='theme-5'] .shell-page :is([class*='shadow-dash'], [class~='rounded-[18px]'], .rounded-xl.border.shadow-sm):hover {
+  box-shadow:
+    0 14px 34px -12px rgb(40 70 60 / 0.28),
+    0 2px 6px rgb(40 70 60 / 0.08) !important;
+}
+
+/* mfe-dashboard's KPI cards: a round chip tinted with the accent, an uppercase letter-spaced caption, a 24px count.
+   The selected card (`aria-pressed`) fills pine with white text, as the design's wallet card. */
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-primary) {
+  --chip: var(--aura-primary);
+}
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-secondary) {
+  --chip: var(--aura-secondary);
+}
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-tertiary) {
+  --chip: var(--aura-tertiary);
+}
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-coral) {
+  --chip: var(--aura-accent-coral);
+}
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]']:has(.bg-aura-accent-amber) {
+  --chip: var(--aura-accent-amber);
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl {
+  display: flex;
+  border-radius: 9999px !important;
+  padding: 0.5rem !important;
+  border: 0 !important;
+  background-color: color-mix(in srgb, var(--chip, #d5a42c) 18%, transparent) !important;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'] > div:first-child > div.rounded-xl svg {
+  width: 1.286rem;
+  height: 1.286rem;
+  color: var(--chip, #d5a42c) !important;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'] > p:nth-of-type(1) {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #55655e !important;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'] > p.text-2xl {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  color: #23332d;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] {
+  background-color: #405b53 !important;
+  border-color: #405b53 !important;
+  box-shadow: 0 14px 30px -12px rgb(64 91 83 / 0.6) !important;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] p {
+  color: #ffffff !important;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] > div:first-child > div.rounded-xl {
+  background-color: rgb(255 255 255 / 0.16) !important;
+}
+
+html[data-palette='theme-5'] .shell-page button[class~='rounded-[18px]'][aria-pressed='true'][aria-pressed='true'][aria-pressed='true'] svg {
+  color: #f2cf6b !important;
+}
+
+/* Primary button: a brass pill, dark uppercase letter-spaced text, a soft brass shadow. */
+html[data-palette='theme-5'] .shell-page button.bg-aura-primary,
+html[data-palette='theme-5'] .shell-page a.bg-aura-primary,
+html[data-palette='theme-5'] .shell-page .btn-primary {
+  background-color: #d5a42c !important;
+  border-color: #d5a42c !important;
+  color: #2b3a34 !important;
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-palette='theme-5'] .shell-page button.bg-aura-primary:not(:disabled),
+html[data-palette='theme-5'] .shell-page a.bg-aura-primary {
+  box-shadow: 0 8px 18px -8px rgb(213 164 44 / 0.7) !important;
+}
+
+/* The selected tab: a pine pill with white text. A notice's start edge: brass. */
+html[data-palette='theme-5'] .shell-page [role='tab'][aria-selected='true'],
+html[data-palette='theme-5'] .shell-page a.rounded-full.whitespace-nowrap[aria-current='page'] {
+  background-color: #405b53 !important;
+  border-color: transparent !important;
+  border-radius: 9999px !important;
+  color: #ffffff !important;
+}
+
+html[data-palette='theme-5'] .shell-page .border-aura-primary,
+html[data-palette='theme-5'] .shell-page .notice,
+html[data-palette='theme-5'] .shell-page .notice-error,
+html[data-palette='theme-5'] .shell-page .notice-warning,
+html[data-palette='theme-5'] .shell-page .notice-info {
+  border-color: #d5a42c !important;
+}
+
+html[data-palette='theme-5'] .shell-page .notice,
+html[data-palette='theme-5'] .shell-page .notice-error,
+html[data-palette='theme-5'] .shell-page .notice-warning,
+html[data-palette='theme-5'] .shell-page .notice-info {
+  border-block-color: rgb(255 255 255 / 0.9) !important;
+  border-inline-end-color: rgb(255 255 255 / 0.9) !important;
+}
+
+/* A filled secondary button (mfe-dashboard's selected view button: `bg-aura-secondary text-white`): Themes 3 and 4
+   have a light secondary (peach, sky blue), so white text on it is about 2:1; they take dark text. */
+html[data-palette='theme-3'] .shell-page button.bg-aura-secondary.text-white {
+  color: #3a1600 !important;
+}
+
+html[data-palette='theme-4'] .shell-page button.bg-aura-secondary.text-white {
+  color: #0a2238 !important;
+}
+
+/* The themes with a dark sidebar (3 and 4, dark; 5, dark pine) show the wide logo, with its light lettering, in place
+   of the mark and the brand words while the sidebar is expanded; the words stay in the page, hidden from sight, as
+   the sidebar's name. A collapsed sidebar keeps the mark. Themes 1 and 2 (a light sidebar) keep the mark and the
+   words. */
+:is(html[data-theme='dark'], html[data-palette='theme-5']) .chrome-brand[data-collapsed='false'] .chrome-logo-wide {
+  display: block;
+}
+
+:is(html[data-theme='dark'], html[data-palette='theme-5']) .chrome-brand[data-collapsed='false'] .chrome-logo-mark {
+  display: none;
+}
+
+:is(html[data-theme='dark'], html[data-palette='theme-5']) .chrome-brand[data-collapsed='false'] .chrome-brand-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:is(html[data-theme='dark'], html[data-palette='theme-5']) .chrome-brand[data-collapsed='false'] {
+  justify-content: flex-start;
+  padding-inline: 1.25rem;
+}

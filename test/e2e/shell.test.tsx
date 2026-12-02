@@ -400,13 +400,14 @@ describe('the shell, end to end', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Sections' }))
     expect(nav.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Dashboard', '/t/acme/dashboard'],
-      ['Tenders', '/t/acme/tenders'],
       ['Drafting', '/t/acme/drafting'],
-      ['Workflows', '/t/acme/workflows'],
     ])
+    // Workflows opens a sub-menu (a button, like Tenders), so it is not in the list of links.
+    expect(nav.getByRole('button', { name: 'Workflows' })).toHaveAttribute('aria-expanded', 'false')
     // An owner (manage:members) gets Admin: a button that opens its sub-menu, not a link.
     expect(nav.getByRole('button', { name: 'Admin' })).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(nav.getByRole('link', { name: 'Tenders' }))
+    await userEvent.click(nav.getByRole('button', { name: 'Tenders' }))
+    await userEvent.click(nav.getByRole('link', { name: 'All tenders' }))
     await screen.findByRole('heading', { name: 'Tenders for Ada Lovelace in acme' }, { timeout: 5_000 })
     expect(window.location.pathname).toBe('/t/acme/tenders')
     expect(assigned).toEqual([]) // no page load, no sign-in round trip

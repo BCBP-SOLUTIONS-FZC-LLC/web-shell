@@ -20,8 +20,6 @@
         </div>
 
         <div class="bcbp-card">
-            <div class="bcbp-card-accent" aria-hidden="true"></div>
-
             <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
                 <div class="bcbp-alert bcbp-alert-${message.type}" role="alert">
                     ${kcSanitize(message.summary)?no_esc}

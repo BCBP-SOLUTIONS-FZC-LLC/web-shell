@@ -309,16 +309,50 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     const links = nav().getAllByRole('link')
     expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Dashboard', '/t/acme/dashboard'],
-      ['Tenders', '/t/acme/tenders'],
+      ['All tenders', '/t/acme/tenders'],
+      ['Intake inbox', '/t/acme/tenders/intake'],
     ])
-    expect(nav().getByRole('link', { name: 'Tenders' })).toHaveAttribute('aria-current', 'page')
+    // Tenders opens its sub-menu (the section is current, so it starts open); a tender's page is under All tenders.
+    expect(nav().getByRole('button', { name: 'Tenders' })).toHaveAttribute('aria-expanded', 'true')
+    expect(nav().getByRole('link', { name: 'All tenders' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'Intake inbox' })).not.toHaveAttribute('aria-current')
     expect(nav().getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('draws All tenders and Intake inbox under Tenders, and marks Intake inbox on its page', () => {
+    window.history.replaceState({}, '', '/t/acme/tenders/intake')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('link', { name: 'Intake inbox' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'All tenders' })).not.toHaveAttribute('aria-current')
+    fireEvent.click(nav().getByRole('button', { name: 'Tenders' }))
+    expect(nav().queryByRole('link', { name: 'All tenders' })).toBeNull()
+  })
+
+  it('draws All workflows, Modules and Starters under Workflows, and marks the one whose page is open', () => {
+    window.history.replaceState({}, '', '/t/acme/workflows/some-id')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('button', { name: 'Workflows' })).toHaveAttribute('aria-expanded', 'true')
+    expect(nav().getByRole('link', { name: 'All workflows' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'Modules' })).toHaveAttribute('href', '/t/acme/workflows/modules')
+    expect(nav().getByRole('link', { name: 'Starters' })).toHaveAttribute('href', '/t/acme/workflows/starters')
+    expect(nav().getByRole('link', { name: 'Modules' })).not.toHaveAttribute('aria-current')
+    // Connectors is only for who may manage connector credentials; the test's permission stub says no.
+    expect(permissionAsked).toHaveBeenCalledWith('manage:connector-credentials')
+  })
+
+  it('marks Modules, not All workflows, on a module page', () => {
+    window.history.replaceState({}, '', '/t/acme/workflows/modules/m-1')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('link', { name: 'Modules' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'All workflows' })).not.toHaveAttribute('aria-current')
   })
 
   it('lists the sections in a fixed order, and none when the manifest serves none', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     const { unmount } = render(<App basename="/t/acme" remotes={ALL} />)
-    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Tenders', 'Drafting', 'Workflows'])
+    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Drafting'])
+    expect(nav().getByRole('button', { name: 'Tenders' })).toHaveAttribute('aria-expanded', 'false')
+    expect(nav().getByRole('button', { name: 'Workflows' })).toHaveAttribute('aria-expanded', 'false')
     unmount()
     render(<App basename="/t/acme" />)
     expect(nav().queryAllByRole('link')).toEqual([])
@@ -345,7 +379,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     window.history.replaceState({}, '', '/t/acme/admin/departments')
     render(<App basename="/t/acme" remotes={ALL} />)
     expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual([
-      'Dashboard', 'Tenders', 'Drafting', 'Workflows', 'Users', 'Departments', 'Group mappings', 'Settings', 'Audit log',
+      'Dashboard', 'Drafting', 'Users', 'Departments', 'Group mappings', 'Settings', 'Audit log',
     ])
     expect(nav().getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/t/acme/admin/audit')
     expect(nav().getByRole('link', { name: 'Departments' })).toHaveAttribute('aria-current', 'page')
@@ -355,7 +389,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     for (const name of ['Users', 'Departments', 'Group mappings', 'Settings', 'Audit log']) {
       expect(nav().getByRole('link', { name }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     }
-    expect(nav().getByRole('link', { name: 'Users' }).closest('ul')!.querySelector('[class*="border-s"]')).toBeNull()
+    expect(nav().getByRole('link', { name: 'Users' }).className).toContain('border-s')
   })
 
   it('opens and closes Admin\'s sub-menu with a click, and opens a page only from a sub-menu item', () => {
@@ -576,11 +610,11 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(toggle()).toHaveAccessibleName('Close menu')
     expect(aside()).not.toHaveClass('invisible')
     // A link closes it.
-    fireEvent.click(nav().getByRole('link', { name: 'Tenders' }))
+    fireEvent.click(nav().getByRole('link', { name: 'Drafting' }))
     expect(toggle()).toHaveAttribute('aria-expanded', 'false')
     // Escape closes it; so does the backdrop.
     fireEvent.click(toggle())
-    fireEvent.keyDown(nav().getByRole('link', { name: 'Tenders' }), { key: 'Escape' })
+    fireEvent.keyDown(nav().getByRole('link', { name: 'Drafting' }), { key: 'Escape' })
     expect(toggle()).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(toggle())
     fireEvent.click(document.querySelector('[aria-hidden="true"].fixed')!)
@@ -608,8 +642,8 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     fireEvent.click(toggle())
     expect(toggle()).toHaveAttribute('aria-expanded', 'true')
     // A link closes it too, with focus back on the menu button.
-    nav().getByRole('link', { name: 'Tenders' }).focus()
-    fireEvent.click(nav().getByRole('link', { name: 'Tenders' }))
+    nav().getByRole('link', { name: 'Drafting' }).focus()
+    fireEvent.click(nav().getByRole('link', { name: 'Drafting' }))
     expect(toggle()).toHaveFocus()
     // The page can't take focus while it is inert; focus outside the drawer when it closes (the bar) stays there.
     fireEvent.click(toggle())
@@ -629,7 +663,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     render(<App basename="/t/acme" remotes={ALL} sidebar={preference} />)
     const toggle = () => screen.getByRole('button', { name: /menu$/ })
     // Hidden beside the page (collapsed), the drawer opens all the same.
-    expect(aside()).toHaveClass('lg:hidden!')
+    expect(aside()).toHaveClass('lg:w-[4.5rem]!')
     fireEvent.click(toggle())
     expect(aside()).not.toHaveClass('invisible')
     onChange!() // still narrow: stays open
@@ -664,12 +698,12 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     render(<App basename="/t/acme" remotes={ALL} />)
     const toggle = () => screen.getByRole('button', { name: 'Toggle sidebar' })
-    expect(aside()).not.toHaveClass('lg:hidden!')
+    expect(aside()).not.toHaveClass('lg:w-[4.5rem]!')
     expect(sidebar().queryByRole('button', { name: /^(Collapse|Expand) sidebar$/ })).toBeNull() // no button at the bottom of the sidebar
     fireEvent.click(toggle())
-    expect(aside()).toHaveClass('lg:hidden!')
+    expect(aside()).toHaveClass('lg:w-[4.5rem]!')
     fireEvent.click(toggle())
-    expect(aside()).not.toHaveClass('lg:hidden!')
+    expect(aside()).not.toHaveClass('lg:w-[4.5rem]!')
   })
 
   it('starts hidden when the user chose so, and saves each choice', () => {
@@ -678,7 +712,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     const { unmount } = render(<App basename="/t/acme" sidebar={sidebarPreference} />)
     const toggle = () => screen.getByRole('button', { name: 'Toggle sidebar' })
-    expect(aside()).toHaveClass('lg:hidden!')
+    expect(aside()).toHaveClass('lg:w-[4.5rem]!')
     fireEvent.click(toggle())
     expect(sidebarPreference.setCollapsed).toHaveBeenLastCalledWith(false)
     fireEvent.click(toggle())
@@ -686,7 +720,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     // A page load starts as the user left it.
     unmount()
     render(<App basename="/t/acme" sidebar={sidebarPreference} />)
-    expect(aside()).toHaveClass('lg:hidden!')
+    expect(aside()).toHaveClass('lg:w-[4.5rem]!')
   })
 
   it('gives each section its icon, and the Admin entry point its own group', () => {
@@ -696,9 +730,11 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     const svgs = nav()
       .getAllByRole('link')
       .map((l) => l.querySelector('svg')?.getAttribute('aria-hidden'))
-    expect(svgs).toEqual(['true', 'true', 'true', 'true'])
+    expect(svgs).toEqual(['true', 'true'])
+    expect(nav().getByRole('button', { name: 'Workflows' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     // Admin is in the same list, as a button that opens its sub-menu.
     expect(nav().getAllByRole('list')).toHaveLength(1)
+    expect(nav().getByRole('button', { name: 'Tenders' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(nav().getByRole('button', { name: 'Admin' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
