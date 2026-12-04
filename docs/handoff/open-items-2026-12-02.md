@@ -44,6 +44,7 @@
 | 10 | **Per environment:** set `flags["signup.url"]` in each `runtime.json`; add the sign-up origin to the CSP's `frame-src`; the sign-up host allows the app origin in `frame-ancestors` | Deploy pipeline / CloudFront owner, `mfe-signup` | Before the sign-up link is shown | The "Start a free trial" link |
 | 11 | **Stream route:** route `/api/v1/stream` to the Stream Gateway with no buffering and timeouts above the 15 s heartbeat (`docs/hosting-without-cloudfront.md`) | Deploy pipeline / CloudFront owner, Workflow Stream Gateway | Before live updates are enabled | Live task updates |
 | 12 | **`auth.signUpUrl` in the SDK** is no longer asked for: PR 95 reads the URL from `flags["signup.url"]` | none | Closed | None |
+| 13 | **Operator console** (`web-shell-operator-handoff.md`, 2026-11-26, written for v0.4.0 and SDK alpha.6). **Blocked, no shell change yet:** SDK alpha.10 has no operator workspace, `auth.operatorRealm` or no-context mode; `mfe-operator` is an empty repo; `platform_operator` has no claim source (item 8); the operator client ID and step-up rule are open with IAM. Web-shell's preference: option B, the same image as a second deployment at its own origin, so tenant manifests never list the remote (needs a security decision and a hostname from platform deployment) | SDK team (`platform-reactcommon`), IAM, platform deployment, `mfe-operator` | When the SDK ships operator support | Operator screens O1 to O4 |
 
 ## What web-shell does not own
 
