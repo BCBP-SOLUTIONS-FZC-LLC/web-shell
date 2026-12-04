@@ -10,6 +10,13 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed (2026-12-04 — Product's decisions on the IAM and Workflow handoffs, recorded)
+**Documentation only.** A4 (MFA enrolment) stays "not proven delivered": IAM O&M withdrew its "enforced" claim, and Realm Provisioner confirmed the owner got `requires-mfa` only after O&M's grant event. Its fix (assign at creation, RP-D33, PR #67) is merged and not yet deployed; existing owners are not backfilled. The Workflows entry stays for `tender_admin` and above (plain members reach their tasks through the dashboard). The "no access" screen with Try again and its wording stay (IAM: a dead-lettered provisioning message cannot be fixed by waiting). `tender_admin` gets no run control (`manage:workflow-runs`) unless Product says Tender Admin owns operational recovery: then Workflow's Execution changes first, then one line in the role map. No code change.
+
+**Workflow actions bumped** (replaces Dependabot PRs 98 and 99): `sigstore/cosign-installer` 4.1.3 → 4.1.4 and `github/codeql-action/upload-sarif` 4.39.4 → 4.39.5, in `ci.yml` and `release.yml`.
+
+**`dompurify` 3.4.17 → 3.5.1** (lock file only; a transitive dependency): `npm audit` reported a high advisory (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) that failed the quality check on `main` too.
+
 ### Added (2026-12-01 — the IAM and sign-up handoffs: Try again, a user without a name, the entry URL)
 **"You don't have access" offers Try again and says the workspace may still be being set up; the user menu survives a user with neither name nor email; the entry URL and the open A4 question are recorded.** `WorkspaceUnavailableDialog` (`onRetry`, only for `no-access`; reloads), `session.noAccess.text`, `AppTopBar` (falls back to "My account"), two new e2e cases (an unknown `/t/<slug>/` shows the sign-in screen, never another realm; a `no-access` answer, Try again, then the app once the membership exists). LLD §7.1 and §15 #25 (also: IAM's reply describes retries and a screen the shell does not have; IAM's contracts checked against its Swagger); `docs/hosting-without-cloudfront.md`. *(Previously: no retry on "no access"; the menu vanished for a user with neither name nor email.)*
 

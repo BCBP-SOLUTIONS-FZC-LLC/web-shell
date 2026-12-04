@@ -17,6 +17,17 @@
 | User menu stays for a user with neither name nor email | `AppTopBar.tsx` |
 | Stream routing needs documented | `docs/hosting-without-cloudfront.md` |
 
+## Decisions recorded 2026-12-04 (Product; IAM O&M's reply accepted)
+
+| Item | Decision |
+|---|---|
+| 1 A4 | Realm Provisioner answered 2026-12-04: not delivered at the first sign-in; fix RP-D33 (PR #67) merged, **not deployed, date to be confirmed**; existing owners not backfilled; later grants use the event path. Until the deploy: not proven delivered, owners admitted without MFA |
+| 2 IAM §7 | IAM accepted the correction and will edit its text; our reply file need not be sent |
+| 3 G-3 | Keep the "no access" screen, Try again and wording; no longer automatic wait |
+| 5 `read:workflows` | Admins and above only; no change |
+| 6 `tender_admin` run control | Not granted; only if Product assigns Tender Admin operational recovery, then Execution first |
+| 8 `platform_operator` | Do not drop; the claim source is Realm Provisioner's or the gateway's to define |
+
 ## Open items
 
 | # | Item | Owner | Needed by | Blocks |
