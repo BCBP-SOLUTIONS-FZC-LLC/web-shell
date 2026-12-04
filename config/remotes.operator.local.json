@@ -1,0 +1,3 @@
+{
+  "operator": { "entry": "http://localhost:5009/remoteEntry.js", "version": "local", "ownerDomain": "iam" }
+}

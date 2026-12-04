@@ -38,7 +38,7 @@ const components = {
   layouts: { in: ['src/app/layouts/'] },
   providers: { in: ['src/app/providers/'] },
   routes: { in: ['src/app/routes/'] },
-  bootstrap: { in: ['src/app/bootstrap/bootstrap.tsx'] },
+  bootstrap: { in: ['src/app/bootstrap/bootstrap.tsx', 'src/app/bootstrap/operator.tsx'] },
   // The async boundary and the static "unavailable" page (Rsbuild's entry).
   entry: { in: ['src/app/bootstrap/index.ts'] },
 }

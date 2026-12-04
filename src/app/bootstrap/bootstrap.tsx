@@ -73,6 +73,7 @@ import {
   settleRefusal,
 } from '../../application/use-cases/loadSessionContext'
 import { ShellRoot } from '../providers/ShellRoot'
+import { startOperator } from './operator'
 import { registerShellMessages } from '../../infrastructure/i18n/shellMessages'
 // Self-hosted fonts (Fontsource, SIL OFL 1.1): served from /assets/, as the platform CSP requires
 // (font-src 'self', style-src 'self').
@@ -181,6 +182,8 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   setTokenSource(initializeAuth(idp))
   // May redirect once with prompt=none on a reload or a new tab, and then never settles.
   const session = await idp.init()
+  // The operator deployment (`auth.operatorRealm`, SDK alpha.11): its own path, no workspace and no P-35.
+  if (cfg.auth.operatorRealm !== undefined) return startOperator({ cfg, idp, session })
 
   if (session.status === 'anonymous') {
     // init() has already moved the URL off the callback path to the page the user opened.

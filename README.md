@@ -443,6 +443,7 @@ Vitest uses happy-dom and Testing Library. `vitest.config.ts` defines `__ENVIRON
 - **`test/unit/shell-text.test.ts`** — no hard-coded user-facing text in presentation; the catalogue's fallback.
 - **`test/unit/session-context.test.ts`** — `isTransient` agrees with the SDK `ApiClient`'s real retries (12 statuses); `blockedWorkspace` maps IAM's refusal codes (status and code must both match).
 - **`test/integration/bootstrap.test.tsx`** — the exact start-up order, every branch, the catalogue loaded before the IdP.
+- **`test/integration/operator.test.tsx`** — the operator deployment (`auth.operatorRealm`): sign-in by click only, no PUB-1 or P-35, the `operator` remote under `/operator`, the operator subject. See [`docs/operator-deployment.md`](docs/operator-deployment.md).
 - **`test/browser/shell.spec.ts`** — the production build under the production CSP and Trusted Types; any CSP report fails.
 
 ### Coverage
@@ -491,6 +492,7 @@ The image takes `PLATFORM_ENVIRONMENT`, `BUILD_VERSION` and `SOURCE_DATE_EPOCH` 
 |---|---|---|
 | `DEV_API_URL` | `config/dev-platform.mjs` | Proxy `/api` to a real API instead of the stubs (unreachable → 503 problem) |
 | `DEV_REALM` | `config/dev-platform.mjs` | The realm the PUB-1 stub returns (default `tenant-bcbp`) |
+| `DEV_OPERATOR` | `config/dev-platform.mjs` | `1` serves the operator deployment's config and manifest (`config/*.operator.local.json`: realm `bcbp-platform`, client `platform-web`, the `operator` remote on `:5009`); needs the SDK with `auth.operatorRealm` |
 | `DEV_ROLES` | `config/dev-platform.mjs` | The roles the P-35 stub returns (default `member,tenant_owner`) |
 | `DEV_TENANT_STATUS` | `config/dev-platform.mjs` | The `status` the P-1 stub returns (default `active`; `trial` adds a trial end in 14 days; `cancelled` adds a read-only end in 30 and makes the P-35 stub `read_only: true`) |
 | `SMOKE_BASE_URL` | `test/smoke` | The image or deployment the smoke suite checks (required) |

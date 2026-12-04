@@ -1,6 +1,7 @@
 // Dev server only: what CloudFront and the platform APIs provide in a real environment, as one
 // connect-style middleware for Rsbuild's dev server (dev.setupMiddlewares).
-// - /config/runtime.json and /remotes/manifest.json come from config/*.local.json.
+// - /config/runtime.json and /remotes/manifest.json come from config/*.local.json (config/*.operator.local.json
+//   when DEV_OPERATOR=1: the operator deployment).
 // - The IAM endpoints the shell calls (PUB-1 tenant resolve, P-35 session context) are stubbed so
 //   sign-in works against the local Keycloak realm. Set DEV_API_URL to proxy /api to a real API
 //   instead; DEV_REALM picks the realm the stub resolves every identifier to (default
@@ -43,13 +44,15 @@ export function devPlatformMiddleware(root) {
   const local = (file) => readFileSync(join(root, 'config', file), 'utf8')
   const upstream = process.env.DEV_API_URL
   const realm = process.env.DEV_REALM ?? 'tenant-bcbp'
+  // DEV_OPERATOR=1: the operator deployment's config and manifest (the `operator` remote only, on :5009).
+  const operator = process.env.DEV_OPERATOR === '1' ? '.operator' : ''
 
   return (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const path = url.pathname
 
-    if (req.method === 'GET' && path === '/config/runtime.json') return send(res, 200, local('runtime.local.json'))
-    if (req.method === 'GET' && path === '/remotes/manifest.json') return send(res, 200, local('remotes.local.json'))
+    if (req.method === 'GET' && path === '/config/runtime.json') return send(res, 200, local(`runtime${operator}.local.json`))
+    if (req.method === 'GET' && path === '/remotes/manifest.json') return send(res, 200, local(`remotes${operator}.local.json`))
     if (req.method === 'POST' && path.startsWith('/otel/')) return send(res, 204)
     if (!path.startsWith('/api/')) return next()
 
