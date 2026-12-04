@@ -5,6 +5,7 @@ import { startServers } from './server'
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const servers = await startServers()
   process.env.BROWSER_APP_URL = servers.app
+  process.env.BROWSER_OPERATOR_URL = servers.operator
   process.env.BROWSER_IDP_URL = servers.idp
   return servers.close
 }

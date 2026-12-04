@@ -157,6 +157,8 @@ vi.mock('../../src/infrastructure/api/iam', () => ({
   loadSessionContextOnce: () => loadContext(),
   workspaceStatusSource: { tenant: (id: string) => loadTenant(id), seatUsage: (id: string) => loadSeats(id) },
 }))
+const startOperator = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../src/app/bootstrap/operator', () => ({ startOperator }))
 const welcomeSeen = { value: false }
 const keepSharedTheme = vi.hoisted(() => vi.fn())
 vi.mock('../../src/infrastructure/storage/sharedTheme', () => ({ keepSharedTheme }))
@@ -205,6 +207,25 @@ afterEach(() => {
   vi.useRealTimers()
   act(() => resetScreen())
   vi.clearAllMocks()
+})
+
+describe('bootstrap, operator deployment', () => {
+  it('hands over to startOperator after the identity provider has settled: no workspace, no P-35', async () => {
+    const operatorCfg = { ...cfg, auth: { ...cfg.auth, operatorRealm: 'bcbp-platform' } }
+    loadRuntimeConfig.mockResolvedValue(operatorCfg)
+    initResult = { status: 'anonymous', reason: 'none' }
+    await act(() => bootstrap())
+    expect(startOperator).toHaveBeenCalledWith({ cfg: operatorCfg, idp, session: initResult })
+    expect(chooseWorkspace).not.toHaveBeenCalled()
+    expect(loadContext).not.toHaveBeenCalled()
+    expect(resolve).not.toHaveBeenCalled()
+    expect(calls).not.toContain('rememberWorkspace')
+  })
+
+  it('a tenant deployment (no operatorRealm) never starts it', async () => {
+    await act(() => bootstrap())
+    expect(startOperator).not.toHaveBeenCalled()
+  })
 })
 
 describe('bootstrap, signed in', () => {

@@ -37,6 +37,17 @@ After every case, any report the browser sent to `/csp-report` fails it.
 
 Tests run one at a time (`workers: 1`): they share the fake Keycloak session and the recorders, and reset them in `beforeEach`.
 
+## The operator deployment (`operator.spec.ts`)
+
+`startServers` starts a third HTTPS server, the **operator deployment**: the same `dist/` and production headers at its own origin (`BROWSER_OPERATOR_URL`), a runtime config naming `auth.operatorRealm` (`bcbp-platform`, client `platform-web`), and a manifest with the `operator` remote only, a stand-in built on the shell's shared React and SDK. The fake Keycloak serves both realms, each with its own client. The recorders stay on the tenant app (`/__test/state`); every `/api/` request the operator origin receives is recorded in `operatorApi`, which each case asserts is empty (no PUB-1, no P-35).
+
+| Case | Locks |
+|---|---|
+| Sign-in | A first visit makes one silent `prompt=none` attempt at the platform realm, then shows "Platform operator console"; the click goes to `bcbp-platform` with client `platform-web`, PKCE and `redirect_uri` on the operator origin; `/operator`; the remote's entry loads with its integrity through Trusted Types; `useIsOperator` and `manage:platform` true, no session context; no token or workspace cache in storage; no CSP violation |
+| Deep link, reload | `/operator/tenants` returns to itself after sign-in; a reload restores silently with no realm probe |
+| Sign-out | The form POST reaches the platform realm under `form-action` with the operator `client_id`; "You are signed out"; the next sign-in sends `prompt=login` |
+| Tenant deployment | `/operator` on the tenant origin shows the email screen, never the operator realm |
+
 ## Dashboard contract (`dashboard.spec.ts`)
 
 With `REMOTE_DIST` set to a built mfe-dashboard `dist/` (it must contain `remote-manifest-entry.json`, which the dashboard's `npm run build` writes), the server serves that build as `dashboard` under `/remotes/dashboard/<version>/` with its own integrity, and `shell.spec.ts` is skipped:

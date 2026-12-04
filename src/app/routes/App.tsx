@@ -198,7 +198,7 @@ const addressBar = () => window.location.pathname + window.location.search
  * late navigate() does nothing: the screen that replaced the app stays, and no page load can start a
  * sign-in without a click. The next App (a new basename) registers its own navigator.
  */
-function RouterBridge({ onRouter, onVisit }: { onRouter: (navigate: RouterNavigate) => void; onVisit: () => void }) {
+export function RouterBridge({ onRouter, onVisit }: { onRouter: (navigate: RouterNavigate) => void; onVisit: () => void }) {
   const navigate = useNavigate()
   // The section the shell's routes show: a remount is needed only when that route element stays. The
   // navigator is registered again on each change (react-router's navigate changes with it anyway).

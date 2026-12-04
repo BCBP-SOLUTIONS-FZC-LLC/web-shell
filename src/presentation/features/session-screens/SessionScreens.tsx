@@ -113,6 +113,16 @@ export function SignedOutDialog({ onSignIn }: { onSignIn: () => void }) {
   )
 }
 
+/** The operator deployment's sign-in: no email and no workspace, one click to the operator realm. */
+export function OperatorSignInDialog({ onSignIn }: { onSignIn: () => void }) {
+  return (
+    <Dialog title="operator.signIn.title">
+      <Text id="operator.signIn.text" />
+      <Button onClick={onSignIn} label="operator.signIn.button" />
+    </Dialog>
+  )
+}
+
 /** Sign-in refused because the device clock is far off: another attempt would fail the same way. */
 export function DeviceClockDialog({ onRetry }: { onRetry: () => void }) {
   return (
