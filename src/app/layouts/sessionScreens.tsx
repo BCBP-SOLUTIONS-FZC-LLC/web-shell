@@ -70,7 +70,12 @@ export function showWrongWorkspace(idp: IdentityProvider, useCases: SignInUseCas
 /** IAM refuses this user the workspace (trial ended, suspended, access paused, not a member): app not rendered. */
 export function showWorkspaceUnavailable(block: WorkspaceBlock, idp: IdentityProvider, useCases: SignInUseCases): void {
   showScreen(
-    <WorkspaceUnavailableDialog block={block} onSignOut={() => void idp.logout()} onSwitch={() => switchWorkspace(idp, useCases)} />,
+    <WorkspaceUnavailableDialog
+      block={block}
+      onSignOut={() => void idp.logout()}
+      onSwitch={() => switchWorkspace(idp, useCases)}
+      onRetry={() => window.location.reload()}
+    />,
   )
 }
 

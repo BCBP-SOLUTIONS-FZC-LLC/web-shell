@@ -38,6 +38,10 @@ The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell'
 | Idle and response timeouts above 60 s (above 15 s at the least) | A cut stream is retried by the client, but a short timeout makes it drop all the time |
 | The CSP needs no new origin | The stream is same-origin (`connect-src 'self'`), and the live-update client's `SharedWorker` is covered by `worker-src 'self'` |
 
+## Entry URL for the sign-up app
+
+The sign-up app (`mfe-signup`, `https://signup.<domain>/`) links to the shell's root, `https://app.<domain>/`, as its `auth.signInUrl`. The shell has no `/login` route: an anonymous visit on any path shows the sign-in page. The link must be `https`.
+
 ## Mounts
 
 ```bash

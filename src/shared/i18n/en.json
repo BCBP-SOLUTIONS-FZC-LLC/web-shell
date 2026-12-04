@@ -114,7 +114,7 @@
   "session.accessPaused.title": "Your access is paused",
   "session.accessPaused.text": "Your access to this workspace is paused — contact your administrator.",
   "session.noAccess.title": "You don't have access to this workspace",
-  "session.noAccess.text": "Your access to this workspace was removed or paused. Contact your administrator, or switch to another workspace.",
+  "session.noAccess.text": "Your access to this workspace was removed or paused, or the workspace is still being set up. If you just created it, wait a minute and try again. Otherwise contact your administrator, or switch to another workspace.",
   "session.loading": "Loading your workspace…",
   "session.loadFailed.title": "We couldn't load your workspace",
   "session.loadFailed.text": "We couldn't confirm your access to this workspace, so it stays closed. Try again later, sign out, or switch to another workspace.",
