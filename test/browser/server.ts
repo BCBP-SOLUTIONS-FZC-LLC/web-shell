@@ -35,6 +35,12 @@ export const EMAIL = 'ada@acme.test'
 /** The remote this shell loads (src/app/routes/App.tsx DASHBOARD_REMOTE): manifest key, container `__platform_mfe_<name>`, path. */
 export const REMOTE = 'dashboard'
 const REALM = 'tenant-acme'
+/** The operator deployment (auth.operatorRealm): its realm, its own client, the remote it shows. */
+export const OPERATOR_REALM = 'bcbp-platform'
+export const OPERATOR_CLIENT = 'platform-web'
+export const OPERATOR_REMOTE = 'operator'
+/** The OIDC client of each realm the fake Keycloak serves. */
+const CLIENTS: Record<string, string> = { [REALM]: CLIENT, [OPERATOR_REALM]: OPERATOR_CLIENT }
 /** The Keycloak origin nginx/security.d/csp.conf.example names; replaced with this run's. */
 const EXAMPLE_IDP = 'https://auth.bcbpsolutions.com'
 
@@ -102,6 +108,35 @@ const REMOTE_ENTRY = `(() => {
 })()
 `
 
+/** mfe-operator's stand-in: container __platform_mfe_operator, built on the shell's shared React and SDK. */
+const OPERATOR_ENTRY = `(() => {
+  let scope
+  const shared = async (name) => {
+    const versions = scope[name]
+    return (await versions[Object.keys(versions)[0]].get())()
+  }
+  window.__platform_mfe_operator = {
+    init(s) { scope = s },
+    async get(module) {
+      if (module !== './App') throw new Error('Module "' + module + '" does not exist in container.')
+      const React = await shared('react')
+      const sdk = await shared('@bcbp-solutions-fzc-llc/frontend-sdk/react')
+      const h = React.createElement
+      function Operator() {
+        const user = sdk.useCurrentUser()
+        const workspace = sdk.useWorkspace()
+        const signOut = sdk.useSignOut()
+        return h('main', null,
+          h('h1', null, 'Operator console for ' + (user && user.name) + ' in ' + (workspace && workspace.realm)),
+          h('p', null, 'operator ' + sdk.useIsOperator() + ', manage platform ' + sdk.useHasPermission('manage', 'platform') + ', context ' + sdk.useSessionContext()),
+          h('button', { type: 'button', onClick: () => void signOut() }, 'Sign out'))
+      }
+      return () => ({ default: Operator })
+    },
+  }
+})()
+`
+
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url')
 const jwt = (claims: Record<string, unknown>) =>
   `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(JSON.stringify(claims))}.${b64url('sig')}`
@@ -124,6 +159,8 @@ export interface State {
   tokenRequests: number
   /** Realms whose OIDC discovery document the page loaded (the SDK's realm probe before a restore, alpha.9). */
   discoveries: string[]
+  /** Every /api/ request the operator deployment received: it makes none (no PUB-1, no P-35). */
+  operatorApi: string[]
 }
 
 async function body(req: IncomingMessage): Promise<string> {
@@ -160,19 +197,20 @@ const accountBuild = () => builtRemote('ME_DIST', ACCOUNT)
 const listen = (s: Server) =>
   new Promise<string>((resolve) => s.listen(0, '127.0.0.1', () => resolve(`https://127.0.0.1:${(s.address() as AddressInfo).port}`)))
 
-export async function startServers(): Promise<{ app: string; idp: string; close: () => Promise<void> }> {
+export async function startServers(): Promise<{ app: string; operator: string; idp: string; close: () => Promise<void> }> {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('test/browser: no dist/index.html. Run `npm run build` first.')
   const tls = certificate()
-  let state: State = { otel: [], cspReports: [], logouts: [], tokenRequests: 0, discoveries: [] }
-  /** Whether the user has a Keycloak SSO session (prompt=none succeeds). */
-  let sso = false
-  const codes = new Map<string, { redirectUri: string; challenge: string; nonce: string }>()
+  let state: State = { otel: [], cspReports: [], logouts: [], tokenRequests: 0, discoveries: [], operatorApi: [] }
+  /** Whether the user has a Keycloak SSO session in each realm (prompt=none succeeds). */
+  const sso = new Set<string>()
+  const codes = new Map<string, { redirectUri: string; challenge: string; nonce: string; realm: string; clientId: string }>()
 
   const appServer = createServer(tls)
   const idpServer = createServer(tls)
+  const operatorServer = createServer(tls)
   const app = await listen(appServer)
+  const operator = await listen(operatorServer)
   const idp = await listen(idpServer)
-  const issuer = `${idp}/realms/${REALM}`
   const config = JSON.parse(readFileSync(join(ROOT, 'public/config/runtime.json'), 'utf8'))
   const runtimeConfig = {
     ...config,
@@ -213,8 +251,8 @@ export async function startServers(): Promise<{ app: string; idp: string; close:
     const p = url.pathname
     if (p === '/__test/state') return json(res, 200, state)
     if (p === '/__test/reset') {
-      state = { otel: [], cspReports: [], logouts: [], tokenRequests: 0, discoveries: [] }
-      sso = false
+      state = { otel: [], cspReports: [], logouts: [], tokenRequests: 0, discoveries: [], operatorApi: [] }
+      sso.clear()
       return json(res, 200, {})
     }
     if (p.startsWith('/otel/')) {
@@ -267,10 +305,48 @@ export async function startServers(): Promise<{ app: string; idp: string; close:
     return send(res, 200, readFileSync(join(DIST, 'index.html')), TYPES['.html']!)
   })
 
+  // The operator deployment: the same dist/ and production headers at its own origin, a runtime config naming
+  // auth.operatorRealm, and a manifest with the `operator` remote only. It makes no IAM call: every /api/ request
+  // is recorded, and the tests assert there is none.
+  const operatorEntryPath = `/remotes/${OPERATOR_REMOTE}/1.0.0/remoteEntry.js`
+  const operatorIntegrity = `sha384-${createHash('sha384').update(OPERATOR_ENTRY).digest('base64')}`
+  const operatorConfig = {
+    ...runtimeConfig,
+    auth: { ...runtimeConfig.auth, operatorRealm: OPERATOR_REALM, operatorClientId: OPERATOR_CLIENT },
+  }
+  const operatorManifest = { [OPERATOR_REMOTE]: { entry: operatorEntryPath, version: '1.0.0', ownerDomain: 'iam', integrity: operatorIntegrity } }
+  operatorServer.on('request', async (req: IncomingMessage, res: ServerResponse) => {
+    const url = new URL(req.url ?? '/', operator)
+    const p = url.pathname
+    if (p.startsWith('/otel/')) {
+      state.otel.push({ path: p, body: await body(req) })
+      return send(res, 204, '', 'text/plain')
+    }
+    if (p === '/csp-report') {
+      state.cspReports.push(await body(req))
+      return send(res, 204, '', 'text/plain')
+    }
+    if (p === '/config/runtime.json') return json(res, 200, operatorConfig)
+    if (p === '/remotes/manifest.json') return json(res, 200, operatorManifest)
+    if (p === operatorEntryPath) return send(res, 200, OPERATOR_ENTRY, TYPES['.js']!)
+    if (p.startsWith('/api/')) {
+      state.operatorApi.push(p)
+      return send(res, 404, 'Not Found', 'text/plain')
+    }
+    if (/^\/(otel|config|remotes|assets)(\/|$)/.test(p) || extname(p)) {
+      const file = normalize(join(DIST, p))
+      if (!file.startsWith(DIST) || !existsSync(file)) return send(res, 404, 'Not Found', 'text/plain')
+      return send(res, 200, readFileSync(file), TYPES[extname(file)] ?? 'application/octet-stream')
+    }
+    return send(res, 200, readFileSync(join(DIST, 'index.html')), TYPES['.html']!)
+  })
+
   idpServer.on('request', async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', idp)
+    // CORS for the page that asked: the tenant app's origin, or the operator deployment's.
+    const origin = [app, operator].find((o) => o === req.headers.origin) ?? app
     const cors = {
-      'Access-Control-Allow-Origin': app,
+      'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] ?? 'content-type',
     }
@@ -281,28 +357,37 @@ export async function startServers(): Promise<{ app: string; idp: string; close:
     // Discovery, as Keycloak serves it (public, CORS for any origin). Another realm gets a 404 without CORS,
     // as Keycloak answers a missing realm.
     const discovery = /^\/realms\/([^/]+)\/\.well-known\/openid-configuration$/.exec(url.pathname)?.[1]
-    if (discovery === REALM) {
+    if (discovery !== undefined && CLIENTS[discovery] !== undefined) {
       state.discoveries.push(discovery)
+      const iss = `${idp}/realms/${discovery}`
       res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' })
-      return res.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/protocol/openid-connect/auth`, token_endpoint: `${issuer}/protocol/openid-connect/token` }))
+      return res.end(JSON.stringify({ issuer: iss, authorization_endpoint: `${iss}/protocol/openid-connect/auth`, token_endpoint: `${iss}/protocol/openid-connect/token` }))
     }
-    if (url.pathname === `/realms/${REALM}/protocol/openid-connect/auth`) {
+    const endpoint = /^\/realms\/([^/]+)\/protocol\/openid-connect\/(auth|token|logout)$/.exec(url.pathname)
+    const realm = endpoint?.[1]
+    if (!endpoint || realm === undefined || CLIENTS[realm] === undefined) {
+      res.writeHead(404)
+      return res.end()
+    }
+    const client = CLIENTS[realm]!
+    const issuer = `${idp}/realms/${realm}`
+    if (endpoint[2] === 'auth') {
       const q = url.searchParams
       const back = new URL(q.get('redirect_uri')!)
       back.searchParams.set('state', q.get('state')!)
       back.searchParams.set('iss', issuer)
       // A real Keycloak shows its login form unless prompt=none; here the user signs in at once.
-      if (q.get('prompt') === 'none' && !sso) {
+      if (q.get('prompt') === 'none' && !sso.has(realm)) {
         back.searchParams.set('error', 'login_required')
         return redirect(back.href)
       }
-      sso = true
+      sso.add(realm)
       const code = randomBytes(12).toString('hex')
-      codes.set(code, { redirectUri: q.get('redirect_uri')!, challenge: q.get('code_challenge')!, nonce: q.get('nonce')! })
+      codes.set(code, { redirectUri: q.get('redirect_uri')!, challenge: q.get('code_challenge')!, nonce: q.get('nonce')!, realm, clientId: q.get('client_id')! })
       back.searchParams.set('code', code)
       return redirect(back.href)
     }
-    if (url.pathname === `/realms/${REALM}/protocol/openid-connect/token`) {
+    if (endpoint[2] === 'token') {
       if (req.method === 'OPTIONS') {
         res.writeHead(204, cors)
         return res.end()
@@ -317,25 +402,27 @@ export async function startServers(): Promise<{ app: string; idp: string; close:
       codes.delete(form.get('code') ?? '')
       const verified =
         g &&
+        g.realm === realm &&
         form.get('grant_type') === 'authorization_code' &&
-        form.get('client_id') === CLIENT &&
+        form.get('client_id') === client &&
+        g.clientId === client &&
         g.redirectUri === form.get('redirect_uri') &&
         createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url') === g.challenge
       if (!verified) return reply(400, { error: 'invalid_grant' })
       const now = Math.floor(Date.now() / 1000)
       return reply(200, {
         access_token: `at-${randomBytes(8).toString('hex')}`,
-        id_token: jwt({ iss: issuer, aud: CLIENT, azp: CLIENT, sub: 'user-1', nonce: g.nonce, iat: now, auth_time: now, exp: now + 300, name: 'Ada Lovelace', email: EMAIL }),
+        id_token: jwt({ iss: issuer, aud: client, azp: client, sub: 'user-1', nonce: g.nonce, iat: now, auth_time: now, exp: now + 300, name: 'Ada Lovelace', email: EMAIL }),
         refresh_token: randomBytes(16).toString('hex'),
         expires_in: 300,
         refresh_expires_in: 28_800,
         token_type: 'Bearer',
       })
     }
-    if (url.pathname === `/realms/${REALM}/protocol/openid-connect/logout` && req.method === 'POST') {
+    if (endpoint[2] === 'logout' && req.method === 'POST') {
       const fields = Object.fromEntries(new URLSearchParams(await body(req)))
-      state.logouts.push(fields)
-      sso = false
+      state.logouts.push({ ...fields, realm })
+      sso.delete(realm)
       return redirect(fields.post_logout_redirect_uri ?? app)
     }
     res.writeHead(404)
@@ -344,7 +431,8 @@ export async function startServers(): Promise<{ app: string; idp: string; close:
 
   return {
     app,
+    operator,
     idp,
-    close: () => new Promise<void>((resolve) => appServer.close(() => idpServer.close(() => resolve()))),
+    close: () => new Promise<void>((resolve) => appServer.close(() => operatorServer.close(() => idpServer.close(() => resolve())))),
   }
 }
