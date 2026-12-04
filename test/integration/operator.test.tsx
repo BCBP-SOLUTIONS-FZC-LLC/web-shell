@@ -10,7 +10,9 @@ import { hasPermission, setAuthorizer, setAuthzSubject, denyAll } from '@bcbp-so
 const loadManifest = vi.hoisted(() => vi.fn(async () => ({})))
 const startVersionPolling = vi.hoisted(() => vi.fn())
 const resolve = vi.hoisted(() => vi.fn())
-const remoteHooks = vi.hoisted(() => ({}) as { signOut?: (o?: { global?: boolean }) => Promise<void>; switchTo?: (id: string) => Promise<void> })
+const remoteHooks = vi.hoisted(
+  () => ({}) as { signOut?: (o?: { global?: boolean }) => Promise<void>; switchTo?: (id: string) => Promise<void>; fail?: boolean },
+)
 vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/mfe', () => ({ loadManifest, startVersionPolling }))
 vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
   const real = await original<typeof import('@bcbp-solutions-fzc-llc/frontend-sdk/react')>()
@@ -19,6 +21,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
     useLocale: () => ({ locale: 'en' }),
     // A stand-in for mfe-operator that reads what a remote reads: the SDK's sign-out and switch hooks.
     RemoteBoundary: function Remote({ remote, module }: { remote: string; module: string }) {
+      if (remoteHooks.fail) throw new Error('render failed')
       remoteHooks.signOut = real.useSignOut()
       remoteHooks.switchTo = real.useSwitchWorkspace()
       return <p>remote {remote} {module} at {window.location.pathname}</p>
@@ -59,6 +62,7 @@ beforeEach(async () => {
   document.body.innerHTML = '<div id="app"></div>'
   window.history.replaceState({}, '', '/')
   subscriber = undefined
+  remoteHooks.fail = false
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')))
 })
 
@@ -137,6 +141,13 @@ describe('operator deployment, signed in', () => {
     await remoteHooks.signOut!({ global: false })
     expect(idp.logout).toHaveBeenCalledWith({ global: false })
     await expect(remoteHooks.switchTo!('acme')).rejects.toThrow(/no tenant workspaces/)
+  })
+
+  it("an error in the operator screens shows the shell's error page, not a blank page", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {}) // React reports the caught render error
+    remoteHooks.fail = true
+    await run(session)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on this page.')
   })
 
   it('a sign-out unmounts the app, drops the subject and shows "You are signed out"', async () => {
