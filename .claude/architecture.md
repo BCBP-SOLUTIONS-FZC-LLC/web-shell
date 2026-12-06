@@ -23,13 +23,14 @@ Condensed from [ARCHITECTURE.md](../ARCHITECTURE.md) and the [LLD](../docs/lld/w
 | `src/infrastructure/api/iam.ts` | `toWorkspace` (PUB-1), `toSessionContext` (P-35), `toTenantStatus` (P-1), `toSeatUsage` (P-27), `workspaceResolver`, `sessionContextSource`, `loadSessionContextOnce`, `workspaceStatusSource` over a lazy `createApiClient()` |
 | `src/infrastructure/auth/passwordReset.ts` | `passwordResetUrl(workspace)`: Keycloak `login-actions/reset-credentials` from `getConfig().auth` |
 | `src/infrastructure/storage/rememberedEmail.ts` | `localStorageRememberedEmail` (the one raw-storage file) |
+| `src/infrastructure/storage/sharedTheme.ts` | `keepSharedTheme`: puts the saved theme mode (`html[data-theme]`, `html[data-palette]`) on the page before a remote mounts and saves later changes, in the SDK's `storage('shell')` (`theme`, `palette`), per workspace |
 | `src/infrastructure/storage/sidebarPreference.ts` | `sidebarPreferenceStorage`: whether the sidebar is collapsed, in the SDK's `storage('shell')` (`sidebarCollapsed`), per workspace; implements `SidebarPreferenceRepository` |
 | `src/infrastructure/storage/upgradeWelcome.ts` | `upgradeWelcomeStorage`: the A5 seen flag in the SDK's `storage('shell')` |
 | `src/infrastructure/federation/navigator.ts` | `shellNavigator(navigate, basename)`: under the basename → router, else a full load; the path decides (`appId` ignored). The `navigate` it gets (`RouterBridge` in `App.tsx`) remounts the section the shell's routes show when the target is inside it and the path or query changed |
 | `src/infrastructure/i18n/shellMessages.ts` | `registerShellMessages`: registers the `shell` namespace and loads it before any screen (bootstrap only) |
 | `src/shared/i18n/` | `en.json` (every user-facing word, keyed), `catalogues.ts` (tag → language → English), `index.ts`: `useShellText` (React), `shellText`, `shellDate` (a date in the current locale), `ShellKey` |
 | `src/shared/constants/links.ts` | Help and legal links (labels are keys; URLs unset until official) |
-| `src/shared/ui/` | `assets/images/` (carousel photos and logo, content-hashed under `/assets/`), `theme/`, `index.css` |
+| `src/shared/ui/` | `assets/images/` (carousel photos, the logo and the wide logo, content-hashed under `/assets/`), `theme/`, `index.css` |
 | `src/shared/types/globals.d.ts` | `__ENVIRONMENT__`, `__BUILD_VERSION__` |
 | `rsbuild.config.ts` | `pluginReact`, `pluginPlatform({ role: 'shell' })`, `pluginVersionJson`; output, CSS, dev server |
 | `config/` | Dev only: `runtime.local.json`, `remotes.local.json`, `dev-platform.mjs` (+ `.d.mts`) |

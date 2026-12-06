@@ -1,5 +1,5 @@
 // Infrastructure: one theme for the whole page. Every remote draws with `html[data-theme]` (`light` or `dark`),
-// and the shell's own palettes (Theme 2, Theme 3) add `html[data-palette]`. The shell keeps both: it puts the
+// and the shell's own palettes (Themes 2 to 5) add `html[data-palette]`. The shell keeps both: it puts the
 // saved theme on the page before a remote mounts, and saves whatever the user or a remote sets afterwards, in the
 // SDK's storage() for the shell (scoped to the signed-in workspace, cleared on sign-out). A reload, or a remote
 // opened next, so keeps the chosen theme instead of showing the default. Remotes keep setting `data-theme` as
