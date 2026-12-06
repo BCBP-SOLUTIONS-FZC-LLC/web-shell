@@ -273,7 +273,7 @@ export function AppSidebar({
           if (sidebarRef) sidebarRef.current = el
         }}
         aria-label={text('app.frame.sidebar')}
-        className={`fixed bottom-0 start-0 top-[var(--shell-header-height,0px)] z-50 flex w-[17.5rem] flex-col font-sans overflow-hidden transition-[transform,width,box-shadow,visibility] duration-300 ease-out motion-reduce:transition-none lg:sticky! lg:top-0! lg:h-dvh! lg:z-30! lg:translate-x-0! rtl:lg:translate-x-0! ${PANEL} ${
+        className={`fixed bottom-0 start-0 top-[var(--shell-header-height,0px)] z-50 flex w-[17.5rem] flex-col font-sans overflow-hidden transition-[transform,width,box-shadow] duration-300 ease-out motion-reduce:transition-none lg:sticky! lg:top-0! lg:h-dvh! lg:z-30! lg:translate-x-0! rtl:lg:translate-x-0! ${PANEL} ${
           collapsed ? 'lg:visible! lg:w-[4.5rem]!' : 'lg:visible! lg:w-[17.5rem]!'
         } ${drawer ? 'translate-x-0' : 'invisible -translate-x-full rtl:translate-x-full'}`}
       >

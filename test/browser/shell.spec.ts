@@ -221,19 +221,21 @@ test("the shell's sidebar shows beside the page under the production CSP with AA
   expect(layout.mainLeft).toBeGreaterThanOrEqual(layout.width - 0.5)
   expect(layout.bar).toBe('0px')
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden()
-  // Hidden from the top bar's menu button: gone completely, and the published width follows.
+  // The top bar's menu button folds it to the icon rail (4.5rem, still visible), and the published width follows.
   const toggle = page.getByRole('banner').getByRole('button', { name: 'Toggle sidebar' })
-  await toggle.click()
-  await expect(sidebar).toBeHidden()
-  await expect
-    .poll(() => page.evaluate(() => [document.querySelector('aside')!.offsetWidth, getComputedStyle(document.documentElement).getPropertyValue('--shell-sidebar-width')]))
-    .toEqual([0, '0px'])
-  // The choice is saved (SDK storage, this workspace): a reload starts hidden, and the button brings it back.
-  await page.reload()
-  await expect(page.getByRole('heading', { name: 'Dashboard for Ada Lovelace in acme' })).toBeVisible()
-  await expect(sidebar).toBeHidden()
+  const railWidth = () =>
+    page.evaluate(() => [document.querySelector('aside')!.offsetWidth, getComputedStyle(document.documentElement).getPropertyValue('--shell-sidebar-width')])
+  // 4.5rem, whatever the root font size is.
+  const rail = await page.evaluate(() => 4.5 * parseFloat(getComputedStyle(document.documentElement).fontSize))
   await toggle.click()
   await expect(sidebar).toBeVisible()
+  await expect.poll(railWidth).toEqual([rail, `${rail}px`])
+  // The choice is saved (SDK storage, this workspace): a reload starts folded, and the button expands it again.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Dashboard for Ada Lovelace in acme' })).toBeVisible()
+  await expect.poll(railWidth).toEqual([rail, `${rail}px`])
+  await toggle.click()
+  await expect.poll(async () => (await railWidth())[0]).toBeGreaterThan(200)
   expect(await violations(page)).toEqual([])
 })
 

@@ -68,19 +68,19 @@ test("every image the dashboard shows loads (its assets resolve under the remote
   expect(broken).toEqual([])
 })
 
-test("the shell's role map reaches the dashboard, and its navigation stays in the page", async ({ page }) => {
+test("the shell's role map reaches the dashboard: a tenant_owner may open User management", async ({ page }) => {
   await signIn(page)
-  await page.evaluate(() => ((window as unknown as { __samePage: boolean }).__samePage = true))
-  // tenant_owner reads members (the shell's role map), so the dashboard shows the link.
-  await page.getByRole('link', { name: 'User management' }).click()
+  // The dashboard no longer draws its own links (the shell's sidebar is the frame), but the route stays, gated by the
+  // permission the shell's role map grants: tenant_owner reads members, a member would be sent back to /dashboard.
+  await page.goto(`${APP}/t/acme/dashboard/user-management`)
   await expect(page.getByRole('heading', { level: 1, name: 'User management' })).toBeVisible()
   await expect(page).toHaveURL(`${APP}/t/acme/dashboard/user-management`)
-  expect(await page.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage)).toBe(true)
 })
 
-test("the dashboard's Logout signs out globally through the shell (form POST to Keycloak)", async ({ page }) => {
+test("the shell's Sign out signs out globally with the dashboard mounted (form POST to Keycloak)", async ({ page }) => {
   await signIn(page)
-  await page.getByRole('button', { name: 'Logout' }).first().click()
+  await page.getByRole('banner').getByRole('button', { name: 'Ada Lovelace' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { name: 'You are signed out' })).toBeVisible()
   // The dialog shows as soon as the SDK reports the sign-out, before the form POST reaches
   // Keycloak and the browser comes back: wait for the POST, not for the dialog.

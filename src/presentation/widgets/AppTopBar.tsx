@@ -157,22 +157,32 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
                 {account.label}
               </a>
             ) : null}
-            <label htmlFor={themeId} className={`${ITEM} cursor-pointer`}>
-              <ThemeIcon className="size-4" />
-              <span>{text('app.frame.themeMode')}</span>
-              <select
-                id={themeId}
-                value={theme}
-                onChange={(e) => chooseTheme(e.target.value as ThemeMode)}
-                className="ms-auto cursor-pointer appearance-none border-0 bg-transparent p-0 text-end text-xs text-[color:var(--chrome-muted)] outline-none"
-              >
+            {/* Buttons in a radio group, not a native <select>: WebKit's <select> raises a CSP violation under the
+                production CSP (style-src, test/browser/shell.spec.ts). */}
+            <div role="radiogroup" aria-labelledby={themeId} className="px-3 py-2">
+              <p id={themeId} className="flex items-center gap-3 text-sm text-[color:var(--chrome-text)]">
+                <ThemeIcon className="size-4" />
+                {text('app.frame.themeMode')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {THEME_MODES.map((mode) => (
-                  <option key={mode} value={mode}>
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === mode}
+                    onClick={() => chooseTheme(mode)}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)] ${
+                      theme === mode
+                        ? 'border-transparent bg-[var(--chrome-cur-bg)] text-[color:var(--chrome-cur-text)]'
+                        : 'border-[color:var(--chrome-border)] text-[color:var(--chrome-muted)] hover:bg-[var(--chrome-hover)]'
+                    }`}
+                  >
                     {text(THEME_LABELS[mode])}
-                  </option>
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+            </div>
             {settings ? (
               <a href={settings.href} onClick={(e) => openAccount(e, settings.to)} className={ITEM}>
                 <SettingsIcon className="size-4" />
