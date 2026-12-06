@@ -54,6 +54,7 @@ describe('accessibility (axe)', () => {
   const idp = { logout: async () => {}, switchWorkspace: async () => {} } as unknown as IdentityProvider
   it.each([
     ['signed out', () => screens.showSignedOut(async () => {})],
+    ['operator sign-in', () => screens.showOperatorSignIn(async () => {})],
     ['device clock', () => screens.showDeviceClock(async () => {})],
     ['session ended', () => screens.showSessionEnded({ status: 'expired', idle: true } as never, async () => {})],
     ['wrong workspace', () => screens.showWrongWorkspace(idp, useCases)],

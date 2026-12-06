@@ -113,6 +113,16 @@ export function SignedOutDialog({ onSignIn }: { onSignIn: () => void }) {
   )
 }
 
+/** The operator deployment's sign-in: no email and no workspace, one click to the operator realm. */
+export function OperatorSignInDialog({ onSignIn }: { onSignIn: () => void }) {
+  return (
+    <Dialog title="operator.signIn.title">
+      <Text id="operator.signIn.text" />
+      <Button onClick={onSignIn} label="operator.signIn.button" />
+    </Dialog>
+  )
+}
+
 /** Sign-in refused because the device clock is far off: another attempt would fail the same way. */
 export function DeviceClockDialog({ onRetry }: { onRetry: () => void }) {
   return (
@@ -143,14 +153,26 @@ const UNAVAILABLE: Record<WorkspaceBlock, { title: ShellKey; text: ShellKey }> =
 
 /**
  * IAM refuses this user the workspace (spec A6 trial ended, A8 workspace unavailable or access
- * paused): the app is not rendered. Sign out, or switch to another workspace. No retry: the answer is
- * final until someone changes the workspace or the membership.
+ * paused): the app is not rendered. Sign out, or switch to another workspace. Only "no access" offers
+ * Try again (`onRetry`): a new owner's membership can still be being created, so a later ask may succeed.
+ * Every other answer is final until someone changes the workspace or the membership.
  */
-export function WorkspaceUnavailableDialog({ block, onSignOut, onSwitch }: { block: WorkspaceBlock; onSignOut: () => void; onSwitch: () => void }) {
+export function WorkspaceUnavailableDialog({
+  block,
+  onSignOut,
+  onSwitch,
+  onRetry,
+}: {
+  block: WorkspaceBlock
+  onSignOut: () => void
+  onSwitch: () => void
+  onRetry?: () => void
+}) {
   const { title, text } = UNAVAILABLE[block]
   return (
     <Dialog title={title} role="alertdialog">
       <Text id={text} />
+      {block === 'no-access' && onRetry ? <Button onClick={onRetry} label="common.tryAgain" /> : null}
       <Button onClick={onSignOut} label="common.signOut" />
       <Button onClick={onSwitch} label="session.wrongWorkspace.switch" />
     </Dialog>

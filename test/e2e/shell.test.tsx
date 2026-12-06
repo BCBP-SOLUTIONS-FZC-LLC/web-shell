@@ -341,6 +341,13 @@ describe('the shell, end to end', () => {
     expect(window.location.pathname).toBe('/t/acme/dashboard')
   })
 
+  it('a deep link to a slug PUB-1 does not know shows the sign-in screen, never another workspace\'s realm', async () => {
+    await load('/t/nope/dashboard')
+    await emailBox()
+    expect(new URL(net.sent('/api/v1/public/tenants/resolve')[0]!.url).searchParams.get('identifier')).toBe('nope')
+    expect(assigned).toEqual([])
+  })
+
   it('a deep link to /t/<slug>/tenders/… loads only the tenders remote, there, after sign-in', async () => {
     await load('/t/acme/tenders/T-1/documents')
     await until(() => assigned.length > 0, 'the redirect to Keycloak')
@@ -496,6 +503,34 @@ describe('the shell, end to end', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await until(() => posted.length > 0, 'the logout form POST')
     expect(posted[0]!.url).toBe(`POST ${IDP}/realms/tenant-acme/protocol/openid-connect/logout`)
+  })
+
+  it('"no access" for a membership IAM has not made yet: Try again reloads, and once the membership exists the app loads', { timeout: 20_000 }, async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+    net.on('GET /api/v1/me/session-context', (req) =>
+      bearerOf(req) ? mockProblem(PlatformProblemTypes.Forbidden, { errorCode: 'DENY_UNRESOLVABLE_SUBJECT' }) : mockProblem(PlatformProblemTypes.Unauthorized),
+    )
+    await load('/t/acme/dashboard')
+    await until(() => assigned.length > 0, 'the redirect to Keycloak')
+    await approveLogin()
+    await screen.findByRole('alertdialog', { name: "You don't have access to this workspace" }, { timeout: 10_000 })
+    expect(injected).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(reload).toHaveBeenCalledOnce()
+    reload.mockRestore()
+
+    // The page reloads; the backstop has made the membership meanwhile.
+    net.on('GET /api/v1/me/session-context', (req) =>
+      bearerOf(req)
+        ? Response.json({ tenant_id: TENANT, slug: 'acme', roles: ['member'], feature_flags: [], read_only: false, locale: 'en' })
+        : mockProblem(PlatformProblemTypes.Unauthorized),
+    )
+    assigned.length = 0
+    await load('/t/acme/dashboard')
+    await until(() => assigned.length > 0, 'the redirect to Keycloak after the reload')
+    await approveLogin()
+    await screen.findByRole('heading', { name: /Dashboard for Ada Lovelace/ }, { timeout: 5_000 })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it("a trial deep link whose session is another trial tenant's shows the wrong-workspace screen, never the app (SDK alpha.7)", async () => {

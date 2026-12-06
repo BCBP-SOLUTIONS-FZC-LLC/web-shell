@@ -6,6 +6,7 @@ import type { WorkspaceBlock } from '../../application/use-cases/loadSessionCont
 import type { ShellKey } from '../../shared/i18n'
 import {
   DeviceClockDialog,
+  OperatorSignInDialog,
   SessionEndedDialog,
   SignedOutDialog,
   SignInScreen,
@@ -33,6 +34,11 @@ export function showWorkspaceNotFound(): void {
 /** After a logout: never sign in automatically, or the live SSO session would undo the logout. */
 export function showSignedOut(signIn: () => Promise<void>): void {
   showScreen(<SignedOutDialog onSignIn={() => void signIn()} />)
+}
+
+/** The operator deployment's sign-in page: one button to the operator realm, never an automatic redirect. */
+export function showOperatorSignIn(signIn: () => Promise<void>): void {
+  showScreen(<OperatorSignInDialog onSignIn={() => void signIn()} />)
 }
 
 /** Sign-in refused because the device clock is far off: another attempt would fail the same way. */
@@ -70,7 +76,12 @@ export function showWrongWorkspace(idp: IdentityProvider, useCases: SignInUseCas
 /** IAM refuses this user the workspace (trial ended, suspended, access paused, not a member): app not rendered. */
 export function showWorkspaceUnavailable(block: WorkspaceBlock, idp: IdentityProvider, useCases: SignInUseCases): void {
   showScreen(
-    <WorkspaceUnavailableDialog block={block} onSignOut={() => void idp.logout()} onSwitch={() => switchWorkspace(idp, useCases)} />,
+    <WorkspaceUnavailableDialog
+      block={block}
+      onSignOut={() => void idp.logout()}
+      onSwitch={() => switchWorkspace(idp, useCases)}
+      onRetry={() => window.location.reload()}
+    />,
   )
 }
 

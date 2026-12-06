@@ -67,7 +67,7 @@
   /* Frosted glass in the theme's own colours: the Sign In button's gradient (#ff2d9a, #7c3aed, #6366f1) at 65%
      opacity over a blur of the picture behind, which shows through it, softened. A soft dark shadow behind the
      text carries it over the bright parts of the picture. */
-  background: linear-gradient(145deg, rgba(255, 45, 154, 0.05) 0%, rgba(124, 58, 237, 0.05) 55%, rgba(99, 102, 241, 0.05) 100%);
+  background: linear-gradient(145deg, rgba(255, 45, 154, 0.65) 0%, rgba(124, 58, 237, 0.65) 55%, rgba(99, 102, 241, 0.65) 100%);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
   backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -100,7 +100,7 @@
   margin-bottom: 0.35rem;
   font-size: 0.8rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 1);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .bcbp-field input[type='text'],
@@ -111,8 +111,7 @@
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 10px;
   color: #fff;
-  background: rgba(255, 255, 255, 0.26);
-  color: #ff2d9a;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .bcbp-field input::placeholder {
@@ -124,8 +123,8 @@
 .bcbp-field input:-webkit-autofill,
 .bcbp-field input:-webkit-autofill:hover,
 .bcbp-field input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #ff2d9a !important;
-  caret-color: #ff2d9a !important;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
   transition: background-color 600000s 0s, color 600000s 0s;
 }
 

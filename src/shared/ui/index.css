@@ -92,6 +92,78 @@
   color: #ff4fa3 !important;
 }
 
+/* A remote that cannot be loaded (its app is not running, or it fails to start): the SDK's `RemoteBoundary` shows
+   its own plain "Something went wrong" + "Try again" and takes no error screen of its own, so the shell dresses
+   it as an "Oops!" page with an under-construction picture. `--shell-oops` carries the heading from the text
+   catalogue (`app.oops`); the message and the button are the SDK's, in the user's language. A stopgap until the SDK
+   takes an error fallback (LLD §15 #23). Only the boundary's own screen matches: it is the slot's direct child. */
+.remote-slot > [role='alert'][tabindex='-1'] {
+  display: flex;
+  min-height: 70vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  outline: none;
+}
+
+.remote-slot > [role='alert'][tabindex='-1']::before {
+  content: var(--shell-oops, '');
+  order: 0;
+  font-size: 3.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ff4fa3;
+}
+
+.remote-slot > [role='alert'][tabindex='-1'] > p:first-child {
+  order: 1;
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #ff4fa3;
+}
+
+.remote-slot > [role='alert'][tabindex='-1']::after {
+  content: '';
+  order: 2;
+  width: min(26rem, 80vw);
+  aspect-ratio: 400 / 260;
+  margin: 0.75rem 0;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20400%20260%27%3E%3Cpath%20d=%27M62%20150c-14-52%2030-92%2084-84%2030-30%2098-26%20112%2020%2034-6%2062%2018%2056%2052-4%2024-26%2040-52%2040H112c-28%200-46-10-50-28z%27%20fill=%27%23e3e5fb%27/%3E%3Cpath%20d=%27M300%2030h60M330%2030v196M318%20226h24M330%2040l-40%2036h40M360%2030v18M360%2048l0%2014%27%20stroke=%27%234b5bd6%27%20stroke-width=%275%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3Cpath%20d=%27M290%2076h82%27%20stroke=%27%234b5bd6%27%20stroke-width=%275%27/%3E%3Crect%20x=%27108%27%20y=%27116%27%20width=%27178%27%20height=%27104%27%20rx=%278%27%20fill=%27%232d2a6e%27/%3E%3Crect%20x=%27120%27%20y=%27128%27%20width=%27154%27%20height=%2780%27%20rx=%274%27%20fill=%27%233b3a99%27/%3E%3Cpath%20d=%27M102%20220h194l8%2010H94z%27%20fill=%27%234b5bd6%27/%3E%3Cpath%20d=%27M108%20170h178v14H108z%27%20fill=%27%23fff%27/%3E%3Cpath%20d=%27M118%20170l14%2014h-14zM146%20170l14%2014h-14zM174%20170l14%2014h-14zM202%20170l14%2014h-14zM230%20170l14%2014h-14zM258%20170l14%2014h-14z%27%20fill=%27%23f5b83a%27/%3E%3Cpath%20d=%27M190%2096l32%2032-32%2032-32-32z%27%20fill=%27%23f5c84a%27%20stroke=%27%232d2a6e%27%20stroke-width=%275%27%20stroke-linejoin=%27round%27/%3E%3Cpath%20d=%27M190%20112v20%27%20stroke=%27%232d2a6e%27%20stroke-width=%276%27%20stroke-linecap=%27round%27/%3E%3Ccircle%20cx=%27190%27%20cy=%27142%27%20r=%273.5%27%20fill=%27%232d2a6e%27/%3E%3Ccircle%20cx=%2764%27%20cy=%27158%27%20r=%2718%27%20fill=%27%235b6ee8%27/%3E%3Cpath%20d=%27M64%20176v40%27%20stroke=%27%23aab2f2%27%20stroke-width=%275%27/%3E%3Cpath%20d=%27M120%20232l8-22%208%2022zM316%20232l8-22%208%2022z%27%20fill=%27%23f58a2a%27/%3E%3Cpath%20d=%27M40%20232h320%27%20stroke=%27%23c9ccf5%27%20stroke-width=%274%27%20stroke-linecap=%27round%27/%3E%3Ccircle%20cx=%2772%27%20cy=%27104%27%20r=%279%27%20fill=%27%23f5c84a%27/%3E%3Cpath%20d=%27M62%20128l10-18%2012%2012-8%2014z%27%20fill=%27%234b5bd6%27/%3E%3Ccircle%20cx=%27262%27%20cy=%27170%27%20r=%278%27%20fill=%27%23f5c84a%27/%3E%3Cpath%20d=%27M254%20214l8-36%208%2036z%27%20fill=%27%234b5bd6%27/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.remote-slot > [role='alert'][tabindex='-1'] > p:nth-child(2) {
+  order: 3;
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  color: #6c7688;
+}
+
+.remote-slot > [role='alert'][tabindex='-1'] > button {
+  order: 4;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #8b5cf6;
+  padding: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.38);
+}
+
+.remote-slot > [role='alert'][tabindex='-1'] > button:hover {
+  filter: brightness(0.92);
+}
+
+.remote-slot > [role='alert'][tabindex='-1'] > button:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
 /* A drop-down's chevron sits inset from the field's end edge (a native one is flush against it), in every remote:
    the browser's arrow is replaced by one drawn here, with room for it on the text's side. A stopgap like the type
    above, until each remote draws its own selects (LLD §15 #23). daisyUI's own `.select` and lists (`multiple`,

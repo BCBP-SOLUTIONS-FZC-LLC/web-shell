@@ -3,7 +3,7 @@
 The browser shell for the BCBP micro-frontend platform. It runs the platform SDK's start-up sequence once for the whole page: identity, runtime config, telemetry, the Keycloak session, the workspace, permissions and flags. Then it renders the Module Federation remotes `dashboard`, `tenders` (mfe-tender), `drafting` (mfe-drafting) and `workflows` (mfe-workflow-designer), and `admin` (mfe-admin) and `me` (mfe-me) once they are built, inside this origin, beside the shell's sidebar. The sign-in page and the session screens (signed out, session ended and so on) belong to the shell. Remotes initialise nothing; they read the shell's state through the SDK's hooks.
 
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/web-shell`
-**Runtime:** Node.js 26 · Rsbuild 2 (Rspack) · React 19.3 · `@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.10` · private npm package `web-shell` (`"private": true`) · production image is nginx on port **8080**
+**Runtime:** Node.js 26 · Rsbuild 2 (Rspack) · React 19.3 · `@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.11` · private npm package `web-shell` (`"private": true`) · production image is nginx on port **8080**
 **Contract:** Module Federation host `shell`, built with `@bcbp-solutions-fzc-llc/webpack-preset`. It provides React, React DOM, the OTel API and every SDK subpath to remotes, and exposes nothing. Versioning of the image and that contract is in [VERSIONING.md](./VERSIONING.md).
 **Design:** [docs/lld/web-shell-lld.md](./docs/lld/web-shell-lld.md) is the contract (where it and the code disagree, fix one in the same PR). The platform SDK's design doc (`platform-reactcommon` `docs/design/frontend-sdk-design.md`, §C1 ports, §C2 shell bootstrap) defines what a shell must own. The structure follows the Frontend Architecture Constitution ([assessment](./docs/architecture/constitution-assessment.md), [ADRs](./docs/adr/README.md)).
 **Status:** Released: **`v0.5.0`** (2026-11-25; SDK `1.0.0-alpha.10`; the header, IAM's workspace screens and notices, live roles; routes for `dashboard`, `tenders`, `drafting`, `workflows`, `admin`, `me`; pairs with mfe-dashboard `v0.4.0`, contract suite 12/12, and `v0.3.0`; the other remotes unreleased) is current and `latest`; **`v0.4.0`** (2026-11-11; remotes `dashboard` and `tenders`, SDK alpha.6) is its rollback; **`v0.3.0`**, **`v0.2.0`** and **`v0.1.0`** (remote `app2`) are superseded. All were published by `release.yml` (signed, SBOM, SLSA provenance, tags added after signing). Not deployed yet. Deploy web-shell `0.5.0` with mfe-dashboard `0.4.0` (or `0.3.0`); rollback: web-shell `0.4.0`, same dashboard. Every environment with trial users must serve IAM P-35; set `shell.frame: false` while mfe-dashboard and mfe-tender still draw their own frames. Each other remote turns on when an environment's manifest gets its entry. Until CloudFront exists (next month) environments follow [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md). What is still open: [LLD §15](./docs/lld/web-shell-lld.md#15-open-items).
@@ -64,7 +64,7 @@ Only an authenticated session renders the app. Before that, the bootstrap mounts
 
 After sign-in the SDK moves the URL under `/t/<slug>/` (`rememberWorkspace`), and the router uses that prefix as its basename. Without a session context there is no slug, and the routes start at the site root.
 
-The sidebar beside the routes (a drawer opened from a bar at the top on a narrow screen) shows the BCBP mark and, under MENU, links with icons to Dashboard, Tenders, Drafting and Workflows when the manifest lists that remote and it is not switched off, then Admin in the same list when the user also has `manage:members`: Admin opens and closes its sub-menu (a page opens from a sub-item). The bar across the top of the page (wide screens) has the menu button, which hides the sidebar completely, and, on the right, a notifications bell and the user's avatar: its menu shows the name and email, My account (when `me` is served), Theme mode (`html[data-theme]`, kept for every remote), Settings (`/admin/settings`, when `admin` is served and the user may open it) and Sign out. A link is followed by the shell's router, without a page load. Details: LLD §6.6d.
+The sidebar beside the routes (a drawer opened from a bar at the top on a narrow screen) shows the BCBP mark and, under MENU, links with icons to Dashboard, Tenders, Drafting and Workflows when the manifest lists that remote and it is not switched off (Workflows also needs `read:workflows`: `tender_admin` and above, never a plain member), then Admin in the same list when the user also has `manage:members`: Admin opens and closes its sub-menu (a page opens from a sub-item). The bar across the top of the page (wide screens) has the menu button, which hides the sidebar completely, and, on the right, a notifications bell and the user's avatar: its menu shows the name and email, My account (when `me` is served), Theme mode (`html[data-theme]`, kept for every remote), Settings (`/admin/settings`, when `admin` is served and the user may open it) and Sign out. A link is followed by the shell's router, without a page load. Details: LLD §6.6d.
 
 ### Sign-in sequence
 
@@ -214,9 +214,9 @@ Remotes that need storage use `storage(appId)` from the SDK's `/storage`, namesp
 
 | Package | Version | What it provides |
 |---|---|---|
-| `@bcbp-solutions-fzc-llc/frontend-sdk` | `1.0.0-alpha.10` (exact) | Identity, runtime config, Keycloak sign-in (PKCE, tokens in memory), `ApiClient`, telemetry, authorization hints, flags, i18n, remote loading, navigation, Trusted Types, React hooks and `PlatformProvider`, test helpers |
-| `@bcbp-solutions-fzc-llc/webpack-preset` | `1.0.0-alpha.10` (exact) | `pluginPlatform({ role: 'shell' })`: Module Federation host, the shared map, chunk integrity, `SdkVersionPlugin` |
-| `@bcbp-solutions-fzc-llc/eslint-plugin` | `1.0.0-alpha.10` (exact) | Public-subpath imports, no identity headers, no raw storage, no unsafe HTML, API route templates |
+| `@bcbp-solutions-fzc-llc/frontend-sdk` | `1.0.0-alpha.11` (exact) | Identity, runtime config, Keycloak sign-in (PKCE, tokens in memory), `ApiClient`, telemetry, authorization hints, flags, i18n, remote loading, navigation, Trusted Types, React hooks and `PlatformProvider`, test helpers |
+| `@bcbp-solutions-fzc-llc/webpack-preset` | `1.0.0-alpha.11` (exact) | `pluginPlatform({ role: 'shell' })`: Module Federation host, the shared map, chunk integrity, `SdkVersionPlugin` |
+| `@bcbp-solutions-fzc-llc/eslint-plugin` | `1.0.0-alpha.11` (exact) | Public-subpath imports, no identity headers, no raw storage, no unsafe HTML, API route templates |
 | `react`, `react-dom` | 19.3 | Strict singletons shared with remotes |
 | `react-router-dom` | 7 | The signed-in routes under `/t/<slug>/` |
 | `@opentelemetry/api` | `1.10.0` (exact) | Strict singleton shared with remotes; the SDK's telemetry runs on it |
@@ -443,6 +443,7 @@ Vitest uses happy-dom and Testing Library. `vitest.config.ts` defines `__ENVIRON
 - **`test/unit/shell-text.test.ts`** — no hard-coded user-facing text in presentation; the catalogue's fallback.
 - **`test/unit/session-context.test.ts`** — `isTransient` agrees with the SDK `ApiClient`'s real retries (12 statuses); `blockedWorkspace` maps IAM's refusal codes (status and code must both match).
 - **`test/integration/bootstrap.test.tsx`** — the exact start-up order, every branch, the catalogue loaded before the IdP.
+- **`test/integration/operator.test.tsx`** — the operator deployment (`auth.operatorRealm`): sign-in by click only, no PUB-1 or P-35, the `operator` remote under `/operator`, the operator subject. See [`docs/operator-deployment.md`](docs/operator-deployment.md).
 - **`test/browser/shell.spec.ts`** — the production build under the production CSP and Trusted Types; any CSP report fails.
 
 ### Coverage
@@ -469,7 +470,7 @@ The SDK reads no environment variables in the browser. It loads `/config/runtime
 | `telemetry` | `/otel`, sample `0.1`, `info` | `/otel`, sample `1`, `debug` |
 | `remotes.allowedOrigins` | `[]` | `["http://localhost:5002", "http://localhost:5003", "http://localhost:5004", "http://localhost:5005", "http://localhost:5006", "http://localhost:5007"]` |
 | `i18n` | `en` | `en` |
-| `flags` | `{}` (platform flags; tenant flags come from P-35). `shell.frame: false` turns the shell's sidebar off; `remote.<name>.disabled` switches a remote off | `{}` |
+| `flags` | `{}` (platform flags; tenant flags come from P-35). `shell.frame: false` turns the shell's sidebar off; `signup.url` (a string: an absolute `https` URL, `http` only on localhost) shows "Start a free trial" on the sign-in page, which opens that sign-up app in a frame (add its origin to the CSP's `frame-src`), and without it there is no such link; `remote.<name>.disabled` switches a remote off | `{}` |
 
 The full schema is in the SDK's README (Runtime configuration) and the SDK LLD §12.1.
 
@@ -491,6 +492,7 @@ The image takes `PLATFORM_ENVIRONMENT`, `BUILD_VERSION` and `SOURCE_DATE_EPOCH` 
 |---|---|---|
 | `DEV_API_URL` | `config/dev-platform.mjs` | Proxy `/api` to a real API instead of the stubs (unreachable → 503 problem) |
 | `DEV_REALM` | `config/dev-platform.mjs` | The realm the PUB-1 stub returns (default `tenant-bcbp`) |
+| `DEV_OPERATOR` | `config/dev-platform.mjs` | `1` serves the operator deployment's config and manifest (`config/*.operator.local.json`: realm `bcbp-platform`, client `platform-web`, the `operator` remote on `:5009`); needs the SDK with `auth.operatorRealm` |
 | `DEV_ROLES` | `config/dev-platform.mjs` | The roles the P-35 stub returns (default `member,tenant_owner`) |
 | `DEV_TENANT_STATUS` | `config/dev-platform.mjs` | The `status` the P-1 stub returns (default `active`; `trial` adds a trial end in 14 days; `cancelled` adds a read-only end in 30 and makes the P-35 stub `read_only: true`) |
 | `SMOKE_BASE_URL` | `test/smoke` | The image or deployment the smoke suite checks (required) |

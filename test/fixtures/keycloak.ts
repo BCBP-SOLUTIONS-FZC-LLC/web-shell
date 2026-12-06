@@ -61,8 +61,26 @@ export class FakeKeycloak {
   /** The realms whose discovery document was asked for (the SDK's realm probe, alpha.9), in order. */
   readonly discoveries: string[] = []
 
+  /** A realm's OIDC client when it is not the default CLIENT (the operator realm's own client). */
+  readonly clientByRealm = new Map<string, string>()
+
+  clientOf(realm: string): string {
+    return this.clientByRealm.get(realm) ?? CLIENT
+  }
+
   issuer(realm: string): string {
     return `${IDP}/realms/${realm}`
+  }
+
+  /** Keycloak answers a prompt=none (or any) attempt with an error: the callback URL carrying it. */
+  deny(authorizeUrl: string, error: string): string {
+    const u = new URL(authorizeUrl)
+    const realm = /^\/realms\/([^/]+)\//.exec(u.pathname)![1]!
+    const cb = new URL(u.searchParams.get('redirect_uri')!)
+    cb.searchParams.set('error', error)
+    cb.searchParams.set('state', u.searchParams.get('state')!)
+    cb.searchParams.set('iss', this.issuer(realm))
+    return cb.href
   }
 
   /** The user signs in at the authorize URL; returns the callback URL Keycloak redirects to. */
@@ -92,8 +110,8 @@ export class FakeKeycloak {
     this.refresh.set(refresh, g)
     const claims = {
       iss: this.issuer(g.realm),
-      aud: CLIENT,
-      azp: CLIENT,
+      aud: this.clientOf(g.realm),
+      azp: this.clientOf(g.realm),
       sub: 'user-1',
       nonce: g.nonce,
       iat: now,
@@ -129,7 +147,7 @@ export class FakeKeycloak {
     const json = (status: number, b: unknown) => Response.json(b, { status })
     const realm = /^\/realms\/([^/]+)\/protocol\/openid-connect\/token$/.exec(url.pathname)?.[1]
     if (!realm) return json(404, { error: 'not_found' })
-    if (body.get('client_id') !== CLIENT) return json(401, { error: 'invalid_client' })
+    if (body.get('client_id') !== this.clientOf(realm)) return json(401, { error: 'invalid_client' })
     if (grant === 'authorization_code') {
       const code = body.get('code') ?? ''
       const g = this.codes.get(code)

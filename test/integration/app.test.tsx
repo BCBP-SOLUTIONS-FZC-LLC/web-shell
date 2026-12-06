@@ -12,6 +12,7 @@ const frame = {
   user: { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' } as { sub: string; name?: string; email?: string } | undefined,
   workspace: { realm: 'tenant-acme', trial: false, slug: 'acme' } as { realm: string; trial: boolean; slug?: string } | undefined,
   admin: false,
+  workflows: true, // read:workflows
   on: true,
   signOut: vi.fn(() => Promise.resolve()),
   switchWorkspace: vi.fn<(identifier: string) => Promise<void>>(() => Promise.resolve()),
@@ -32,7 +33,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
   useSwitchWorkspace: () => frame.switchWorkspace,
   useHasPermission: (action: string, resource: string) => {
     permissionAsked(`${action}:${resource}`)
-    return frame.admin
+    return action === 'read' && resource === 'workflows' ? frame.workflows : frame.admin
   },
   useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : fallback),
   RemoteBoundary: (p: { remote: string; module: string; fallback: unknown; props?: unknown }) => {
@@ -294,6 +295,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
   
   afterEach(() => {
     frame.admin = false
+    frame.workflows = true
     frame.on = true
     frame.user = { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' }
     frame.workspace = { realm: 'tenant-acme', trial: false, slug: 'acme' }
@@ -345,6 +347,17 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     render(<App basename="/t/acme" remotes={ALL} />)
     expect(nav().getByRole('link', { name: 'Modules' })).toHaveAttribute('aria-current', 'page')
     expect(nav().getByRole('link', { name: 'All workflows' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows Workflows only to a user who holds read:workflows (a plain member has none)', () => {
+    frame.workflows = false
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    // Tenders opens a sub-menu, so it is a button, not a link.
+    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Drafting'])
+    expect(nav().getByRole('button', { name: 'Tenders' })).toBeInTheDocument()
+    expect(nav().queryByRole('button', { name: 'Workflows' })).toBeNull()
+    expect(permissionAsked).toHaveBeenCalledWith('read:workflows')
   })
 
   it('lists the sections in a fixed order, and none when the manifest serves none', () => {
@@ -598,6 +611,14 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(screen.queryByRole('button', { name: 'Ada Lovelace' })).toBeNull()
   })
 
+  it('keeps the user menu, labelled "My account", for a user with neither name nor email (a profile not made yet)', () => {
+    frame.user = { sub: 'u-1' }
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    render(<App basename="/t/acme" />)
+    fireEvent.click(screen.getByRole('button', { name: 'My account' }))
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
   it('on a narrow screen, the bar opens and closes the sidebar, and a link or Escape closes it', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     render(<App basename="/t/acme" remotes={ALL} />)
@@ -692,6 +713,14 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
     fireEvent.click(screen.getByRole('link', { name: 'My account' }))
     expect(window.location.pathname).toBe('/t/acme/me')
+  })
+
+  it('marks the slot a remote loads into, with the "Oops!" heading for the screen shown when it cannot load', () => {
+    window.history.replaceState({}, '', '/t/acme/tenders')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    const slot = screen.getByTestId('remote').closest('.remote-slot') as HTMLElement
+    expect(slot).not.toBeNull()
+    expect(slot.style.getPropertyValue('--shell-oops')).toBe('"Oops!"')
   })
 
   it("hides the sidebar completely from the top bar's menu button, and shows it again", () => {

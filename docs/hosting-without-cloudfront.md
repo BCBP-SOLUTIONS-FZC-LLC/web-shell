@@ -28,6 +28,20 @@ Each environment also mounts its own `/config/runtime.json` and `/remotes/manife
 | Manifest | An absolute `entry` on that origin |
 | Dashboard responses | `Access-Control-Allow-Origin: <shell origin>` and `Cross-Origin-Resource-Policy: cross-origin` on every file (scripts, styles, fonts, images) |
 
+## Live updates (Workflow's stream)
+
+The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell's origin (Workflow Stream Gateway; ticket minted with `POST /api/v1/stream/tickets`). The image serves no `/api`, so the proxy or edge that does must route that path to the Stream Gateway (the Gateway's Swagger carves it out of the standard gateway chain) and for it:
+
+| Need | Why |
+|---|---|
+| No response buffering, no compression that holds frames | Frames must reach the browser at once; the gateway sends a `: keep-alive` comment every 15 s |
+| Idle and response timeouts above 60 s (above 15 s at the least) | A cut stream is retried by the client, but a short timeout makes it drop all the time |
+| The CSP needs no new origin | The stream is same-origin (`connect-src 'self'`), and the live-update client's `SharedWorker` is covered by `worker-src 'self'` |
+
+## Entry URL for the sign-up app
+
+The sign-up app (`mfe-signup`, `https://signup.<domain>/`) links to the shell's root, `https://app.<domain>/`, as its `auth.signInUrl`. The shell has no `/login` route: an anonymous visit on any path shows the sign-in page. The link must be `https`.
+
 ## Mounts
 
 ```bash

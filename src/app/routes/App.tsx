@@ -1,6 +1,6 @@
 // The signed-in shell. The bootstrap renders this only with an authenticated session, so there is
 // no signed-out route here: sign-in screens are mounted by the bootstrap outside this tree.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   MFEErrorBoundary,
@@ -15,7 +15,7 @@ import {
   useSignOut,
   useWorkspace,
 } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
-import { ADMIN_ENTRY } from '../../domain/rules/permissions'
+import { ADMIN_ENTRY, WORKFLOWS_ENTRY } from '../../domain/rules/permissions'
 import type { SidebarPreferenceRepository } from '../../domain/repositories/sidebarPreference'
 import { useShellText, type ShellKey } from '../../shared/i18n'
 import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
@@ -117,11 +117,11 @@ function Account() {
 }
 
 /** The sidebar's section links: the remote, its route and its label. Shown only when the remote is served. */
-const SECTIONS: readonly { remote: string; to: string; label: ShellKey }[] = [
+const SECTIONS: readonly { remote: string; to: string; label: ShellKey; needs?: 'workflows' }[] = [
   { remote: DASHBOARD_REMOTE, to: '/dashboard', label: 'app.frame.dashboard' },
   { remote: TENDERS_REMOTE, to: '/tenders', label: 'app.frame.tenders' },
   { remote: DRAFTING_REMOTE, to: '/drafting', label: 'app.frame.drafting' },
-  { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows' },
+  { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows', needs: 'workflows' },
 ]
 
 /** The update notice, with the SDK's update state (presentation takes it as props). */
@@ -198,7 +198,7 @@ const addressBar = () => window.location.pathname + window.location.search
  * late navigate() does nothing: the screen that replaced the app stays, and no page load can start a
  * sign-in without a click. The next App (a new basename) registers its own navigator.
  */
-function RouterBridge({ onRouter, onVisit }: { onRouter: (navigate: RouterNavigate) => void; onVisit: () => void }) {
+export function RouterBridge({ onRouter, onVisit }: { onRouter: (navigate: RouterNavigate) => void; onVisit: () => void }) {
   const navigate = useNavigate()
   // The section the shell's routes show: a remount is needed only when that route element stays. The
   // navigator is registered again on each change (react-router's navigate changes with it anyway).
@@ -238,6 +238,8 @@ export const HEADER_HEIGHT_VAR = '--shell-header-height'
  * wide screen, `0px` on a narrow one (a drawer over the page then). Absent while the frame is off.
  */
 export const SIDEBAR_WIDTH_VAR = '--shell-sidebar-width'
+/** The "Oops!" heading of the screen shown when a remote cannot load (CSS `content`, from the text catalogue). */
+const OOPS_VAR = '--shell-oops'
 
 /**
  * Publishes a size of an element as a custom property on <html>, kept current by a ResizeObserver and window
@@ -333,6 +335,7 @@ function Frame({
   const { pathname } = useLocation()
   const workspace = useWorkspace()
   const mayAdminister = useHasPermission(ADMIN_ENTRY.action, ADMIN_ENTRY.resource)
+  const mayReadWorkflows = useHasPermission(WORKFLOWS_ENTRY.action, WORKFLOWS_ENTRY.resource)
   const adminSections = useAdminSections()
   const mayManageConnectors = useHasPermission('manage', 'connector-credentials')
   const topBar = useRef<HTMLDivElement>(null)
@@ -389,7 +392,7 @@ function Frame({
       sidebarRef={sidebar}
       collapsed={collapsed}
       onDrawerChange={onDrawerChange}
-      links={SECTIONS.filter((s) => remotes.has(s.remote)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
+      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
       admin={mayAdminister && remotes.has(ADMIN_REMOTE) ? adminLink() : undefined}
       workspace={workspaceName ?? workspace?.slug}
       onNavigate={(to) => {
@@ -464,6 +467,7 @@ export default function App({
   /** Where the sidebar's collapsed state is saved (the bootstrap's SDK storage); none keeps it for the page only. */
   sidebar?: SidebarPreferenceRepository
 }) {
+  const text = useShellText()
   const context = useSessionContext()
   const { banners, readOnlyUntil, workspaceName } = useSyncExternalStore(notices.subscribe, notices.get, notices.get)
   const frame = useFeatureFlag(FRAME_FLAG, true)
@@ -497,7 +501,7 @@ export default function App({
             {frame ? <FrameTopBar basename={basename} remotes={remotes} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
             {/* The update notice heads the page, beside the sidebar and under the narrow-screen bar. */}
             <Update />
-            <div className="flex-1" key={visit}>
+            <div className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>
               <Routes>
                 <Route path="/dashboard/*" element={<Dashboard />} />
                 <Route path="/tenders/*" element={<Tenders />} />

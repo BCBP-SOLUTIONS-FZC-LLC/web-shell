@@ -71,7 +71,9 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
   const [shown, setShown] = useState<'bell' | 'user' | undefined>(undefined)
   const [theme, setTheme] = useState(currentTheme)
   const rootRef = useRef<HTMLDivElement>(null)
-  const who = user?.name ?? user?.email
+  // A user the SDK has but whose token carries neither a name nor an email (a profile IAM has not made yet) still gets
+  // the menu, labelled by "My account": Sign out and Theme mode must not vanish with the profile.
+  const who = user ? (user.name ?? user.email ?? text('app.frame.account')) : undefined
 
   useEffect(() => {
     if (!shown) return
