@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { useShellText } from '../../shared/i18n'
-import { AccountIcon, BellIcon, MenuIcon, SettingsIcon, SignOutIcon } from '../components/Icons'
+import { AccountIcon, BellIcon, SettingsIcon, SidebarToggleIcon, SignOutIcon, ThemeIcon } from '../components/Icons'
 import type { FrameLink } from './AppSidebar'
 
 export interface AppTopBarProps {
@@ -15,8 +15,26 @@ export interface AppTopBarProps {
   onToggleSidebar(): void
 }
 
-/** The page's theme, as every remote reads it: `html[data-theme]`, `light` unless set otherwise. */
-const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+type ThemeMode = 'theme-1' | 'theme-2' | 'theme-3' | 'theme-4' | 'theme-5'
+const THEME_MODES: readonly ThemeMode[] = ['theme-1', 'theme-2', 'theme-3', 'theme-4', 'theme-5']
+
+/**
+ * The chosen theme mode. Remotes read `html[data-theme]` and know only `light` and `dark`: Theme 1 and Theme 2 are
+ * `light` (as is Theme 5, Brass & Pine), Theme 3 (Navy Blue) and Theme 4 (Team Management) are `dark`; Themes 2 to 5 add `html[data-palette]`,
+ * which the shell's styles (src/shared/ui/index.css) read. The shell keeps both across reloads (`keepSharedTheme`).
+ */
+const currentTheme = (): ThemeMode => {
+  const { theme, palette } = document.documentElement.dataset
+  if (theme === 'dark') return palette === 'theme-4' ? 'theme-4' : 'theme-3'
+  return palette === 'theme-2' || palette === 'theme-5' ? palette : 'theme-1'
+}
+
+/** Puts the mode on the page, where the shell's chrome and every remote read it. */
+function applyTheme(mode: ThemeMode, root: HTMLElement = document.documentElement) {
+  root.dataset.theme = mode === 'theme-3' || mode === 'theme-4' ? 'dark' : 'light'
+  if (mode !== 'theme-1') root.dataset.palette = mode
+  else delete root.dataset.palette
+}
 
 /** The avatar's letters: "Ada Lovelace" is "AL"; one word, or an email, gives its first letter. */
 function initialsOf(who: string): string {
@@ -26,10 +44,18 @@ function initialsOf(who: string): string {
 }
 
 /** A popover card under the bar's right side: no border, a soft shadow. */
-const POPOVER = 'absolute end-0 top-full mt-2 rounded-xl bg-white shadow-[0_6px_24px_rgba(15,23,42,0.12)]'
+const POPOVER = 'absolute end-0 top-full mt-2 rounded-xl bg-[var(--chrome-bg)] shadow-[0_6px_24px_rgba(15,23,42,0.12)]'
+
+const THEME_LABELS = {
+  'theme-1': 'app.frame.themeOne',
+  'theme-2': 'app.frame.themeTwo',
+  'theme-3': 'app.frame.themeThree',
+  'theme-4': 'app.frame.themeFour',
+  'theme-5': 'app.frame.themeFive',
+} as const
 
 const ITEM =
-  'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm text-[#18181b] hover:bg-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be185d]'
+  'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm text-[color:var(--chrome-text)] hover:bg-[var(--chrome-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]'
 
 /**
  * The bar across the top of the page on a wide screen: the sidebar's menu button, and on the right the
@@ -40,6 +66,7 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
   const text = useShellText()
   const menuId = useId()
   const bellId = useId()
+  const themeId = useId()
   // Which popover is open: only one at a time.
   const [shown, setShown] = useState<'bell' | 'user' | undefined>(undefined)
   const [theme, setTheme] = useState(currentTheme)
@@ -64,10 +91,9 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
     }
   }, [shown])
 
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    document.documentElement.dataset.theme = next
-    setTheme(next)
+  const chooseTheme = (mode: ThemeMode) => {
+    applyTheme(mode)
+    setTheme(mode)
   }
   const openAccount = (e: MouseEvent<HTMLAnchorElement>, to: string) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -80,13 +106,13 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
   const open = shown === 'user'
 
   return (
-    <header className="sticky top-0 z-20 hidden h-16 items-center justify-between bg-white px-6 font-sans shadow-[0_1px_6px_rgba(15,23,42,0.08)] lg:flex!">
+    <header className="chrome-bar sticky top-0 z-20 mx-[var(--chrome-bar-margin)] hidden h-[var(--chrome-bar-height)] items-center justify-between rounded-b-[length:var(--chrome-bar-radius)] border-b border-[color:var(--chrome-edge)] bg-[var(--chrome-bar-bg)] px-6 font-sans [backdrop-filter:var(--chrome-bar-filter)] [box-shadow:var(--chrome-bar-shadow)] lg:flex!">
       <button
         type="button"
         onClick={onToggleSidebar}
-        className="rounded-lg p-2 text-[#3f3f46] hover:bg-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be185d]"
+        className="rounded-lg p-2 text-[color:var(--chrome-bar-fg)] hover:bg-[var(--chrome-bar-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]"
       >
-        <MenuIcon />
+        <SidebarToggleIcon />
         <span className="sr-only">{text('app.frame.toggleSidebar')}</span>
       </button>
       <div ref={rootRef} className="relative flex items-center gap-2">
@@ -95,7 +121,7 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
           aria-expanded={shown === 'bell'}
           aria-controls={bellId}
           onClick={() => setShown(shown === 'bell' ? undefined : 'bell')}
-          className="rounded-full p-2 text-[#3f3f46] hover:bg-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#be185d]"
+          className="rounded-full p-2 text-[color:var(--chrome-bar-fg)] hover:bg-[var(--chrome-bar-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]"
         >
           <BellIcon />
           <span className="sr-only">{text('app.frame.notifications')}</span>
@@ -106,40 +132,64 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
           aria-controls={menuId}
           aria-label={who}
           onClick={() => setShown(open ? undefined : 'user')}
-          className="flex size-10 items-center justify-center rounded-full bg-[#be185d] text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#be185d]"
+          className="chrome-avatar flex size-10 items-center justify-center rounded-full bg-[var(--chrome-avatar)] text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--chrome-accent)]"
         >
           {initials}
         </button>
         {shown === 'bell' ? (
           <div id={bellId} className={`${POPOVER} w-72 p-4 text-sm`}>
-            <p className="font-semibold text-[#18181b]">{text('app.frame.notifications')}</p>
-            <p className="mt-1 text-[#52525b]">{text('app.frame.noNotifications')}</p>
+            <p className="font-semibold text-[color:var(--chrome-text)]">{text('app.frame.notifications')}</p>
+            <p className="mt-1 text-[color:var(--chrome-muted)]">{text('app.frame.noNotifications')}</p>
           </div>
         ) : null}
         {open ? (
           <div id={menuId} className={`${POPOVER} w-72 p-2`}>
             <div className="px-3 pb-2 pt-1">
-              <p className="truncate text-sm font-semibold text-[#18181b]">{who}</p>
-              {user?.name && user.email ? <p className="truncate text-xs text-[#52525b]">{user.email}</p> : null}
+              <p className="truncate text-sm font-semibold text-[color:var(--chrome-text)]">{who}</p>
+              {user?.name && user.email ? (
+                <p className="truncate text-xs text-[color:var(--chrome-muted)]">{user.email}</p>
+              ) : null}
             </div>
-            <hr className="my-1 border-[#e4e4e7]" />
+            <hr className="my-1 border-[color:var(--chrome-border)]" />
             {account ? (
               <a href={account.href} onClick={(e) => openAccount(e, account.to)} className={ITEM}>
                 <AccountIcon className="size-4" />
                 {account.label}
               </a>
             ) : null}
-            <button type="button" role="switch" aria-checked={theme === 'dark'} onClick={toggleTheme} className={`${ITEM} justify-between`}>
-              <span>{text('app.frame.themeMode')}</span>
-              <span className="text-xs text-[#52525b]">{theme === 'dark' ? text('app.frame.themeDark') : text('app.frame.themeLight')}</span>
-            </button>
+            {/* Buttons in a radio group, not a native <select>: WebKit's <select> raises a CSP violation under the
+                production CSP (style-src, test/browser/shell.spec.ts). */}
+            <div role="radiogroup" aria-labelledby={themeId} className="px-3 py-2">
+              <p id={themeId} className="flex items-center gap-3 text-sm text-[color:var(--chrome-text)]">
+                <ThemeIcon className="size-4" />
+                {text('app.frame.themeMode')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {THEME_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === mode}
+                    onClick={() => chooseTheme(mode)}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)] ${
+                      theme === mode
+                        ? 'border-transparent bg-[var(--chrome-cur-bg)] text-[color:var(--chrome-cur-text)]'
+                        : 'border-[color:var(--chrome-border)] text-[color:var(--chrome-muted)] hover:bg-[var(--chrome-hover)]'
+                    }`}
+                  >
+                    {text(THEME_LABELS[mode])}
+                  </button>
+                ))}
+              </div>
+            </div>
             {settings ? (
               <a href={settings.href} onClick={(e) => openAccount(e, settings.to)} className={ITEM}>
                 <SettingsIcon className="size-4" />
                 {settings.label}
               </a>
             ) : null}
-            <hr className="my-1 border-[#e4e4e7]" />
+            <hr className="my-1 border-[color:var(--chrome-border)]" />
             <button type="button" onClick={onSignOut} className={ITEM}>
               <SignOutIcon className="size-4" />
               {text('common.signOut')}

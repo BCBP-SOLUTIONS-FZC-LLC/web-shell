@@ -337,6 +337,7 @@ function Frame({
   const mayAdminister = useHasPermission(ADMIN_ENTRY.action, ADMIN_ENTRY.resource)
   const mayReadWorkflows = useHasPermission(WORKFLOWS_ENTRY.action, WORKFLOWS_ENTRY.resource)
   const adminSections = useAdminSections()
+  const mayManageConnectors = useHasPermission('manage', 'connector-credentials')
   const topBar = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
   usePublishedSize(topBar, HEADER_HEIGHT_VAR, heightOf)
@@ -356,13 +357,42 @@ function Frame({
       return { ...item, current: pathname === item.to || pathname.startsWith(`${item.to}/`) }
     }),
   })
+  // The Tenders sub-menu (the tabs mfe-tender used to show): "All tenders" is the list and its tender pages,
+  // "Intake inbox" is /tenders/intake.
+  const tendersLink = (s: (typeof SECTIONS)[number]): FrameLink => {
+    const intake = link(`${TENDERS_REMOTE}.intake`, '/tenders/intake', 'app.frame.tenders.intake')
+    const onIntake = pathname === intake.to || pathname.startsWith(`${intake.to}/`)
+    const all = link(`${TENDERS_REMOTE}.all`, s.to, 'app.frame.tenders.all')
+    return {
+      ...link(s.remote, s.to, s.label),
+      children: [
+        { ...all, current: inSection(s.to) && !onIntake },
+        { ...intake, current: onIntake },
+      ],
+    }
+  }
+  // The Workflows sub-menu (the tabs mfe-workflow-designer used to draw): "All workflows" is the list and its
+  // workflow pages. Connectors is for those who may manage connector credentials, as the remote's own gate.
+  const workflowsLink = (s: (typeof SECTIONS)[number]): FrameLink => {
+    const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+    const items = [
+      link(`${WORKFLOWS_REMOTE}.modules`, '/workflows/modules', 'app.frame.workflows.modules'),
+      link(`${WORKFLOWS_REMOTE}.starters`, '/workflows/starters', 'app.frame.workflows.starters'),
+      ...(mayManageConnectors ? [link(`${WORKFLOWS_REMOTE}.connectors`, '/workflows/connectors', 'app.frame.workflows.connectors')] : []),
+    ].map((item) => ({ ...item, current: under(item.to) }))
+    const all = link(`${WORKFLOWS_REMOTE}.all`, s.to, 'app.frame.workflows.all')
+    return {
+      ...link(s.remote, s.to, s.label),
+      children: [{ ...all, current: inSection(s.to) && !items.some((item) => item.current) }, ...items],
+    }
+  }
   return (
     <AppSidebar
       topBarRef={topBar}
       sidebarRef={sidebar}
       collapsed={collapsed}
       onDrawerChange={onDrawerChange}
-      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => link(s.remote, s.to, s.label))}
+      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
       admin={mayAdminister && remotes.has(ADMIN_REMOTE) ? adminLink() : undefined}
       workspace={workspaceName ?? workspace?.slug}
       onNavigate={(to) => {

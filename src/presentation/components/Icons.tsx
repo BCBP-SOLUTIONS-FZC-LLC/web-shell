@@ -23,6 +23,21 @@ function Icon({ children, className = 'size-5' }: { children: ReactNode; classNa
 
 type IconProps = { className?: string | undefined }
 
+/** All tenders: a list. */
+export const TendersListIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+  </Icon>
+)
+
+/** Intake inbox: a tray. */
+export const InboxIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+    <path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" />
+  </Icon>
+)
+
 /** Dashboard: bars. */
 export const DashboardIcon = (p: IconProps) => (
   <Icon className={p.className}>
@@ -42,6 +57,31 @@ export const TendersIcon = (p: IconProps) => (
 export const DraftingIcon = (p: IconProps) => (
   <Icon className={p.className}>
     <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />
+  </Icon>
+)
+
+/** Modules: stacked blocks. */
+export const ModulesIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <path d="M12 3l8 4.5-8 4.5-8-4.5z" />
+    <path d="M4 12l8 4.5 8-4.5" />
+    <path d="M4 16.5L12 21l8-4.5" />
+  </Icon>
+)
+
+/** Starters: a sparkle. */
+export const StartersIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    <path d="M19 16v4M17 18h4" />
+  </Icon>
+)
+
+/** Connectors: a key. */
+export const ConnectorsIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M11 12l9-9M16 7l3 3M14 9l2 2" />
   </Icon>
 )
 
@@ -112,6 +152,14 @@ export const SettingsIcon = (p: IconProps) => (
   </Icon>
 )
 
+/** Theme mode: a circle half filled. */
+export const ThemeIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" />
+  </Icon>
+)
+
 /** Audit log: a clipboard with lines. */
 export const AuditIcon = (p: IconProps) => (
   <Icon className={p.className}>
@@ -137,6 +185,14 @@ export const ChevronDownIcon = (p: IconProps) => (
 export const MenuIcon = (p: IconProps) => (
   <Icon className={p.className}>
     <path d="M4 6h16M4 12h16M4 18h16" />
+  </Icon>
+)
+
+/** Show or hide the sidebar: a window with its left panel marked. */
+export const SidebarToggleIcon = (p: IconProps) => (
+  <Icon className={p.className}>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <path d="M9.5 4v16" />
   </Icon>
 )
 

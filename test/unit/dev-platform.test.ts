@@ -172,4 +172,32 @@ describe('dev platform middleware', () => {
     expect(down.status).toBe(503)
     expect(down.headers['content-type']).toBe('application/problem+json')
   })
+
+  it('sends the Workflow Definition Service routes to DEV_DEFINITION_URL with identity headers, and leaves other API paths alone', async () => {
+    const seen: Record<string, unknown> = {}
+    const upstream = createServer((req, res) => {
+      Object.assign(seen, { url: req.url, tenant: req.headers['x-tenant-id'], roles: req.headers['x-tenant-roles'], user: req.headers['x-user-id'] })
+      res.statusCode = 200
+      res.end('{"workflows":[]}')
+    })
+    await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
+    vi.stubEnv('DEV_DEFINITION_URL', `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`)
+    vi.stubEnv('DEV_DEFINITION_ROLES', 'tenant_owner')
+    await start()
+
+    const ok = await get('/api/v1/workflows?page=1')
+    expect(ok.status).toBe(200)
+    expect(seen).toMatchObject({ url: '/api/v1/workflows?page=1', roles: 'tenant_owner' })
+    expect(String(seen.tenant)).toMatch(/^[0-9a-f-]{36}$/)
+    expect(String(seen.user)).toMatch(/^[0-9a-f-]{36}$/)
+    for (const path of ['/api/v1/modules', '/api/v1/starters', '/api/v1/bpmn/allowed-elements', '/api/v1/connectors/registry']) {
+      expect((await get(path)).status, path).toBe(200)
+    }
+    // A path that only starts with the same letters is not a Definition route.
+    expect((await get('/api/v1/workflows-other')).status).toBe(404)
+
+    upstream.closeAllConnections()
+    await new Promise((res) => upstream.close(res))
+    expect((await get('/api/v1/workflows')).status).toBe(503)
+  })
 })

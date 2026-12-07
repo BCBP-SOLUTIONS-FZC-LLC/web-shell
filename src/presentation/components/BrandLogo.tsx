@@ -1,5 +1,6 @@
 // Bundled, so the file is content-hashed under /assets/ and cached immutably.
 import logo from '../../shared/ui/assets/images/logo.png'
+import wideLogo from '../../shared/ui/assets/images/logo-wide.png'
 
 type BrandLogoProps = {
   className?: string
@@ -20,4 +21,12 @@ export function BrandLogo({ className = '', size = 52, blend = true }: BrandLogo
       style={{ width: size, height: size }}
     />
   )
+}
+
+/**
+ * The wide logo: the mark with "Beyond Code Solutions", its lettering light, so for a dark background (the dark
+ * themes' sidebar). Decorative: the brand words beside it carry the name.
+ */
+export function BrandLogoWide({ className = '' }: { className?: string }) {
+  return <img src={wideLogo} alt="" aria-hidden="true" width={828} height={280} className={className} />
 }
