@@ -10,6 +10,28 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+**Not breaking for tenant environments: the tenants' remote contract is unchanged from `0.5.0` (no props, containers `__platform_mfe_<name>`), and what is new is added.** The shell shares the SDK as **`1.0.0-alpha.11`** (all three packages, exact). `npm run test-contract` passed 12/12 against it on 2026-12-09, but with an existing `mfe-dashboard/dist` dated 2026-11-06, not a fresh build, so the remote range in VERSIONING (alpha.4 to alpha.10) is not widened. A remote built on alpha.11, such as `mfe-operator`, needs this shell or later (shell before remotes). One change to watch in the remotes: the top bar's plain Dark entry is gone, so `html[data-theme]` is `light` in every theme, with the chosen palette in the new `html[data-palette]` (Themes 2 to 5).
+
+**What users see.**
+- **A light shell as in the product design:** a white sidebar with the BCBP mark and a MENU label, a bar across the top with the sidebar button, notifications and the user menu, one typeface (Inter), and a `#ff4fa3` selection. Workflows has a sub-menu (All workflows, Modules, Starters, Connectors for who may manage credentials).
+- **Themes 1 to 5:** the user menu's theme group; the choice survives a reload and is cleared on sign-out and workspace switch.
+- **Sign-in:** "Start a free trial" (the sign-up app, `mfe-signup`, in a sandboxed frame) when the environment sets `flags["signup.url"]`; "You don't have access" offers Try again; a user with neither name nor email still gets the menu; the Keycloak card is frosted glass.
+- **An "Oops!" screen** with a Try again button when a section's app cannot load.
+- **Workflow permissions** in the role map (`act:tasks`, `read:workflows` and the admin ones); Workflows shows only with `read:workflows`.
+
+**A second deployment: the operator console.** With `auth.operatorRealm` (and `operatorClientId`) in `runtime.json`, the same image signs a platform operator in to the platform realm by click only (no PUB-1, no P-35) and shows `mfe-operator` at `/operator/*` in the shell frame (sidebar links Tenants, Ownerless, Departments, Plans; `html[data-shell-frame="operator"]` tells the remote not to draw its own header). The link paths are the shell's guess until mfe-operator has routes. Details: `docs/operator-deployment.md`.
+
+**Deploying it.**
+- It replaces `0.5.0`; environments that do not set the new keys behave as before. `flags["signup.url"]` and `auth.operatorRealm` are optional. Where no CloudFront fronts the image, the sign-up frame needs the sign-up origin in `frame-src` of the mounted CSP (`nginx/security.d/csp.conf.example`).
+- Rollback: `0.5.0`.
+
+**Not yet checked.** Nothing is deployed. The operator console has no mfe-operator build to load. The contract run above used an older dashboard build.
+
+The entries below are the changes in this release, in merge order.
+
+
 ### Changed (2026-12-09 — the operator deployment draws the shell frame)
 **The operator console gets the tenant deployment's sidebar and top bar.** `OperatorApp` (`src/app/routes/OperatorApp.tsx`) now draws `AppSidebar` (title "Operator console"; links Tenants, Ownerless, Departments, Plans to `/operator/tenants`, `/operator/ownerless`, `/operator/departments`, `/operator/plans`; a link that changes the address bar remounts the remote at the new URL; one to the page the user is on changes nothing; a remote's `navigate()` remounts it through `RouterBridge`) and `AppTopBar` (user menu, Sign out) around the `operator` remote, publishes `--shell-sidebar-width` and `--shell-header-height`, and sets `html[data-shell-frame="operator"]` while mounted. That attribute is the whole contract with mfe-operator: with it the remote draws only its page (and its environment badge); without it (standalone, an older shell) it draws its own header and menu. Not in the operator frame: the environment badge in the top bar, a saved collapsed state, My account and Settings. `App.tsx` exports `usePublishedSize`, `heightOf` and `widthBeside` (no behaviour change); `AppSidebar` maps the four `operator.*` link ids to existing icons; `en.json` adds `app.frame.operator` and `app.frame.operator.*`. Tests: `test/e2e/operator.test.tsx` (the links, the current link following the URL, the attribute set and removed; a click on the current page keeps the remote; a remote's `navigate()` to another `/operator` page remounts it), `test/browser/operator.spec.ts` (the sidebar and top bar, the current link, the published sizes and the attribute, in Chromium, Firefox and WebKit under the production CSP). Docs: `docs/operator-deployment.md`, the LLD.
 
