@@ -37,7 +37,7 @@ Run one test: `npx vitest run test/e2e/shell.test.tsx -t "Sign out"`. Full list:
 
 ## Architecture
 
-`src/` uses the constitution's folders. `app/bootstrap/index.ts` (async boundary) → `app/bootstrap/bootstrap.tsx` (the composition root: the only module that wires `infrastructure/` and renders `#app`) → `app/routes/App.tsx`. Presentation → application → domain; infrastructure implements domain contracts. Presentation never imports `infrastructure/`, `app/` or the SDK (the session screens: `/auth` types only); its words come from `shared/i18n`. `eslint.config.js` and `npm run arch-lint` enforce the layers. Layout: **[`architecture.md`](architecture.md)**; flows: **[`request-flows.md`](request-flows.md)**; the narrative with diagrams is [`ARCHITECTURE.md`](../ARCHITECTURE.md); the contract is the [LLD](../docs/lld/web-shell-lld.md).
+`src/` uses the constitution's folders. `app/bootstrap/index.ts` (async boundary) → `app/bootstrap/bootstrap.tsx` and `app/bootstrap/operator.tsx` (the composition root: the only modules that wire `infrastructure/` and render `#app`; `operator.tsx` is the operator deployment's second path) → `app/routes/App.tsx`. Presentation → application → domain; infrastructure implements domain contracts. Presentation never imports `infrastructure/`, `app/` or the SDK (the session screens: `/auth` types only); its words come from `shared/i18n`. `eslint.config.js` and `npm run arch-lint` enforce the layers. Layout: **[`architecture.md`](architecture.md)**; flows: **[`request-flows.md`](request-flows.md)**; the narrative with diagrams is [`ARCHITECTURE.md`](../ARCHITECTURE.md); the contract is the [LLD](../docs/lld/web-shell-lld.md).
 
 ## Critical Rules (do not break)
 
