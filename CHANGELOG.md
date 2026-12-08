@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-09 - local operator config
+
+**`config/runtime.operator.local.json` points the dev operator deployment's `auth.idpOrigin` at `http://localhost:8180`** *(was `http://localhost:8080`)*. Local dev only: the file is served by `config/dev-platform.mjs` when `DEV_OPERATOR=1`; no deployed config changes.
+
 ## [0.6.0] - 2026-12-09
 
 **Not breaking for tenant environments: the tenants' remote contract is unchanged from `0.5.0` (no props, containers `__platform_mfe_<name>`), and what is new is added.** The shell shares the SDK as **`1.0.0-alpha.11`** (all three packages, exact). `npm run test-contract` passed 12/12 against it on 2026-12-09, but with an existing `mfe-dashboard/dist` dated 2026-11-06, not a fresh build, so the remote range in VERSIONING (alpha.4 to alpha.10) is not widened. A remote built on alpha.11, such as `mfe-operator`, needs this shell or later (shell before remotes). One change to watch in the remotes: the top bar's plain Dark entry is gone, so `html[data-theme]` is `light` in every theme, with the chosen palette in the new `html[data-palette]` (Themes 2 to 5).
