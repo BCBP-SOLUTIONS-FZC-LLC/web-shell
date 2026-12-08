@@ -12,7 +12,7 @@
     "sendSessionHeader": true
   },
   "auth": {
-    "idpOrigin": "http://localhost:8080",
+    "idpOrigin": "http://localhost:8180",
     "trialRealm": "trial",
     "paidRealmPrefix": "tenant-",
     "workspacePathPrefix": "/t/",
