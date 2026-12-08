@@ -337,6 +337,8 @@ The IAM grants follow the IAM screen spec v0.1 §2.2 and §4.3. Two differences 
 
 ### 4.5 Remote contract
 
+**The operator frame signal.** In the operator deployment (`auth.operatorRealm`) the shell draws the sidebar and top bar around the `operator` remote and sets `html[data-shell-frame="operator"]` while they are mounted, with `--shell-sidebar-width` and `--shell-header-height` published as in the tenant frame. mfe-operator draws its own header and menu only when the attribute is absent (standalone, an older shell). A remote's `navigate()` to another `/operator` page remounts it, as in the tenant deployment; a click on the page the user is on changes nothing.
+
 | Item | Value |
 |---|---|
 | Remote | `dashboard`, module `./App`, default export a component |
@@ -683,7 +685,7 @@ Every `npm ci` reads `@bcbp-solutions-fzc-llc/*` from GitHub Packages with `GITH
 
 | Peer | Rule |
 |---|---|
-| SDK | Pinned exactly; the shell shares it as `1.0.0-alpha.11` under the preset's range `^1.0.0-0`. It loads remotes built on alpha.4 to alpha.10 (each requires `^<its SDK>`); the contract suite passes 12/12 with the alpha.10 shell against mfe-dashboard `v0.4.0` (alpha.6). A remote that calls `useRefreshSessionContext` or uses `<Writable>` needs alpha.10, so this shell or later |
+| SDK | Pinned exactly; the shell shares it as `1.0.0-alpha.11` under the preset's range `^1.0.0-0`. It loads remotes built on alpha.4 to alpha.10 (each requires `^<its SDK>`); the contract suite passes 12/12 with the alpha.10 shell against mfe-dashboard `v0.4.0` (alpha.6). A remote built on alpha.11 (`mfe-operator`) needs this shell or later (shell before remotes); the contract suite has not been run against the alpha.11 shell. A remote that calls `useRefreshSessionContext` or uses `<Writable>` needs alpha.10, so this shell or later |
 | Remotes | A remote built with the preset requires `^<its SDK version>`: it must not be newer than the shell's. **Upgrade the shell first**, then remotes. A release that changes the shell–remote contract is the exception (alpha.4 changed the container global): the shell and every remote deploy together. `npm run test-contract` checks a pairing |
 | React | Strict singleton `^19.0.0` from the preset; the shell ships 19.3 |
 | `mfe-dashboard` (remote `dashboard`) | Rsbuild remote with `pluginPlatform({ role: 'remote', name: 'dashboard' })`, async-only chunk splitting, reads the user and sign-out through SDK hooks, takes no props. Released pairs: web-shell `v0.5.0` (current, alpha.10) + mfe-dashboard `v0.4.0` (alpha.6; contract suite 12/12) or `v0.3.0`; its rollback web-shell `v0.4.0` and the superseded `v0.3.0` (both alpha.6) + mfe-dashboard `v0.3.0` (remote `dashboard`, alpha.5); the superseded web-shell `v0.2.0` with the same dashboard; mfe-dashboard `v0.4.0` (alpha.6) needs web-shell `v0.3.0` or later; the alpha.10 shell on `main` passes the contract suite against it (12/12 in three engines, 2026-11-25); and the superseded web-shell `v0.1.0` + mfe-dashboard `v0.2.0` (remote `app2`). `v0.3.0` passes the contract suite (`dashboard.spec.ts`, 12/12 in three engines) against mfe-dashboard `v0.3.0`. An alpha.3 build does not load in this shell |

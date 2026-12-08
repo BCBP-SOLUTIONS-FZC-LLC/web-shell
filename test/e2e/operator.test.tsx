@@ -226,6 +226,21 @@ describe('the operator deployment, end to end', () => {
     expect(document.documentElement.hasAttribute('data-shell-frame')).toBe(false)
   })
 
+  it('clicking the link of the page the user is on keeps the remote (its state is not lost)', async () => {
+    await signInAsOperator('/operator/tenants')
+    const mounted = screen.getByText('at /operator/tenants')
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name: 'Tenants' }))
+    expect(screen.getByText('at /operator/tenants')).toBe(mounted)
+  })
+
+  it("a remote's navigate() to another /operator page opens it there, with no page load", async () => {
+    await signInAsOperator('/operator/tenants')
+    const { navigate } = await import('@bcbp-solutions-fzc-llc/frontend-sdk/nav')
+    act(() => navigate('operator', '/operator/plans'))
+    expect(await screen.findByText('at /operator/plans')).toBeInTheDocument()
+    expect(assigned).toEqual([])
+  })
+
   it('sign-out is global to the operator realm with the operator client, then waits for a click', async () => {
     await signInAsOperator()
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))

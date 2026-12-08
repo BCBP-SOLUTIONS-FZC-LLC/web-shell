@@ -12,7 +12,7 @@ import { useShellText, type ShellKey } from '../../shared/i18n'
 import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
 import { AppTopBar } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
-import { HEADER_HEIGHT_VAR, RouterBridge, SHELL_MFE, SIDEBAR_WIDTH_VAR, heightOf, sameSection, usePublishedSize, widthBeside, type RouterNavigate } from './App'
+import { HEADER_HEIGHT_VAR, RouterBridge, SHELL_MFE, SIDEBAR_WIDTH_VAR, heightOf, usePublishedSize, widthBeside, type RouterNavigate } from './App'
 
 export const OPERATOR_REMOTE = 'operator'
 
@@ -26,6 +26,9 @@ const OPERATOR_SECTIONS: readonly { id: string; to: string; label: ShellKey }[] 
   { id: 'operator.departments', to: '/operator/departments', label: 'app.frame.operator.departments' },
   { id: 'operator.plans', to: '/operator/plans', label: 'app.frame.operator.plans' },
 ]
+
+/** The address bar's path and query: what the remote's own router shows. */
+const addressBar = () => window.location.pathname + window.location.search
 
 const within = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`)
 
@@ -63,22 +66,26 @@ function useOperatorFrame({ onVisit }: { onVisit: () => void }) {
   usePublishedSize(topBar, HEADER_HEIGHT_VAR, heightOf)
   usePublishedSize(sidebar, SIDEBAR_WIDTH_VAR, widthBeside)
   useFrameSignal()
-  // Each link is a page inside the one remote: a move within the remote remounts it at the new URL, as the
-  // tenant frame does for the section the user is in (its router does not see this one's navigation).
+  // Each link is a page inside the one remote, whose router does not see this one's navigation: a move that
+  // changes the address bar remounts the remote at the new URL; a click on the page the user is on changes
+  // nothing and remounts nothing, so the remote's state (an unsaved form) is kept.
   const go = (to: string) => {
-    if (sameSection(to, pathname)) onVisit()
+    const before = addressBar()
     void navigate(to)
+    if (addressBar() !== before) onVisit()
   }
   const links: FrameLink[] = OPERATOR_SECTIONS.map((s) => ({ id: s.id, to: s.to, href: s.to, label: text(s.label), current: within(pathname, s.to) }))
   return { links, collapsed, setCollapsed, drawerOpen, setDrawerOpen, topBar, sidebar, go, user, signOut, text }
 }
 
-function OperatorLayout() {
+function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) => void) | undefined }) {
   const [visit, setVisit] = useState(0)
   const remount = useCallback(() => setVisit((v) => v + 1), [])
   const f = useOperatorFrame({ onVisit: remount })
   return (
     <div className="min-h-screen lg:flex!">
+      {/* A remote's navigate() to another /operator page remounts it too (RouterBridge). */}
+      {onRouter ? <RouterBridge onRouter={onRouter} onVisit={remount} /> : null}
       <AppSidebar
         topBarRef={f.topBar}
         sidebarRef={f.sidebar}
@@ -105,8 +112,7 @@ export default function OperatorApp({ onRouter }: { onRouter?: (navigate: Router
   return (
     <MFEErrorBoundary mfe={SHELL_MFE} fallback={(e) => <AppError reference={e.traceId ?? e.requestId} onRetry={e.retry} />}>
       <BrowserRouter>
-        {onRouter ? <RouterBridge onRouter={onRouter} onVisit={() => {}} /> : null}
-        <OperatorLayout />
+        <OperatorLayout onRouter={onRouter} />
       </BrowserRouter>
     </MFEErrorBoundary>
   )

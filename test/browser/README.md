@@ -46,6 +46,7 @@ Tests run one at a time (`workers: 1`): they share the fake Keycloak session and
 | Sign-in | A first visit makes one silent `prompt=none` attempt at the platform realm, then shows "Platform operator console"; the click goes to `bcbp-platform` with client `platform-web`, PKCE and `redirect_uri` on the operator origin; `/operator`; the remote's entry loads with its integrity through Trusted Types; `useIsOperator` and `manage:platform` true, no session context; no token or workspace cache in storage; no CSP violation |
 | Deep link, reload | `/operator/tenants` returns to itself after sign-in; a reload restores silently with no realm probe |
 | Sign-out | The form POST reaches the platform realm under `form-action` with the operator `client_id`; "You are signed out"; the next sign-in sends `prompt=login` |
+| Shell frame | After sign-in at `/operator/tenants`: the sidebar ("Operator console", links Tenants, Ownerless, Departments, Plans) and the top bar's Toggle sidebar; the current link follows the URL (Plans after a click); `html[data-shell-frame="operator"]`; `--shell-sidebar-width` 248px and `--shell-header-height` 0px at a desktop width; no CSP violation |
 | Tenant deployment | `/operator` on the tenant origin shows the email screen, never the operator realm |
 
 ## Dashboard contract (`dashboard.spec.ts`)
