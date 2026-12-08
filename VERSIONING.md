@@ -56,7 +56,7 @@ Do not add this repository as an npm dependency. Run the **shell image** (or ser
 
 ### Pull and verify the image
 
-A tag publishes the image (`release.yml`; `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0` and `v0.5.0` are tagged):
+A tag publishes the image (`release.yml`; `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.5.0` and `v0.6.0` are tagged):
 
 ```bash
 # Git tag v0.1.0 publishes the image as 0.1.0 (the v prefix is not part of the image tag)
