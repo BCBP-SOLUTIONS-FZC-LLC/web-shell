@@ -78,6 +78,35 @@ test('a deep link under /operator returns to it after sign-in, and a reload rest
   expect(await violations(page)).toEqual([])
 })
 
+test('the shell frame: sidebar and top bar around the remote, the current link follows the URL, the sizes published, data-shell-frame set', async ({ page }) => {
+  await signIn(page, '/operator/tenants')
+  const nav = page.getByRole('navigation', { name: 'Sections' })
+  await expect(page.getByRole('complementary', { name: 'Workspace and sections' })).toBeVisible()
+  await expect(page.getByText('Operator console', { exact: true }).first()).toBeAttached()
+  for (const name of ['Tenants', 'Ownerless', 'Departments', 'Plans']) await expect(nav.getByRole('link', { name })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Toggle sidebar' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Tenants' })).toHaveAttribute('aria-current', 'page')
+
+  await nav.getByRole('link', { name: 'Plans' }).click()
+  await expect(page).toHaveURL(`${OPERATOR}/operator/plans`)
+  await expect(nav.getByRole('link', { name: 'Plans' })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.getByRole('link', { name: 'Tenants' })).not.toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: `Operator console for Ada Lovelace in ${REALM}` })).toBeVisible()
+
+  const root = await page.evaluate(() => ({
+    frame: document.documentElement.getAttribute('data-shell-frame'),
+    width: document.documentElement.style.getPropertyValue('--shell-sidebar-width'),
+    header: document.documentElement.style.getPropertyValue('--shell-header-height'),
+  }))
+  expect(root.frame).toBe('operator')
+  // Wide screen: the sidebar is beside the page, and the published width is its real width.
+  const sidebarWidth = await page.getByRole('complementary', { name: 'Workspace and sections' }).evaluate((el) => (el as HTMLElement).offsetWidth)
+  expect(sidebarWidth).toBeGreaterThan(0)
+  expect(root.width).toBe(`${sidebarWidth}px`)
+  expect(root.header).toBe('0px') // the narrow-screen bar is hidden
+  expect(await violations(page)).toEqual([])
+})
+
 test('sign-out POSTs to the platform realm under form-action with the operator client, then waits for a click', async ({ page }) => {
   await signIn(page)
   await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()

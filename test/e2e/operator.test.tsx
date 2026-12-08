@@ -7,7 +7,7 @@ import { createElement, type ComponentType } from 'react'
 import type { Root } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeBroadcastChannel, FakeKeycloak, IDP } from '../fixtures/keycloak'
@@ -210,6 +210,35 @@ describe('the operator deployment, end to end', () => {
     await signInAsOperator('/operator/tenants')
     expect(window.location.pathname).toBe('/operator/tenants')
     expect(screen.getByText('at /operator/tenants')).toBeInTheDocument()
+  })
+
+  it('draws the shell frame around the remote: the console links, the current one following the URL, and data-shell-frame', async () => {
+    await signInAsOperator('/operator/tenants')
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tenants', 'Ownerless', 'Departments', 'Plans'])
+    expect(within(nav).getByRole('link', { name: 'Tenants' })).toHaveAttribute('aria-current', 'page')
+    expect(document.documentElement.getAttribute('data-shell-frame')).toBe('operator')
+    await userEvent.click(within(nav).getByRole('link', { name: 'Departments' }))
+    expect(window.location.pathname).toBe('/operator/departments')
+    expect(await screen.findByText('at /operator/departments')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Departments' })).toHaveAttribute('aria-current', 'page')
+    await unload()
+    expect(document.documentElement.hasAttribute('data-shell-frame')).toBe(false)
+  })
+
+  it('clicking the link of the page the user is on keeps the remote (its state is not lost)', async () => {
+    await signInAsOperator('/operator/tenants')
+    const mounted = screen.getByText('at /operator/tenants')
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name: 'Tenants' }))
+    expect(screen.getByText('at /operator/tenants')).toBe(mounted)
+  })
+
+  it("a remote's navigate() to another /operator page opens it there, with no page load", async () => {
+    await signInAsOperator('/operator/tenants')
+    const { navigate } = await import('@bcbp-solutions-fzc-llc/frontend-sdk/nav')
+    act(() => navigate('operator', '/operator/plans'))
+    expect(await screen.findByText('at /operator/plans')).toBeInTheDocument()
+    expect(assigned).toEqual([])
   })
 
   it('sign-out is global to the operator realm with the operator client, then waits for a click', async () => {

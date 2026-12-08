@@ -16,6 +16,10 @@ Focus refresh (LLD §6.6e): `focus` or `visibilitychange` → `visible`, at most
 
 A remote's `useRefreshSessionContext()` (SDK alpha.10) → shell value `refreshContext()` → the same load at once (no minute floor), after any load in flight (one at a time; a focus during it is skipped) → `true` when a new context was applied while it ran (by its load or one it waited for), else `false` (nothing new, failed, refused, another workspace, stopped). Never rejects. The focus refresh's minute then counts from this load.
 
+## Operator deployment (`auth.operatorRealm` set)
+
+After `idp.init()` the bootstrap hands over to `startOperator`: no PUB-1, no P-35, no `/t/<slug>/`. A first visit, a sign-out, an expiry and a wrong device clock all show "Platform operator console" and wait for the click, which signs in to the platform realm with the operator client. `OperatorApp` then routes `/operator/*` to the `operator` remote inside the shell frame and sets `html[data-shell-frame="operator"]`. Details: `docs/operator-deployment.md`.
+
 ## Sign-in
 
 | Signed-out reason | Shell |

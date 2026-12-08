@@ -245,7 +245,7 @@ const OOPS_VAR = '--shell-oops'
  * Publishes a size of an element as a custom property on <html>, kept current by a ResizeObserver and window
  * resizes, and removed on unmount. Set through the CSSOM, which the platform CSP allows (no inline style).
  */
-function usePublishedSize(ref: RefObject<HTMLElement | null>, name: string, measure: (el: HTMLElement) => number) {
+export function usePublishedSize(ref: RefObject<HTMLElement | null>, name: string, measure: (el: HTMLElement) => number) {
   useLayoutEffect(() => {
     const el = ref.current!
     const root = document.documentElement
@@ -264,9 +264,9 @@ function usePublishedSize(ref: RefObject<HTMLElement | null>, name: string, meas
   }, [ref, name, measure])
 }
 
-const heightOf = (el: HTMLElement) => el.offsetHeight
+export const heightOf = (el: HTMLElement) => el.offsetHeight
 /** The sidebar's width while it is beside the page; a drawer over it (fixed) takes no room. */
-const widthBeside = (el: HTMLElement) => (getComputedStyle(el).position === 'fixed' ? 0 : el.offsetWidth)
+export const widthBeside = (el: HTMLElement) => (getComputedStyle(el).position === 'fixed' ? 0 : el.offsetWidth)
 
 /**
  * Publishes the bottom notice stack's height as `--shell-notices-height` on <html> (0px when empty), so a

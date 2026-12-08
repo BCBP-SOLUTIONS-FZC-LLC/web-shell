@@ -891,6 +891,10 @@ CloudFront arrives next month. Until then every environment serves the image beh
 
 ---
 
+## Operator deployment
+
+The same image, deployed a second time with `auth.operatorRealm` in `runtime.json`, signs a platform operator in to the platform realm and shows `mfe-operator`. `bootstrap` hands over after `idp.init()` to `startOperator` (`src/app/bootstrap/operator.tsx`): no PUB-1, no P-35, no `/t/<slug>/`, sign-in only on a click. `OperatorApp` (`src/app/routes/OperatorApp.tsx`) routes `/operator/*` to the `operator` remote inside the same `AppSidebar` and `AppTopBar` as the tenant frame, publishes `--shell-sidebar-width` and `--shell-header-height`, and sets `html[data-shell-frame="operator"]` while mounted: the one signal that tells mfe-operator not to draw its own header and menu. Details: [docs/operator-deployment.md](docs/operator-deployment.md).
+
 ## Testing strategy
 
 Vitest 5, happy-dom at `http://localhost:5001/`, Testing Library. `vitest.config.ts` defines `__ENVIRONMENT__` and `__BUILD_VERSION__`; it does not load Rsbuild or Module Federation.
