@@ -99,7 +99,10 @@ test('the shell frame: sidebar and top bar around the remote, the current link f
     header: document.documentElement.style.getPropertyValue('--shell-header-height'),
   }))
   expect(root.frame).toBe('operator')
-  expect(root.width).toBe('248px') // wide screen: the sidebar beside the page
+  // Wide screen: the sidebar is beside the page, and the published width is its real width.
+  const sidebarWidth = await page.getByRole('complementary', { name: 'Workspace and sections' }).evaluate((el) => (el as HTMLElement).offsetWidth)
+  expect(sidebarWidth).toBeGreaterThan(0)
+  expect(root.width).toBe(`${sidebarWidth}px`)
   expect(root.header).toBe('0px') // the narrow-screen bar is hidden
   expect(await violations(page)).toEqual([])
 })
