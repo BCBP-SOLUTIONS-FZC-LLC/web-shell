@@ -129,7 +129,7 @@ Removed as duplicates of the SDK (2026-11-05): `platform/consent.ts` (the runtim
 | Area | Module |
 |---|---|
 | Async boundary and the fatal "unavailable" message | `src/app/bootstrap/index.ts` |
-| The operator deployment (`auth.operatorRealm`): sign-in to the platform realm by click, no PUB-1 or P-35, `/operator/*` for `mfe-operator`, the `platform_operator` UI subject (see [operator-deployment.md](../operator-deployment.md)) | `src/app/bootstrap/operator.tsx`, `src/app/routes/OperatorApp.tsx`, `src/domain/rules/operatorPermissions.ts` |
+| The operator deployment (`auth.operatorRealm`): sign-in to the platform realm by click, no PUB-1 or P-35, `/operator/*` for `mfe-operator` inside the shell frame (`AppSidebar`, `AppTopBar`, `html[data-shell-frame="operator"]`), the `platform_operator` UI subject (see [operator-deployment.md](../operator-deployment.md)) | `src/app/bootstrap/operator.tsx`, `src/app/routes/OperatorApp.tsx`, `src/domain/rules/operatorPermissions.ts` |
 | The SDK start-up sequence and session handling | `src/app/bootstrap/bootstrap.tsx` |
 | Signed-in routes and the `dashboard`, `tenders`, `drafting`, `workflows`, `admin` and `me` `RemoteBoundary`s | `src/app/routes/App.tsx` |
 | The sidebar beside every remote (app-chrome handoff, option A; a drawer on a narrow screen): the BCBP mark, section links, the Admin entry point with its sub-menu | `src/presentation/widgets/AppSidebar.tsx` (icons: `src/presentation/components/Icons.tsx`) and `AppTopBar.tsx` (the top bar: the menu button and the user's menu), mounted by `Frame` in `src/app/routes/App.tsx` with the SDK hooks; the links from the manifest (`remotes` prop, §6.6d) |

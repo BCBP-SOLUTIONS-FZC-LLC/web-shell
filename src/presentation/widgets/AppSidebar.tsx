@@ -74,6 +74,11 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   'admin.groupMappings': GroupMappingsIcon,
   'admin.settings': SettingsIcon,
   'admin.audit': AuditIcon,
+  // The operator deployment's links (OperatorApp), with existing icons.
+  'operator.tenants': TendersIcon,
+  'operator.ownerless': UsersIcon,
+  'operator.departments': DepartmentsIcon,
+  'operator.plans': SettingsIcon,
 }
 
 // The sidebar's and the top bar's colours are the `--chrome-*` tokens of the chosen theme mode (Theme 1, Light or

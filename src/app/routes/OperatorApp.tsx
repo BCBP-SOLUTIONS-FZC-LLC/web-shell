@@ -1,13 +1,33 @@
-// The operator deployment's app: one remote, `operator` (mfe-operator), under /operator/*. No sidebar, no
-// tenant routes, no workspace banners and no "context unavailable" notice: an operator has no session
-// context by design (P-35 is a tenant call). The remote reads the user and sign-out from the SDK.
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { MFEErrorBoundary, RemoteBoundary, useRouteTemplate } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
-import { useShellText } from '../../shared/i18n'
+// The operator deployment's app: one remote, `operator` (mfe-operator), under /operator/*, in the same frame as
+// the tenant deployment (AppSidebar beside the page, AppTopBar above it) with the console's links. No tenant
+// routes, no workspace banners and no "context unavailable" notice: an operator has no session context by design
+// (P-35 is a tenant call). The remote reads the user and sign-out from the SDK.
+//
+// While the frame is mounted, <html data-shell-frame="operator"> tells the remote that the shell draws the
+// header and menu, so it draws only its page. Without the attribute (standalone, an older shell) it draws its own.
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { MFEErrorBoundary, RemoteBoundary, useCurrentUser, useRouteTemplate, useSignOut } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
+import { useShellText, type ShellKey } from '../../shared/i18n'
+import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
+import { AppTopBar } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
-import { RouterBridge, SHELL_MFE, type RouterNavigate } from './App'
+import { HEADER_HEIGHT_VAR, RouterBridge, SHELL_MFE, SIDEBAR_WIDTH_VAR, heightOf, sameSection, usePublishedSize, widthBeside, type RouterNavigate } from './App'
 
 export const OPERATOR_REMOTE = 'operator'
+
+/** The attribute on <html> that tells mfe-operator the shell draws its frame. */
+export const SHELL_FRAME_ATTR = 'data-shell-frame'
+
+/** The console's sections: paths inside mfe-operator's own router. */
+const OPERATOR_SECTIONS: readonly { id: string; to: string; label: ShellKey }[] = [
+  { id: 'operator.tenants', to: '/operator/tenants', label: 'app.frame.operator.tenants' },
+  { id: 'operator.ownerless', to: '/operator/ownerless', label: 'app.frame.operator.ownerless' },
+  { id: 'operator.departments', to: '/operator/departments', label: 'app.frame.operator.departments' },
+  { id: 'operator.plans', to: '/operator/plans', label: 'app.frame.operator.plans' },
+]
+
+const within = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`)
 
 function Operator() {
   useRouteTemplate('/operator')
@@ -16,8 +36,68 @@ function Operator() {
     <RemoteBoundary
       remote={OPERATOR_REMOTE}
       module="./App"
-      fallback={<div className="flex h-full min-h-[60dvh] items-center justify-center bg-[#030d1b] font-sans text-white/80">{text('app.loadingOperator')}</div>}
+      fallback={<div className="flex h-full min-h-[60dvh] items-center justify-center font-sans text-[#52525b]">{text('app.loadingOperator')}</div>}
     />
+  )
+}
+
+/** Sets html[data-shell-frame="operator"] while mounted. */
+function useFrameSignal() {
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.setAttribute(SHELL_FRAME_ATTR, 'operator')
+    return () => root.removeAttribute(SHELL_FRAME_ATTR)
+  }, [])
+}
+
+function useOperatorFrame({ onVisit }: { onVisit: () => void }) {
+  const text = useShellText()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const user = useCurrentUser()
+  const signOut = useSignOut()
+  const [collapsed, setCollapsed] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const topBar = useRef<HTMLDivElement>(null)
+  const sidebar = useRef<HTMLElement>(null)
+  usePublishedSize(topBar, HEADER_HEIGHT_VAR, heightOf)
+  usePublishedSize(sidebar, SIDEBAR_WIDTH_VAR, widthBeside)
+  useFrameSignal()
+  // Each link is a page inside the one remote: a move within the remote remounts it at the new URL, as the
+  // tenant frame does for the section the user is in (its router does not see this one's navigation).
+  const go = (to: string) => {
+    if (sameSection(to, pathname)) onVisit()
+    void navigate(to)
+  }
+  const links: FrameLink[] = OPERATOR_SECTIONS.map((s) => ({ id: s.id, to: s.to, href: s.to, label: text(s.label), current: within(pathname, s.to) }))
+  return { links, collapsed, setCollapsed, drawerOpen, setDrawerOpen, topBar, sidebar, go, user, signOut, text }
+}
+
+function OperatorLayout() {
+  const [visit, setVisit] = useState(0)
+  const remount = useCallback(() => setVisit((v) => v + 1), [])
+  const f = useOperatorFrame({ onVisit: remount })
+  return (
+    <div className="min-h-screen lg:flex!">
+      <AppSidebar
+        topBarRef={f.topBar}
+        sidebarRef={f.sidebar}
+        collapsed={f.collapsed}
+        onDrawerChange={f.setDrawerOpen}
+        links={f.links}
+        workspace={f.text('app.frame.operator')}
+        onNavigate={f.go}
+      />
+      <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#f5f6f8)] [--aura-canvas:var(--shell-canvas,#f5f6f8)]" inert={f.drawerOpen}>
+        <AppTopBar user={f.user} onNavigate={f.go} onSignOut={() => void f.signOut()} onToggleSidebar={() => f.setCollapsed(!f.collapsed)} />
+        <div className="remote-slot flex-1" key={visit}>
+          <Routes>
+            <Route path="/operator/*" element={<Operator />} />
+            <Route path="*" element={<Navigate to="/operator" replace />} />
+          </Routes>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -26,12 +106,7 @@ export default function OperatorApp({ onRouter }: { onRouter?: (navigate: Router
     <MFEErrorBoundary mfe={SHELL_MFE} fallback={(e) => <AppError reference={e.traceId ?? e.requestId} onRetry={e.retry} />}>
       <BrowserRouter>
         {onRouter ? <RouterBridge onRouter={onRouter} onVisit={() => {}} /> : null}
-        <div className="remote-slot min-h-screen">
-          <Routes>
-            <Route path="/operator/*" element={<Operator />} />
-            <Route path="*" element={<Navigate to="/operator" replace />} />
-          </Routes>
-        </div>
+        <OperatorLayout />
       </BrowserRouter>
     </MFEErrorBoundary>
   )
