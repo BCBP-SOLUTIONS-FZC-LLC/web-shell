@@ -39,6 +39,7 @@
   "app.frame.admin.audit": "Audit log",
   "app.frame.account": "My account",
   "app.frame.operator": "Operator console",
+  "app.frame.operator.menu": "Operator",
   "app.frame.operator.tenants": "Tenants",
   "app.frame.operator.ownerless": "Ownerless",
   "app.frame.operator.departments": "Departments",

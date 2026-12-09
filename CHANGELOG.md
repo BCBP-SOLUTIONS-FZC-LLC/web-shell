@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-09 - the operator deployment's sidebar has one main menu
+
+**The operator frame's sidebar shows one main menu, "Operator", with Tenants, Ownerless, Departments and Plans as its sub-menu**, as Admin and Workflows are in the tenant frame. `OperatorApp` (`src/app/routes/OperatorApp.tsx`) builds a single `operator` link whose `children` are the four sections (the parent only opens and closes the list, and starts open while the user is in the console); the bare `/operator` counts as the Tenants page, since the console's index redirects there inside its own router. `AppSidebar` maps the `operator` id to an existing icon; `en.json` adds `app.frame.operator.menu`. The section paths, `html[data-shell-frame="operator"]` and the published sizes are unchanged. Tests: `test/e2e/operator.test.tsx` (the main menu, open, closing and reopening it), `test/browser/operator.spec.ts` (the menu is open). *(Previously: the four sections were four top-level links.)*
+
 ### Changed - 2026-12-09 - local operator config
 
 **`config/runtime.operator.local.json` points the dev operator deployment's `auth.idpOrigin` at `http://localhost:8180`** *(was `http://localhost:8080`)*. Local dev only: the file is served by `config/dev-platform.mjs` when `DEV_OPERATOR=1`; no deployed config changes.

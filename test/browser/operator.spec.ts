@@ -83,6 +83,7 @@ test('the shell frame: sidebar and top bar around the remote, the current link f
   const nav = page.getByRole('navigation', { name: 'Sections' })
   await expect(page.getByRole('complementary', { name: 'Workspace and sections' })).toBeVisible()
   await expect(page.getByText('Operator console', { exact: true }).first()).toBeAttached()
+  await expect(nav.getByRole('button', { name: 'Operator' })).toHaveAttribute('aria-expanded', 'true')
   for (const name of ['Tenants', 'Ownerless', 'Departments', 'Plans']) await expect(nav.getByRole('link', { name })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Toggle sidebar' })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Tenants' })).toHaveAttribute('aria-current', 'page')

@@ -215,9 +215,15 @@ describe('the operator deployment, end to end', () => {
   it('draws the shell frame around the remote: the console links, the current one following the URL, and data-shell-frame', async () => {
     await signInAsOperator('/operator/tenants')
     const nav = screen.getByRole('navigation', { name: 'Sections' })
+    // One main menu, "Operator", open while the user is in the console, with the four sections under it.
+    const menu = within(nav).getByRole('button', { name: 'Operator' })
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tenants', 'Ownerless', 'Departments', 'Plans'])
     expect(within(nav).getByRole('link', { name: 'Tenants' })).toHaveAttribute('aria-current', 'page')
     expect(document.documentElement.getAttribute('data-shell-frame')).toBe('operator')
+    await userEvent.click(menu)
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(menu)
     await userEvent.click(within(nav).getByRole('link', { name: 'Departments' }))
     expect(window.location.pathname).toBe('/operator/departments')
     expect(await screen.findByText('at /operator/departments')).toBeInTheDocument()

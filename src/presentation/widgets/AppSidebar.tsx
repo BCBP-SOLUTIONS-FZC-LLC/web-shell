@@ -74,7 +74,8 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   'admin.groupMappings': GroupMappingsIcon,
   'admin.settings': SettingsIcon,
   'admin.audit': AuditIcon,
-  // The operator deployment's links (OperatorApp), with existing icons.
+  // The operator deployment's menu and its sub-menu (OperatorApp), with existing icons.
+  operator: AdminIcon,
   'operator.tenants': TendersIcon,
   'operator.ownerless': UsersIcon,
   'operator.departments': DepartmentsIcon,
