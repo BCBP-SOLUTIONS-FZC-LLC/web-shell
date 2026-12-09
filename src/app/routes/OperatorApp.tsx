@@ -74,7 +74,20 @@ function useOperatorFrame({ onVisit }: { onVisit: () => void }) {
     void navigate(to)
     if (addressBar() !== before) onVisit()
   }
-  const links: FrameLink[] = OPERATOR_SECTIONS.map((s) => ({ id: s.id, to: s.to, href: s.to, label: text(s.label), current: within(pathname, s.to) }))
+  // One main menu, "Operator", with the console's sections as its sub-menu (as Admin and Workflows are in the
+  // tenant frame): the parent only opens and closes the list, and starts open while the user is in the console.
+  // The console's index redirects to Tenants inside its own router, which this one does not see: the bare
+  // `/operator` counts as the Tenants page.
+  const sections: FrameLink[] = OPERATOR_SECTIONS.map((s) => ({
+    id: s.id,
+    to: s.to,
+    href: s.to,
+    label: text(s.label),
+    current: within(pathname, s.to) || (s.id === 'operator.tenants' && pathname === '/operator'),
+  }))
+  const links: FrameLink[] = [
+    { id: OPERATOR_REMOTE, to: '/operator', href: '/operator', label: text('app.frame.operator.menu'), current: within(pathname, '/operator'), children: sections },
+  ]
   return { links, collapsed, setCollapsed, drawerOpen, setDrawerOpen, topBar, sidebar, go, user, signOut, text }
 }
 
