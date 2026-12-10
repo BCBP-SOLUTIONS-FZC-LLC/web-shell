@@ -297,6 +297,10 @@ jobs:
 
   dashboard-contract:
     name: Dashboard contract
+    # Dependabot's runs get no repository secrets, and its token cannot read the private mfe-dashboard, so the
+    # checkout below fails with "repository not found". A skipped job counts as passing for the required check;
+    # a bump of a GitHub Action cannot change the shell-remote contract. Every other PR (an npm bump too) runs it.
+    if: ${{ !startsWith(github.head_ref, 'dependabot/github_actions/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Playwright's image for the exact @playwright/test version: browsers, their system libraries
