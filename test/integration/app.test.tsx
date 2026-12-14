@@ -342,6 +342,24 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(permissionAsked).toHaveBeenCalledWith('manage:connector-credentials')
   })
 
+  it('draws Overview, Section workspace, Generation and Approve & sign under Drafting, and marks the open one', () => {
+    window.history.replaceState({}, '', '/t/acme/drafting/generate/gen-tech-1')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('button', { name: 'Drafting' })).toHaveAttribute('aria-expanded', 'true')
+    expect(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/t/acme/drafting')
+    expect(nav().getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+    expect(nav().getByRole('link', { name: 'Section workspace' })).toHaveAttribute('href', '/t/acme/drafting/sections/sec-methodology?mode=draft')
+    expect(nav().getByRole('link', { name: 'Generation' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'Approve & sign' })).toHaveAttribute('href', '/t/acme/drafting/approve/apr-tech-1')
+  })
+
+  it('marks Overview on the drafting index', () => {
+    window.history.replaceState({}, '', '/t/acme/drafting')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'Generation' })).not.toHaveAttribute('aria-current')
+  })
+
   it('marks Modules, not All workflows, on a module page', () => {
     window.history.replaceState({}, '', '/t/acme/workflows/modules/m-1')
     render(<App basename="/t/acme" remotes={ALL} />)
@@ -354,8 +372,9 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     render(<App basename="/t/acme" remotes={ALL} />)
     // Tenders opens a sub-menu, so it is a button, not a link.
-    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Drafting'])
+    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard'])
     expect(nav().getByRole('button', { name: 'Tenders' })).toBeInTheDocument()
+    expect(nav().getByRole('button', { name: 'Drafting' })).toBeInTheDocument()
     expect(nav().queryByRole('button', { name: 'Workflows' })).toBeNull()
     expect(permissionAsked).toHaveBeenCalledWith('read:workflows')
   })
@@ -363,8 +382,9 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
   it('lists the sections in a fixed order, and none when the manifest serves none', () => {
     window.history.replaceState({}, '', '/t/acme/dashboard')
     const { unmount } = render(<App basename="/t/acme" remotes={ALL} />)
-    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Drafting'])
+    expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard'])
     expect(nav().getByRole('button', { name: 'Tenders' })).toHaveAttribute('aria-expanded', 'false')
+    expect(nav().getByRole('button', { name: 'Drafting' })).toHaveAttribute('aria-expanded', 'false')
     expect(nav().getByRole('button', { name: 'Workflows' })).toHaveAttribute('aria-expanded', 'false')
     unmount()
     render(<App basename="/t/acme" />)
@@ -392,7 +412,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     window.history.replaceState({}, '', '/t/acme/admin/departments')
     render(<App basename="/t/acme" remotes={ALL} />)
     expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual([
-      'Dashboard', 'Drafting', 'Users', 'Departments', 'Group mappings', 'Settings', 'Audit log',
+      'Dashboard', 'Users', 'Departments', 'Group mappings', 'Settings', 'Audit log',
     ])
     expect(nav().getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/t/acme/admin/audit')
     expect(nav().getByRole('link', { name: 'Departments' })).toHaveAttribute('aria-current', 'page')
@@ -631,11 +651,11 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(toggle()).toHaveAccessibleName('Close menu')
     expect(aside()).not.toHaveClass('invisible')
     // A link closes it.
-    fireEvent.click(nav().getByRole('link', { name: 'Drafting' }))
+    fireEvent.click(nav().getByRole('link', { name: 'Dashboard' }))
     expect(toggle()).toHaveAttribute('aria-expanded', 'false')
     // Escape closes it; so does the backdrop.
     fireEvent.click(toggle())
-    fireEvent.keyDown(nav().getByRole('link', { name: 'Drafting' }), { key: 'Escape' })
+    fireEvent.keyDown(nav().getByRole('link', { name: 'Dashboard' }), { key: 'Escape' })
     expect(toggle()).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(toggle())
     fireEvent.click(document.querySelector('[aria-hidden="true"].fixed')!)
@@ -663,8 +683,8 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     fireEvent.click(toggle())
     expect(toggle()).toHaveAttribute('aria-expanded', 'true')
     // A link closes it too, with focus back on the menu button.
-    nav().getByRole('link', { name: 'Drafting' }).focus()
-    fireEvent.click(nav().getByRole('link', { name: 'Drafting' }))
+    nav().getByRole('link', { name: 'Dashboard' }).focus()
+    fireEvent.click(nav().getByRole('link', { name: 'Dashboard' }))
     expect(toggle()).toHaveFocus()
     // The page can't take focus while it is inert; focus outside the drawer when it closes (the bar) stays there.
     fireEvent.click(toggle())
@@ -759,7 +779,8 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     const svgs = nav()
       .getAllByRole('link')
       .map((l) => l.querySelector('svg')?.getAttribute('aria-hidden'))
-    expect(svgs).toEqual(['true', 'true'])
+    expect(svgs).toEqual(['true'])
+    expect(nav().getByRole('button', { name: 'Drafting' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(nav().getByRole('button', { name: 'Workflows' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     // Admin is in the same list, as a button that opens its sub-menu.
     expect(nav().getAllByRole('list')).toHaveLength(1)

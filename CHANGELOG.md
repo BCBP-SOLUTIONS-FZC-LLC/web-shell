@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-15 - Drafting opens a sub-menu
+
+**Drafting in the sidebar opens a sub-menu: Overview, Section workspace, Generation and Approve & sign** *(was a single link)*. The items replace the links `mfe-drafting` used to draw and open its sample records (`/drafting/sections/sec-methodology?mode=draft`, `/drafting/generate/gen-tech-1`, `/drafting/approve/apr-tech-1`); the open one is marked, and Overview is current on the drafting index. Texts `app.frame.drafting.overview`, `.section`, `.generation`, `.approve`. `src/app/routes/App.tsx`, `src/presentation/widgets/AppSidebar.tsx`.
+
 ### Changed - 2026-12-09 - the operator deployment's sidebar has one main menu
 
 **The operator frame's sidebar shows one main menu, "Operator", with Tenants, Ownerless, Departments and Plans as its sub-menu**, as Admin and Workflows are in the tenant frame. `OperatorApp` (`src/app/routes/OperatorApp.tsx`) builds a single `operator` link whose `children` are the four sections (the parent only opens and closes the list, and starts open while the user is in the console); the bare `/operator` counts as the Tenants page, since the console's index redirects there inside its own router. `AppSidebar` maps the `operator` id to an existing icon; `en.json` adds `app.frame.operator.menu`. The section paths, `html[data-shell-frame="operator"]` and the published sizes are unchanged. Tests: `test/e2e/operator.test.tsx` (the main menu, open, closing and reopening it), `test/browser/operator.spec.ts` (the menu is open). *(Previously: the four sections were four top-level links.)*
