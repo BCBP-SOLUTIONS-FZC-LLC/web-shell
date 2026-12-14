@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Added - 2026-12-15 - OWASP Dependency-Check in CI
+
+**CI and the release run OWASP Dependency-Check on the production dependencies in `package-lock.json`** (`validate-dependencies.yml`, as in mfe-workflow-designer): it fails on CVSS 7 or higher, and it gates the image push and the release. It needs the secret `NVD_API_KEY` (without it the scan fails by design; Dependabot's pull requests need it as a Dependabot secret too). Suppressions only in `config/dependency-check-suppressions.xml` (reason, owner, expiry). The pull request's status comment gets a row for it. `.github/`, `config/dependency-check-suppressions.xml`.
+
 ### Changed - 2026-12-09 - the operator deployment's sidebar has one main menu
 
 **The operator frame's sidebar shows one main menu, "Operator", with Tenants, Ownerless, Departments and Plans as its sub-menu**, as Admin and Workflows are in the tenant frame. `OperatorApp` (`src/app/routes/OperatorApp.tsx`) builds a single `operator` link whose `children` are the four sections (the parent only opens and closes the list, and starts open while the user is in the console); the bare `/operator` counts as the Tenants page, since the console's index redirects there inside its own router. `AppSidebar` maps the `operator` id to an existing icon; `en.json` adds `app.frame.operator.menu`. The section paths, `html[data-shell-frame="operator"]` and the published sizes are unchanged. Tests: `test/e2e/operator.test.tsx` (the main menu, open, closing and reopening it), `test/browser/operator.spec.ts` (the menu is open). *(Previously: the four sections were four top-level links.)*
