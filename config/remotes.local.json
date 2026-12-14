@@ -4,5 +4,6 @@
   "drafting": { "entry": "http://localhost:5004/remoteEntry.js", "version": "local", "ownerDomain": "portal" },
   "workflows": { "entry": "http://localhost:5005/remoteEntry.js", "version": "local", "ownerDomain": "workflow" },
   "admin": { "entry": "http://localhost:5006/remoteEntry.js", "version": "local", "ownerDomain": "iam" },
-  "me": { "entry": "http://localhost:5007/remoteEntry.js", "version": "local", "ownerDomain": "iam" }
+  "me": { "entry": "http://localhost:5007/remoteEntry.js", "version": "local", "ownerDomain": "iam" },
+  "billing": { "entry": "http://localhost:5010/remoteEntry.js", "version": "local", "ownerDomain": "billing" }
 }

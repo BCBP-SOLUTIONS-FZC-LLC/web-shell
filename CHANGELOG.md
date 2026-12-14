@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Added - 2026-12-14 - Plan & Billing in local dev
+
+**The dev server mounts `billing` (`mfe-billing`, :5010) at `/t/<slug>/billing/*` with a "Plan & Billing" sidebar entry, and `DEV_BILLING_MOCK` serves its data.** Set it to `mfe-billing`'s mock (`MOCK_PORT=8091 npm run dev:mock` there) and the tenant and operator commercial routes go to it; unset, they 404 as before. Themes 1 to 5 style the page; Theme 2's current sub-menu item takes the accent colour (it was white on white). `config/dev-platform.mjs`, `config/remotes.local.json`, `src/app/routes/App.tsx`.
+
 ### Changed - 2026-12-09 - the operator deployment's sidebar has one main menu
 
 **The operator frame's sidebar shows one main menu, "Operator", with Tenants, Ownerless, Departments and Plans as its sub-menu**, as Admin and Workflows are in the tenant frame. `OperatorApp` (`src/app/routes/OperatorApp.tsx`) builds a single `operator` link whose `children` are the four sections (the parent only opens and closes the list, and starts open while the user is in the console); the bare `/operator` counts as the Tenants page, since the console's index redirects there inside its own router. `AppSidebar` maps the `operator` id to an existing icon; `en.json` adds `app.frame.operator.menu`. The section paths, `html[data-shell-frame="operator"]` and the published sizes are unchanged. Tests: `test/e2e/operator.test.tsx` (the main menu, open, closing and reopening it), `test/browser/operator.spec.ts` (the menu is open). *(Previously: the four sections were four top-level links.)*
