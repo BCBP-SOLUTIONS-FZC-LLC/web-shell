@@ -495,6 +495,7 @@ The image takes `PLATFORM_ENVIRONMENT`, `BUILD_VERSION` and `SOURCE_DATE_EPOCH` 
 | Variable | Read by | Purpose |
 |---|---|---|
 | `DEV_API_URL` | `config/dev-platform.mjs` | Proxy `/api` to a real API instead of the stubs (unreachable → 503 problem) |
+| `DEV_BILLING_MOCK` | `config/dev-platform.mjs` | Plan & Billing data: proxy `/api/v1/tenants/<id>/{subscription,entitlements,usage,invoices,payment-methods,token-packs,token-addons,billing-contact}` and `/api/v1/operator/*` to `mfe-billing`'s mock (`MOCK_PORT=8091 npm run dev:mock` there; :8090 is the Workflow Definition Service), e.g. `DEV_BILLING_MOCK=http://127.0.0.1:8091 npm run dev`. Unset: those routes 404 |
 | `DEV_REALM` | `config/dev-platform.mjs` | The realm the PUB-1 stub returns (default `tenant-bcbp`) |
 | `DEV_OPERATOR` | `config/dev-platform.mjs` | `1` serves the operator deployment's config and manifest (`config/*.operator.local.json`: realm `bcbp-platform`, client `platform-web`, the `operator` remote on `:5009`); needs the SDK with `auth.operatorRealm` |
 | `DEV_ROLES` | `config/dev-platform.mjs` | The roles the P-35 stub returns (default `member,tenant_owner`) |
