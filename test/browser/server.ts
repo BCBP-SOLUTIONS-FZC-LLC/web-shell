@@ -194,6 +194,9 @@ const remoteBuild = () => builtRemote('REMOTE_DIST', REMOTE)
 export const ACCOUNT = 'me'
 const accountBuild = () => builtRemote('ME_DIST', ACCOUNT)
 
+/** OPERATOR_DIST: a built mfe-operator dist/ (the operator contract run); without it the operator deployment serves the stand-in. */
+const operatorBuild = () => builtRemote('OPERATOR_DIST', OPERATOR_REMOTE)
+
 const listen = (s: Server) =>
   new Promise<string>((resolve) => s.listen(0, '127.0.0.1', () => resolve(`https://127.0.0.1:${(s.address() as AddressInfo).port}`)))
 
@@ -314,7 +317,12 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     ...runtimeConfig,
     auth: { ...runtimeConfig.auth, operatorRealm: OPERATOR_REALM, operatorClientId: OPERATOR_CLIENT },
   }
-  const operatorManifest = { [OPERATOR_REMOTE]: { entry: operatorEntryPath, version: '1.0.0', ownerDomain: 'iam', integrity: operatorIntegrity } }
+  const realOperator = operatorBuild()
+  const operatorManifest = {
+    [OPERATOR_REMOTE]: realOperator
+      ? { entry: `${realOperator.base}remoteEntry.js`, version: realOperator.version, ownerDomain: 'iam', integrity: realOperator.integrity }
+      : { entry: operatorEntryPath, version: '1.0.0', ownerDomain: 'iam', integrity: operatorIntegrity },
+  }
   operatorServer.on('request', async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', operator)
     const p = url.pathname
@@ -328,10 +336,16 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     }
     if (p === '/config/runtime.json') return json(res, 200, operatorConfig)
     if (p === '/remotes/manifest.json') return json(res, 200, operatorManifest)
-    if (p === operatorEntryPath) return send(res, 200, OPERATOR_ENTRY, TYPES['.js']!)
+    if (!realOperator && p === operatorEntryPath) return send(res, 200, OPERATOR_ENTRY, TYPES['.js']!)
+    if (realOperator && p.startsWith(realOperator.base)) {
+      const file = normalize(join(realOperator.dir, p.slice(realOperator.base.length)))
+      if (!file.startsWith(realOperator.dir) || !existsSync(file) || file.endsWith('.map')) return send(res, 404, 'Not Found', 'text/plain')
+      return send(res, 200, readFileSync(file), TYPES[extname(file)] ?? 'application/octet-stream')
+    }
     if (p.startsWith('/api/')) {
       state.operatorApi.push(p)
-      return send(res, 404, 'Not Found', 'text/plain')
+      // The real console reads on mount (GET /api/v1/operator/tenants): an empty 404 for it, a plain one for the stand-in.
+      return realOperator ? json(res, 404, {}) : send(res, 404, 'Not Found', 'text/plain')
     }
     if (/^\/(otel|config|remotes|assets)(\/|$)/.test(p) || extname(p)) {
       const file = normalize(join(DIST, p))
