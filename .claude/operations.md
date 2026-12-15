@@ -25,6 +25,7 @@ Image locally: `docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t web-sh
 | Job | Gate |
 |---|---|
 | `Validate / Test / test` | `npm ci`, coverage, gate 95%, build, size budget |
+| `Validate / Dependencies / dependency-scan` | OWASP Dependency-Check on `package-lock.json` (production), blocks at CVSS 7; needs `NVD_API_KEY`; suppressions only in `config/dependency-check-suppressions.xml` |
 | `Validate / Quality / quality` | ESLint `--max-warnings 0`, `arch-lint`, `metrics-check`, typecheck, workflow LF and literal operators, digest pins, `.dockerignore`, `npm audit --omit=dev --audit-level=high` |
 | `Build image (cache)` | Hadolint, Buildx `web-shell-ci-test` (secret `npm_token`) |
 | `Trivy CVE scan` | Unfixed CRITICAL/HIGH/UNKNOWN fail; `.trivyignore` with reason and expiry |

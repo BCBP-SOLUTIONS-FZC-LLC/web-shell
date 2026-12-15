@@ -48,7 +48,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
   }
 })
 
-const { default: App, ACCOUNT_REMOTE, ADMIN_REMOTE, DASHBOARD_REMOTE, DRAFTING_REMOTE, TENDERS_REMOTE, WORKFLOWS_REMOTE, sameSection, sectionOf } = await import('../../src/app/routes/App')
+const { default: App, ACCOUNT_REMOTE, ADMIN_REMOTE, BILLING_REMOTE, DASHBOARD_REMOTE, DRAFTING_REMOTE, TENDERS_REMOTE, WORKFLOWS_REMOTE, sameSection, sectionOf } = await import('../../src/app/routes/App')
 const { createStore } = await import('../../src/application/use-cases/loadSessionContext')
 type AppNotices = import('../../src/app/routes/App').AppNotices
 type RouterNavigate = import('../../src/app/routes/App').RouterNavigate
@@ -446,12 +446,13 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
   it.each([
     ['admin', '/t/acme/admin/users', 'Loading admin…'],
     ['me', '/t/acme/me/profile', 'Loading your account…'],
+    ['billing', '/t/acme/billing/usage', 'Loading plan and billing…'],
   ])('renders the %s remote under its route, with no props', (name, path, loading) => {
     window.history.replaceState({}, '', path)
     render(<App basename="/t/acme" />)
     const boundary = screen.getByTestId('remote')
     expect(boundary).toHaveAttribute('data-remote', name)
-    expect([ADMIN_REMOTE, ACCOUNT_REMOTE]).toContain(name)
+    expect([ADMIN_REMOTE, ACCOUNT_REMOTE, BILLING_REMOTE]).toContain(name)
     expect(screen.getByTestId('fallback')).toHaveTextContent(loading)
     expect(routeTemplate).toHaveBeenCalledWith(`/t/:slug/${name}`)
     expect(boundaryProps).toHaveBeenLastCalledWith(undefined)

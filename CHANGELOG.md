@@ -14,6 +14,14 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 **Drafting in the sidebar opens a sub-menu: Overview, Section workspace, Generation and Approve & sign** *(was a single link)*. The items replace the links `mfe-drafting` used to draw and open its sample records (`/drafting/sections/sec-methodology?mode=draft`, `/drafting/generate/gen-tech-1`, `/drafting/approve/apr-tech-1`); the open one is marked, and Overview is current on the drafting index. Texts `app.frame.drafting.overview`, `.section`, `.generation`, `.approve`. `src/app/routes/App.tsx`, `src/presentation/widgets/AppSidebar.tsx`.
 
+### Added - 2026-12-15 - operator contract run
+
+**`npm run test-contract` also runs `test/browser/operator-contract.spec.ts` against a real `mfe-operator` build** (`OPERATOR_DIST=../mfe-operator/dist`), from mfe-operator's hand-off draft: the operator deployment loads the remote (integrity, share scope, CSS, no CSP violation), opens its gate, calls only `/api/v1/operator/*`, returns to a deep link after sign-in, moves between sections without a reload, and signs out of the platform realm. `test/browser/server.ts` serves that build in the operator deployment (the stand-in without it) and `operator.spec.ts` skips then. `package.json` script, `test/browser/`.
+
+### Added - 2026-12-15 - OWASP Dependency-Check in CI
+
+**CI and the release run OWASP Dependency-Check on the production dependencies in `package-lock.json`** (`validate-dependencies.yml`, as in mfe-workflow-designer): it fails on CVSS 7 or higher, and it gates the image push and the release. It needs the secret `NVD_API_KEY` (without it the scan fails by design; Dependabot's pull requests need it as a Dependabot secret too). Suppressions only in `config/dependency-check-suppressions.xml` (reason, owner, expiry). The pull request's status comment gets a row for it. `.github/`, `config/dependency-check-suppressions.xml`.
+
 ### Added - 2026-12-14 - Plan & Billing in local dev
 
 **The dev server mounts `billing` (`mfe-billing`, :5010) at `/t/<slug>/billing/*` with a "Plan & Billing" sidebar entry, and `DEV_BILLING_MOCK` serves its data.** Set it to `mfe-billing`'s mock (`MOCK_PORT=8091 npm run dev:mock` there) and the tenant and operator commercial routes go to it; unset, they 404 as before. Themes 1 to 5 style the page; Theme 2's current sub-menu item takes the accent colour (it was white on white). `config/dev-platform.mjs`, `config/remotes.local.json`, `src/app/routes/App.tsx`.

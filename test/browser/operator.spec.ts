@@ -15,7 +15,7 @@ const IDP = process.env.BROWSER_IDP_URL!
 const REALM = 'bcbp-platform'
 const CLIENT = 'platform-web'
 
-test.skip(!!process.env.REMOTE_DIST || !!process.env.ME_DIST, 'a contract run (REMOTE_DIST or ME_DIST)')
+test.skip(!!process.env.REMOTE_DIST || !!process.env.ME_DIST || !!process.env.OPERATOR_DIST, 'a contract run (REMOTE_DIST, ME_DIST or OPERATOR_DIST)')
 
 // The recorders (state, reset) live on the tenant app's server; the operator origin only serves the page.
 const state = async (page: Page): Promise<State> => (await page.request.get(`${APP}/__test/state`)).json()
