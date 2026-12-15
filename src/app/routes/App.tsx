@@ -43,6 +43,8 @@ export const ADMIN_REMOTE = 'admin'
 
 /** The remote that renders the user's own account (mfe-me), as named in /remotes/manifest.json. */
 export const ACCOUNT_REMOTE = 'me'
+/** The remote that renders Plan & Billing (mfe-billing, `billing`), as named in /remotes/manifest.json. */
+export const BILLING_REMOTE = 'billing'
 
 /**
  * The runtime-config flag that turns the shell's sidebar off in an environment (`"flags": { "shell.frame": false }`),
@@ -110,6 +112,12 @@ function Admin() {
   return <RemoteBoundary remote={ADMIN_REMOTE} module="./App" fallback={<Loading>{text('app.loadingAdmin')}</Loading>} />
 }
 
+function Billing() {
+  useRouteTemplate('/t/:slug/billing')
+  const text = useShellText()
+  return <RemoteBoundary remote={BILLING_REMOTE} module="./App" fallback={<Loading>{text('app.loadingBilling')}</Loading>} />
+}
+
 function Account() {
   useRouteTemplate('/t/:slug/me')
   const text = useShellText()
@@ -121,6 +129,7 @@ const SECTIONS: readonly { remote: string; to: string; label: ShellKey; needs?: 
   { remote: DASHBOARD_REMOTE, to: '/dashboard', label: 'app.frame.dashboard' },
   { remote: TENDERS_REMOTE, to: '/tenders', label: 'app.frame.tenders' },
   { remote: DRAFTING_REMOTE, to: '/drafting', label: 'app.frame.drafting' },
+  { remote: BILLING_REMOTE, to: '/billing', label: 'app.frame.billing' },
   { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows', needs: 'workflows' },
 ]
 
@@ -508,6 +517,7 @@ export default function App({
                 <Route path="/drafting/*" element={<Drafting />} />
                 <Route path="/workflows/*" element={<Workflows />} />
                 <Route path="/admin/*" element={<Admin />} />
+                <Route path="/billing/*" element={<Billing />} />
                 <Route path="/me/*" element={<Account />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Routes>

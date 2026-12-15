@@ -49,6 +49,7 @@ export function devPlatformMiddleware(root) {
   const upstream = process.env.DEV_API_URL
   const definitionUpstream = process.env.DEV_DEFINITION_URL ?? 'http://127.0.0.1:8090'
   const realm = process.env.DEV_REALM ?? 'tenant-bcbp'
+  const billingMock = process.env.DEV_BILLING_MOCK
   // DEV_OPERATOR=1: the operator deployment's config and manifest (the `operator` remote only, on :5009).
   const operator = process.env.DEV_OPERATOR === '1' ? '.operator' : ''
 
@@ -76,6 +77,12 @@ export function devPlatformMiddleware(root) {
     if (upstream) {
       // The platform has no 502 problem type: an unreachable upstream answers 503, as a gateway would.
       proxy(req, res, upstream).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
+      return
+    }
+    // Plan & Billing (mfe-billing): DEV_BILLING_MOCK, the remote's own mock (`npm run dev:mock` there, MOCK_PORT=8091
+    // because :8090 is the Workflow Definition Service). Its tenant routes and the operator console's go to it.
+    if (billingMock && (/^\/api\/v1\/tenants\/[^/]+\/(subscription|entitlements|usage|invoices|payment-methods|token-packs|token-addons|billing-contact)/.test(path) || path.startsWith('/api/v1/operator/'))) {
+      proxy(req, res, billingMock).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
       return
     }
     if (path === '/api/v1/public/tenants/resolve') {
