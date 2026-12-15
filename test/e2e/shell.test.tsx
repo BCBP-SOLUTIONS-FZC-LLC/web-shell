@@ -407,8 +407,9 @@ describe('the shell, end to end', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Sections' }))
     expect(nav.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Dashboard', '/t/acme/dashboard'],
-      ['Drafting', '/t/acme/drafting'],
     ])
+    // Drafting opens a sub-menu too.
+    expect(nav.getByRole('button', { name: 'Drafting' })).toHaveAttribute('aria-expanded', 'false')
     // Workflows opens a sub-menu (a button, like Tenders), so it is not in the list of links.
     expect(nav.getByRole('button', { name: 'Workflows' })).toHaveAttribute('aria-expanded', 'false')
     // An owner (manage:members) gets Admin: a button that opens its sub-menu, not a link.

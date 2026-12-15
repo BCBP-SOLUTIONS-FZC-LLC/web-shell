@@ -382,6 +382,21 @@ function Frame({
   }
   // The Workflows sub-menu (the tabs mfe-workflow-designer used to draw): "All workflows" is the list and its
   // workflow pages. Connectors is for those who may manage connector credentials, as the remote's own gate.
+  // The Drafting sub-menu (the links mfe-drafting used to draw): Overview is the list; the other three open
+  // the section workspace, the generation dashboard and approve & sign on mfe-drafting's sample records.
+  const draftingLink = (s: (typeof SECTIONS)[number]): FrameLink => {
+    const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+    const items = [
+      { id: 'section', to: '/drafting/sections/sec-methodology?mode=draft', on: '/drafting/sections', label: 'app.frame.drafting.section' as const },
+      { id: 'generation', to: '/drafting/generate/gen-tech-1', on: '/drafting/generate', label: 'app.frame.drafting.generation' as const },
+      { id: 'approve', to: '/drafting/approve/apr-tech-1', on: '/drafting/approve', label: 'app.frame.drafting.approve' as const },
+    ].map((i) => ({ ...link(`${DRAFTING_REMOTE}.${i.id}`, i.to, i.label), current: under(i.on) }))
+    const overview = link(`${DRAFTING_REMOTE}.overview`, s.to, 'app.frame.drafting.overview')
+    return {
+      ...link(s.remote, s.to, s.label),
+      children: [{ ...overview, current: inSection(s.to) && !items.some((item) => item.current) }, ...items],
+    }
+  }
   const workflowsLink = (s: (typeof SECTIONS)[number]): FrameLink => {
     const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
     const items = [
@@ -401,7 +416,7 @@ function Frame({
       sidebarRef={sidebar}
       collapsed={collapsed}
       onDrawerChange={onDrawerChange}
-      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
+      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === DRAFTING_REMOTE ? draftingLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
       admin={mayAdminister && remotes.has(ADMIN_REMOTE) ? adminLink() : undefined}
       workspace={workspaceName ?? workspace?.slug}
       onNavigate={(to) => {

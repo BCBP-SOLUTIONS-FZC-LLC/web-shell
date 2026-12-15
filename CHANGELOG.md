@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-15 - Drafting opens a sub-menu
+
+**Drafting in the sidebar opens a sub-menu: Overview, Section workspace, Generation and Approve & sign** *(was a single link)*. The items replace the links `mfe-drafting` used to draw and open its sample records (`/drafting/sections/sec-methodology?mode=draft`, `/drafting/generate/gen-tech-1`, `/drafting/approve/apr-tech-1`); the open one is marked, and Overview is current on the drafting index. Texts `app.frame.drafting.overview`, `.section`, `.generation`, `.approve`. `src/app/routes/App.tsx`, `src/presentation/widgets/AppSidebar.tsx`.
+
 ### Added - 2026-12-15 - operator contract run
 
 **`npm run test-contract` also runs `test/browser/operator-contract.spec.ts` against a real `mfe-operator` build** (`OPERATOR_DIST=../mfe-operator/dist`), from mfe-operator's hand-off draft: the operator deployment loads the remote (integrity, share scope, CSS, no CSP violation), opens its gate, calls only `/api/v1/operator/*`, returns to a deep link after sign-in, moves between sections without a reload, and signs out of the platform realm. `test/browser/server.ts` serves that build in the operator deployment (the stand-in without it) and `operator.spec.ts` skips then. `package.json` script, `test/browser/`.
