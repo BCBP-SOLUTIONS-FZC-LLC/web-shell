@@ -306,6 +306,11 @@ html[data-palette='theme-2'] .chrome-pill[aria-current='page'] {
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
 }
 
+/* A sub-menu item has no filled tile, so the tile's white text would vanish on the light panel: the accent text. */
+html[data-palette='theme-2'] aside li li a[aria-current='page'] {
+  color: #d93a5b;
+}
+
 /* The brand sits at the start, as one line in the accent: no stacked sub-line. */
 html[data-palette='theme-2'] .chrome-brand {
   justify-content: flex-start;

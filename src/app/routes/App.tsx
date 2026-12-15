@@ -43,6 +43,8 @@ export const ADMIN_REMOTE = 'admin'
 
 /** The remote that renders the user's own account (mfe-me), as named in /remotes/manifest.json. */
 export const ACCOUNT_REMOTE = 'me'
+/** The remote that renders Plan & Billing (mfe-billing, `billing`), as named in /remotes/manifest.json. */
+export const BILLING_REMOTE = 'billing'
 
 /**
  * The runtime-config flag that turns the shell's sidebar off in an environment (`"flags": { "shell.frame": false }`),
@@ -110,6 +112,12 @@ function Admin() {
   return <RemoteBoundary remote={ADMIN_REMOTE} module="./App" fallback={<Loading>{text('app.loadingAdmin')}</Loading>} />
 }
 
+function Billing() {
+  useRouteTemplate('/t/:slug/billing')
+  const text = useShellText()
+  return <RemoteBoundary remote={BILLING_REMOTE} module="./App" fallback={<Loading>{text('app.loadingBilling')}</Loading>} />
+}
+
 function Account() {
   useRouteTemplate('/t/:slug/me')
   const text = useShellText()
@@ -121,6 +129,7 @@ const SECTIONS: readonly { remote: string; to: string; label: ShellKey; needs?: 
   { remote: DASHBOARD_REMOTE, to: '/dashboard', label: 'app.frame.dashboard' },
   { remote: TENDERS_REMOTE, to: '/tenders', label: 'app.frame.tenders' },
   { remote: DRAFTING_REMOTE, to: '/drafting', label: 'app.frame.drafting' },
+  { remote: BILLING_REMOTE, to: '/billing', label: 'app.frame.billing' },
   { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows', needs: 'workflows' },
 ]
 
@@ -373,6 +382,21 @@ function Frame({
   }
   // The Workflows sub-menu (the tabs mfe-workflow-designer used to draw): "All workflows" is the list and its
   // workflow pages. Connectors is for those who may manage connector credentials, as the remote's own gate.
+  // The Drafting sub-menu (the links mfe-drafting used to draw): Overview is the list; the other three open
+  // the section workspace, the generation dashboard and approve & sign on mfe-drafting's sample records.
+  const draftingLink = (s: (typeof SECTIONS)[number]): FrameLink => {
+    const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+    const items = [
+      { id: 'section', to: '/drafting/sections/sec-methodology?mode=draft', on: '/drafting/sections', label: 'app.frame.drafting.section' as const },
+      { id: 'generation', to: '/drafting/generate/gen-tech-1', on: '/drafting/generate', label: 'app.frame.drafting.generation' as const },
+      { id: 'approve', to: '/drafting/approve/apr-tech-1', on: '/drafting/approve', label: 'app.frame.drafting.approve' as const },
+    ].map((i) => ({ ...link(`${DRAFTING_REMOTE}.${i.id}`, i.to, i.label), current: under(i.on) }))
+    const overview = link(`${DRAFTING_REMOTE}.overview`, s.to, 'app.frame.drafting.overview')
+    return {
+      ...link(s.remote, s.to, s.label),
+      children: [{ ...overview, current: inSection(s.to) && !items.some((item) => item.current) }, ...items],
+    }
+  }
   const workflowsLink = (s: (typeof SECTIONS)[number]): FrameLink => {
     const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
     const items = [
@@ -392,7 +416,7 @@ function Frame({
       sidebarRef={sidebar}
       collapsed={collapsed}
       onDrawerChange={onDrawerChange}
-      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
+      links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === DRAFTING_REMOTE ? draftingLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
       admin={mayAdminister && remotes.has(ADMIN_REMOTE) ? adminLink() : undefined}
       workspace={workspaceName ?? workspace?.slug}
       onNavigate={(to) => {
@@ -508,6 +532,7 @@ export default function App({
                 <Route path="/drafting/*" element={<Drafting />} />
                 <Route path="/workflows/*" element={<Workflows />} />
                 <Route path="/admin/*" element={<Admin />} />
+                <Route path="/billing/*" element={<Billing />} />
                 <Route path="/me/*" element={<Account />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Routes>
