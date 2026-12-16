@@ -1343,8 +1343,8 @@ html[data-theme='light'][data-palette='theme-5'] {
 
 /* Buttons take their colour from `data-intent`, which the shell sets by what the button does (useButtonIntents) and a
    remote may set itself: danger red (Delete, Reject), success green (Approve, Save), warning amber (Retry, Clear),
-   info blue (View, Edit), primary violet (any other action), neutral white (Filters). They are also
-   shorter than the remotes' own. */
+   info blue (View, Edit), primary violet (any other action), neutral white (Filters). Every button, an
+   action or not (tabs, toggles, page numbers, icons), is one height, 1.875rem; only a card is left out. */
 html {
   --intent-danger-bg: #dc2626;
   --intent-danger-fg: #ffffff;
@@ -1371,13 +1371,16 @@ html[data-theme='dark'] {
   --intent-primary-bg: #a78bfa;
   --intent-primary-fg: #1a0b3d;
 }
-.shell-page :is(button, [role='button'])[data-intent] {
+.shell-page :is(button, [role='button'])[data-btn] {
   height: 1.875rem;
   min-height: 0;
   padding-block: 0;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.shell-page :is(button, [role='button'])[data-intent] {
   padding-inline: 0.875rem;
   font-size: 0.8125rem;
-  line-height: 1;
   font-weight: 600;
   border: 1px solid transparent;
   /* !important: the stopgap above gives a remote's primary button a violet fill and glow of its own. */

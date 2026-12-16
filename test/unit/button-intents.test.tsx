@@ -26,7 +26,7 @@ describe('useButtonIntents', () => {
     expect(intents(slot)).toEqual(['danger', 'danger', 'danger', 'danger', 'success', 'info', 'primary', 'warning', 'info', 'neutral', 'primary'])
   })
 
-  it('leaves icon buttons, page numbers, toggles, tabs and cards alone', async () => {
+  it('colours no icon button, page number, toggle or tab, and leaves a card alone, but sizes all but the card', async () => {
     const { getByTestId } = render(<Slot />)
     const slot = getByTestId('slot')
     await act(async () => {
@@ -35,6 +35,7 @@ describe('useButtonIntents', () => {
         '<button><div>My Tickets</div><p>5</p></button>'
     })
     expect(intents(slot)).toEqual([null, null, null, null, null])
+    expect([...slot.querySelectorAll('button')].map((c) => c.hasAttribute('data-btn'))).toEqual([true, true, true, true, false])
   })
 
   it('does nothing without a node and stops watching on unmount', () => {

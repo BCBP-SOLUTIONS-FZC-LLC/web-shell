@@ -1,13 +1,13 @@
 import { useEffect, type RefObject } from 'react'
 import { useShellText } from '../../shared/i18n'
 
-const BUTTONS = ':is(button, [role="button"]):not([data-intent])'
+const BUTTONS = ':is(button, [role="button"]):not([data-btn])'
 /** Things that look like buttons but are not actions: tabs, menu entries, toggles (aria-pressed/selected/current). */
 const NOT_ACTIONS = '[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[aria-pressed],[aria-selected],[aria-current]'
 const INTENTS = ['danger', 'success', 'warning', 'info', 'neutral'] as const
 
 /**
- * Gives every button of every remote an intent, so the shell's CSS (`data-intent`, src/shared/ui/index.css) colours
+ * Gives every button of every remote one height (`data-btn`) and, when it is an action, an intent, so the shell's CSS (`data-intent`, src/shared/ui/index.css) colours
  * them by what they do: Delete red, Approve green, Retry amber, View blue, Filters white, any other action the theme's
  * accent. The first word of the label (or aria-label) picks it from the catalogue's lists (`app.intents.*`, comma-
  * separated). Left alone: a button a remote gave its own `data-intent`, icon-only buttons, a label without letters
@@ -25,8 +25,12 @@ export function useButtonIntents(root: RefObject<HTMLElement | null>): void {
     })
     const mark = () => {
       for (const c of el.querySelectorAll(BUTTONS)) {
+        // A card (a button holding blocks) is not a button to size or colour.
+        if (c.querySelector('div,p,h1,h2,h3,h4')) continue
+        // Every button gets the one height (`data-btn`); only an action gets a colour.
+        c.setAttribute('data-btn', '')
         const label = (c.getAttribute('aria-label') ?? c.textContent).trim()
-        if (!/\p{L}/u.test(label) || c.matches(NOT_ACTIONS) || c.querySelector('div,p,h1,h2,h3,h4')) continue
+        if (c.hasAttribute('data-intent') || !/\p{L}/u.test(label) || c.matches(NOT_ACTIONS)) continue
         const first = label.replace(/^[^\p{L}]+/u, '').split(/[\s→]/)[0]!.toLowerCase()
         c.setAttribute('data-intent', byWord.get(first) ?? 'primary')
       }
