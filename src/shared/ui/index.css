@@ -1339,3 +1339,51 @@ html[data-theme='light'][data-palette='theme-5'] {
 .shell-page table thead th {
   background-color: var(--shell-table-head);
 }
+
+/* Buttons in tables take their colour from an intent a remote sets (`data-intent` on the button or link): danger
+   (Delete, Remove), success (Approve, Activate), warning (Suspend, Retry), primary (Pay, Edit). The shell cannot read
+   a button's words, so it never colours by text; a button without an intent keeps its own look. */
+html {
+  --intent-danger: #dc2626;
+  --intent-danger-bg: #fee2e2;
+  --intent-success: #15803d;
+  --intent-success-bg: #dcfce7;
+  --intent-warning: #b45309;
+  --intent-warning-bg: #fef3c7;
+  --intent-primary: #be185d;
+  --intent-primary-bg: #fce7f0;
+}
+html[data-theme='dark'] {
+  --intent-danger: #fca5a5;
+  --intent-danger-bg: rgba(220, 38, 38, 0.22);
+  --intent-success: #86efac;
+  --intent-success-bg: rgba(21, 128, 61, 0.28);
+  --intent-warning: #fcd34d;
+  --intent-warning-bg: rgba(180, 83, 9, 0.3);
+  --intent-primary: #ff8cc4;
+  --intent-primary-bg: rgba(255, 79, 163, 0.2);
+}
+.shell-page table :is(button, a)[data-intent] {
+  border-color: transparent;
+  color: var(--intent-color);
+  background-color: var(--intent-bg);
+}
+.shell-page table :is(button, a)[data-intent='danger'] {
+  --intent-color: var(--intent-danger);
+  --intent-bg: var(--intent-danger-bg);
+}
+.shell-page table :is(button, a)[data-intent='success'] {
+  --intent-color: var(--intent-success);
+  --intent-bg: var(--intent-success-bg);
+}
+.shell-page table :is(button, a)[data-intent='warning'] {
+  --intent-color: var(--intent-warning);
+  --intent-bg: var(--intent-warning-bg);
+}
+.shell-page table :is(button, a)[data-intent='primary'] {
+  --intent-color: var(--intent-primary);
+  --intent-bg: var(--intent-primary-bg);
+}
+.shell-page table :is(button, a)[data-intent]:hover {
+  filter: brightness(0.95);
+}
