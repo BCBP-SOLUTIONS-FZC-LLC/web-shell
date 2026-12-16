@@ -22,7 +22,7 @@
   "app.frame.themeThree": "Theme 3",
   "app.frame.themeFour": "Theme 4",
   "app.frame.themeFive": "Theme 5",
-  "app.dangerActions": "delete,reject,remove,cancel,revoke",
+  "app.dangerActions": "delete,reject,remove,revoke",
   "app.frame.dashboard": "Dashboard",
   "app.frame.tenders": "Tenders",
   "app.frame.tenders.all": "All tenders",
