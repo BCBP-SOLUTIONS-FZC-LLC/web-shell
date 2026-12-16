@@ -1317,3 +1317,25 @@ html[data-palette='theme-4'] .shell-page button.bg-aura-secondary.text-white {
   justify-content: flex-start;
   padding-inline: 1.25rem;
 }
+
+/* Table headers: a tint per theme, so a header row reads apart from the rows under it in every remote's tables. */
+html {
+  --shell-table-head: #fce7f0;
+}
+html[data-theme='light'][data-palette='theme-2'] {
+  --shell-table-head: #f6f2f6;
+}
+html[data-theme='dark'][data-palette='theme-3'] {
+  --shell-table-head: #16264d;
+}
+html[data-theme='dark'][data-palette='theme-4'] {
+  --shell-table-head: #232e54;
+}
+html[data-theme='light'][data-palette='theme-5'] {
+  --shell-table-head: #e3ebe7;
+}
+.shell-page table thead,
+.shell-page table thead tr,
+.shell-page table thead th {
+  background-color: var(--shell-table-head);
+}

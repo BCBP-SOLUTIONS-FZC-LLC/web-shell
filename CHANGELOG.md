@@ -10,9 +10,9 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
-### Changed - 2026-12-16 - page background of Themes 1 and 2
+### Changed - 2026-12-16 - page background of Themes 1 and 2, table header tint
 
-**Theme 1's page is `#fef9fb` and Theme 2's is white** *(was `#f5f6f8` and `#fcf8fc`)*. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`) and loads after the shell, so its grey won; the shell's rule `html[data-theme='light']:not([data-palette])` outweighs it. Theme 2's `--md-background` and `--md-surface*` are white too. `src/shared/ui/index.css`, `src/shared/ui/theme/aura.css`, `src/app/routes/App.tsx`, `src/app/routes/OperatorApp.tsx`.
+**Theme 1's page is `#fef9fb` and Theme 2's is white** *(was `#f5f6f8` and `#fcf8fc`)*. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`) and loads after the shell, so its grey won; the shell's rule `html[data-theme='light']:not([data-palette])` outweighs it. Theme 2's `--md-background` and `--md-surface*` are white too. Table headers (`thead` inside the shell's page, so every remote's tables) get a tint per theme, `--shell-table-head`: `#fce7f0` (Theme 1), `#f6f2f6` (2), `#16264d` (3), `#232e54` (4), `#e3ebe7` (5). `src/shared/ui/index.css`, `src/shared/ui/theme/aura.css`, `src/app/routes/App.tsx`, `src/app/routes/OperatorApp.tsx`.
 
 ### Changed - 2026-12-15 - Drafting opens a sub-menu
 
