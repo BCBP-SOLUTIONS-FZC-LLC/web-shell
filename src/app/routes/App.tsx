@@ -23,7 +23,7 @@ import { AppTopBar } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
 import { ContextUnavailable } from '../../presentation/widgets/ContextUnavailable'
 import { ReadOnlyNotice } from '../../presentation/widgets/ReadOnlyNotice'
-import { useDangerIntents } from '../../presentation/widgets/useDangerIntents'
+import { useButtonIntents } from '../../presentation/widgets/useButtonIntents'
 import { UpdateAvailable } from '../../presentation/widgets/UpdateAvailable'
 import { WorkspaceBanners, type BannerProps } from '../../presentation/widgets/WorkspaceBanners'
 
@@ -503,7 +503,7 @@ export default function App({
   // While the narrow-screen drawer is open the page behind it is inert: Tab stays in the drawer.
   const [drawerOpen, setDrawerOpen] = useState(false)
   const slot = useRef<HTMLDivElement>(null)
-  useDangerIntents(slot)
+  useButtonIntents(slot)
   // The sidebar's collapsed state: the sidebar's own button and the top bar's menu button both change it; the choice is saved.
   const [collapsed, setCollapsedState] = useState(() => sidebar?.collapsed() ?? false)
   const setCollapsed = useCallback(

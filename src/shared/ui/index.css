@@ -1341,50 +1341,82 @@ html[data-theme='light'][data-palette='theme-5'] {
   background-color: var(--shell-table-head);
 }
 
-/* Buttons anywhere on the page take their colour from an intent a remote sets (`data-intent` on the button or link): danger
-   (Delete, Remove), success (Approve, Activate), warning (Suspend, Retry), primary (Pay, Edit). The shell cannot read
-   a button's words, so it never colours by text; a button without an intent keeps its own look. */
+/* Buttons take their colour from `data-intent`, which the shell sets by what the button does (useButtonIntents) and a
+   remote may set itself: danger red (Delete, Reject), success green (Approve, Save), warning amber (Retry, Clear),
+   info blue (View, Edit), primary violet (any other action), neutral white (Filters). They are also
+   shorter than the remotes' own. */
 html {
-  --intent-danger: #dc2626;
-  --intent-danger-bg: #fee2e2;
-  --intent-success: #15803d;
-  --intent-success-bg: #dcfce7;
-  --intent-warning: #b45309;
-  --intent-warning-bg: #fef3c7;
-  --intent-primary: #be185d;
-  --intent-primary-bg: #fce7f0;
+  --intent-danger-bg: #dc2626;
+  --intent-danger-fg: #ffffff;
+  --intent-success-bg: #15803d;
+  --intent-success-fg: #ffffff;
+  --intent-warning-bg: #b45309;
+  --intent-warning-fg: #ffffff;
+  --intent-info-bg: #0369a1;
+  --intent-info-fg: #ffffff;
+  --intent-primary-bg: #7c3aed;
+  --intent-primary-fg: #ffffff;
+  --intent-neutral-bg: #ffffff;
+  --intent-neutral-fg: #1c1b1c;
 }
 html[data-theme='dark'] {
-  --intent-danger: #fca5a5;
-  --intent-danger-bg: rgba(220, 38, 38, 0.22);
-  --intent-success: #86efac;
-  --intent-success-bg: rgba(21, 128, 61, 0.28);
-  --intent-warning: #fcd34d;
-  --intent-warning-bg: rgba(180, 83, 9, 0.3);
-  --intent-primary: #ff8cc4;
-  --intent-primary-bg: rgba(255, 79, 163, 0.2);
+  --intent-danger-bg: #f87171;
+  --intent-danger-fg: #1c0a0a;
+  --intent-success-bg: #4ade80;
+  --intent-success-fg: #052e16;
+  --intent-warning-bg: #fbbf24;
+  --intent-warning-fg: #2b1a02;
+  --intent-info-bg: #38bdf8;
+  --intent-info-fg: #06283d;
+  --intent-primary-bg: #a78bfa;
+  --intent-primary-fg: #1a0b3d;
 }
 .shell-page :is(button, [role='button'])[data-intent] {
-  border-color: transparent;
-  color: var(--intent-color);
-  background-color: var(--intent-bg);
+  height: 1.875rem;
+  min-height: 0;
+  padding-block: 0;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+  font-weight: 600;
+  border: 1px solid transparent;
+  /* !important: the stopgap above gives a remote's primary button a violet fill and glow of its own. */
+  box-shadow: none !important;
+  background-image: none;
+  color: var(--intent-fg) !important;
+  background-color: var(--intent-bg) !important;
+  border-color: transparent !important;
+}
+.shell-page :is(button, [role='button'])[data-intent='neutral'] {
+  border-color: var(--aura-border, #e6e1ef) !important;
+}
+.shell-page :is(button, [role='button'])[data-intent]:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+.shell-page :is(button, [role='button'])[data-intent]:disabled {
+  opacity: 0.5;
 }
 .shell-page :is(button, [role='button'])[data-intent='danger'] {
-  --intent-color: var(--intent-danger);
+  --intent-fg: var(--intent-danger-fg);
   --intent-bg: var(--intent-danger-bg);
 }
 .shell-page :is(button, [role='button'])[data-intent='success'] {
-  --intent-color: var(--intent-success);
+  --intent-fg: var(--intent-success-fg);
   --intent-bg: var(--intent-success-bg);
 }
 .shell-page :is(button, [role='button'])[data-intent='warning'] {
-  --intent-color: var(--intent-warning);
+  --intent-fg: var(--intent-warning-fg);
   --intent-bg: var(--intent-warning-bg);
 }
+.shell-page :is(button, [role='button'])[data-intent='info'] {
+  --intent-fg: var(--intent-info-fg);
+  --intent-bg: var(--intent-info-bg);
+}
 .shell-page :is(button, [role='button'])[data-intent='primary'] {
-  --intent-color: var(--intent-primary);
+  --intent-fg: var(--intent-primary-fg);
   --intent-bg: var(--intent-primary-bg);
 }
-.shell-page :is(button, [role='button'])[data-intent]:hover {
-  filter: brightness(0.95);
+.shell-page :is(button, [role='button'])[data-intent='neutral'] {
+  --intent-fg: var(--intent-neutral-fg);
+  --intent-bg: var(--intent-neutral-bg);
 }

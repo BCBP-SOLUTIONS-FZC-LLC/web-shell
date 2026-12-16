@@ -12,7 +12,7 @@ import { useShellText, type ShellKey } from '../../shared/i18n'
 import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
 import { AppTopBar } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
-import { useDangerIntents } from '../../presentation/widgets/useDangerIntents'
+import { useButtonIntents } from '../../presentation/widgets/useButtonIntents'
 import { HEADER_HEIGHT_VAR, RouterBridge, SHELL_MFE, SIDEBAR_WIDTH_VAR, heightOf, usePublishedSize, widthBeside, type RouterNavigate } from './App'
 
 export const OPERATOR_REMOTE = 'operator'
@@ -95,7 +95,7 @@ function useOperatorFrame({ onVisit }: { onVisit: () => void }) {
 function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) => void) | undefined }) {
   const [visit, setVisit] = useState(0)
   const slot = useRef<HTMLDivElement>(null)
-  useDangerIntents(slot)
+  useButtonIntents(slot)
   const remount = useCallback(() => setVisit((v) => v + 1), [])
   const f = useOperatorFrame({ onVisit: remount })
   return (
