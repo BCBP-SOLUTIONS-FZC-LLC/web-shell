@@ -1371,14 +1371,19 @@ html[data-theme='dark'] {
   --intent-primary-bg: #a78bfa;
   --intent-primary-fg: #1a0b3d;
 }
-.shell-page :is(button, [role='button'])[data-btn] {
+.shell-page a[data-btn] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.shell-page :is(button, [role='button'], a)[data-btn] {
   height: 1.875rem;
   min-height: 0;
   padding-block: 0;
   line-height: 1;
   box-sizing: border-box;
 }
-.shell-page :is(button, [role='button'])[data-intent] {
+.shell-page :is(button, [role='button'], a)[data-intent] {
   padding-inline: 0.875rem;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -1390,36 +1395,36 @@ html[data-theme='dark'] {
   background-color: var(--intent-bg) !important;
   border-color: transparent !important;
 }
-.shell-page :is(button, [role='button'])[data-intent='neutral'] {
+.shell-page :is(button, [role='button'], a)[data-intent='neutral'] {
   border-color: var(--aura-border, #e6e1ef) !important;
 }
-.shell-page :is(button, [role='button'])[data-intent]:hover:not(:disabled) {
+.shell-page :is(button, [role='button'], a)[data-intent]:hover:not(:disabled) {
   filter: brightness(0.93);
 }
-.shell-page :is(button, [role='button'])[data-intent]:disabled {
+.shell-page :is(button, [role='button'], a)[data-intent]:disabled {
   opacity: 0.5;
 }
-.shell-page :is(button, [role='button'])[data-intent='danger'] {
+.shell-page :is(button, [role='button'], a)[data-intent='danger'] {
   --intent-fg: var(--intent-danger-fg);
   --intent-bg: var(--intent-danger-bg);
 }
-.shell-page :is(button, [role='button'])[data-intent='success'] {
+.shell-page :is(button, [role='button'], a)[data-intent='success'] {
   --intent-fg: var(--intent-success-fg);
   --intent-bg: var(--intent-success-bg);
 }
-.shell-page :is(button, [role='button'])[data-intent='warning'] {
+.shell-page :is(button, [role='button'], a)[data-intent='warning'] {
   --intent-fg: var(--intent-warning-fg);
   --intent-bg: var(--intent-warning-bg);
 }
-.shell-page :is(button, [role='button'])[data-intent='info'] {
+.shell-page :is(button, [role='button'], a)[data-intent='info'] {
   --intent-fg: var(--intent-info-fg);
   --intent-bg: var(--intent-info-bg);
 }
-.shell-page :is(button, [role='button'])[data-intent='primary'] {
+.shell-page :is(button, [role='button'], a)[data-intent='primary'] {
   --intent-fg: var(--intent-primary-fg);
   --intent-bg: var(--intent-primary-bg);
 }
-.shell-page :is(button, [role='button'])[data-intent='neutral'] {
+.shell-page :is(button, [role='button'], a)[data-intent='neutral'] {
   --intent-fg: var(--intent-neutral-fg);
   --intent-bg: var(--intent-neutral-bg);
 }

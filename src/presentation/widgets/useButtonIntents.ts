@@ -1,7 +1,8 @@
 import { useEffect, type RefObject } from 'react'
 import { useShellText } from '../../shared/i18n'
 
-const BUTTONS = ':is(button, [role="button"]):not([data-btn])'
+// A link a remote dresses as a button (`bg-aura-primary`, daisyUI's `.btn`) counts too.
+const BUTTONS = ':is(button, [role="button"], a.bg-aura-primary, a.btn):not([data-btn])'
 /** Things that look like buttons but are not actions: tabs, menu entries, toggles (aria-pressed/selected/current). */
 const NOT_ACTIONS = '[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[aria-pressed],[aria-selected],[aria-current]'
 const INTENTS = ['danger', 'success', 'warning', 'info', 'neutral'] as const

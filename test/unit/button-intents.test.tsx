@@ -11,7 +11,7 @@ function Slot({ mounted = true }: { mounted?: boolean }) {
 
 afterEach(cleanup)
 
-const intents = (slot: HTMLElement) => [...slot.querySelectorAll('button, [role=button]')].map((c) => c.getAttribute('data-intent'))
+const intents = (slot: HTMLElement) => [...slot.querySelectorAll('button, [role=button], a.bg-aura-primary')].map((c) => c.getAttribute('data-intent'))
 
 describe('useButtonIntents', () => {
   it('colours buttons by what they do, in a table or not', async () => {
@@ -21,9 +21,9 @@ describe('useButtonIntents', () => {
       slot.innerHTML =
         '<table><tbody><tr><td><button>Delete</button><button>Reject request</button><span role="button">Remove</span>' +
         '<button aria-label="Delete invoice 7">x</button><button>Approve</button><button data-intent="info">Delete</button></td></tr></tbody></table>' +
-        '<button>+ Upload Enquiry</button><button>Retry</button><button>View details →</button><button>Filters</button><button>Invite user</button>'
+        '<a class="bg-aura-primary" href="#">Use this starter</a><a href="#">Delete</a><button>+ Upload Enquiry</button><button>Retry</button><button>View details →</button><button>Filters</button><button>Invite user</button>'
     })
-    expect(intents(slot)).toEqual(['danger', 'danger', 'danger', 'danger', 'success', 'info', 'primary', 'warning', 'info', 'neutral', 'primary'])
+    expect(intents(slot)).toEqual(['danger', 'danger', 'danger', 'danger', 'success', 'info', 'primary', 'primary', 'warning', 'info', 'neutral', 'primary'])
   })
 
   it('colours no icon button, page number, toggle or tab, and leaves a card alone, but sizes all but the card', async () => {
