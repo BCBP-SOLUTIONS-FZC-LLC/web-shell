@@ -6,7 +6,7 @@ const CONTROLS = 'table button:not([data-intent]), table a:not([data-intent])'
 /**
  * Marks the destructive buttons of every remote's tables, so the shell's CSS (`data-intent='danger'`, src/shared/ui/
  * index.css) draws them red without each remote doing it. A control counts when the first word of its label (or
- * aria-label) is one of `app.dangerActions` (the catalogue's comma-separated words: Delete, Reject, Remove), so "Delete
+ * aria-label) is one of `app.dangerActions` (the catalogue's comma-separated words: Delete, Reject, Remove, Cancel, Revoke), so "Delete
  * invoice" does too. A control a remote has given its own `data-intent` is left alone.
  */
 export function useTableIntents(root: RefObject<HTMLElement | null>): void {
