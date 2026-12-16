@@ -1336,7 +1336,8 @@ html[data-theme='light'][data-palette='theme-5'] {
 }
 .shell-page table thead,
 .shell-page table thead tr,
-.shell-page table thead th {
+.shell-page table thead th,
+.shell-page :is([role='table'], [role='grid']) [role='columnheader'] {
   background-color: var(--shell-table-head);
 }
 
@@ -1363,27 +1364,27 @@ html[data-theme='dark'] {
   --intent-primary: #ff8cc4;
   --intent-primary-bg: rgba(255, 79, 163, 0.2);
 }
-.shell-page table :is(button, a)[data-intent] {
+.shell-page :is(table, [role='table'], [role='grid']) :is(button, a)[data-intent] {
   border-color: transparent;
   color: var(--intent-color);
   background-color: var(--intent-bg);
 }
-.shell-page table :is(button, a)[data-intent='danger'] {
+.shell-page :is(table, [role='table'], [role='grid']) :is(button, a)[data-intent='danger'] {
   --intent-color: var(--intent-danger);
   --intent-bg: var(--intent-danger-bg);
 }
-.shell-page table :is(button, a)[data-intent='success'] {
+.shell-page :is(table, [role='table'], [role='grid']) :is(button, a)[data-intent='success'] {
   --intent-color: var(--intent-success);
   --intent-bg: var(--intent-success-bg);
 }
-.shell-page table :is(button, a)[data-intent='warning'] {
+.shell-page :is(table, [role='table'], [role='grid']) :is(button, a)[data-intent='warning'] {
   --intent-color: var(--intent-warning);
   --intent-bg: var(--intent-warning-bg);
 }
-.shell-page table :is(button, a)[data-intent='primary'] {
+.shell-page :is(table, [role='table'], [role='grid']) :is(button, a)[data-intent='primary'] {
   --intent-color: var(--intent-primary);
   --intent-bg: var(--intent-primary-bg);
 }
-.shell-page table :is(button, a)[data-intent]:hover {
+.shell-page :is(table, [role='table'], [role='grid']) :is(button, a)[data-intent]:hover {
   filter: brightness(0.95);
 }

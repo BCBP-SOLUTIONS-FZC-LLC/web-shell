@@ -19,10 +19,10 @@ describe('useTableIntents', () => {
       slot.innerHTML =
         '<table><tbody><tr><td><button>Delete</button><button>Reject request</button><a href="#">Remove</a>' +
         '<button aria-label="Delete invoice 7">x</button><button>Approve</button><button data-intent="success">Delete</button></td></tr></tbody></table>' +
-        '<button>Delete</button>'
+        '<div role="grid"><button>Reject</button></div><button>Delete</button>'
     })
     const intents = [...slot.querySelectorAll('button, a')].map((c) => c.getAttribute('data-intent'))
-    expect(intents).toEqual(['danger', 'danger', 'danger', 'danger', null, 'success', null])
+    expect(intents).toEqual(['danger', 'danger', 'danger', 'danger', null, 'success', 'danger', null])
   })
 
   it('does nothing without a node and stops watching on unmount', () => {
