@@ -108,7 +108,7 @@ function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) =>
         workspace={f.text('app.frame.operator')}
         onNavigate={f.go}
       />
-      <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#f5f6f8)] [--aura-canvas:var(--shell-canvas,#f5f6f8)]" inert={f.drawerOpen}>
+      <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#fef9fb)] [--aura-canvas:var(--shell-canvas,#fef9fb)]" inert={f.drawerOpen}>
         <AppTopBar user={f.user} onNavigate={f.go} onSignOut={() => void f.signOut()} onToggleSidebar={() => f.setCollapsed(!f.collapsed)} />
         <div className="remote-slot flex-1" key={visit}>
           <Routes>

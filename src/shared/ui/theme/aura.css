@@ -2,10 +2,10 @@
 
 :root,
 html[data-theme='light'] {
-  --aura-canvas: #f5f6f8;
+  --aura-canvas: #fef9fb;
   /* The page behind the cards: the shell sets --aura-canvas to this inside the main section, so a remote that
      carries its own copy of these tokens draws the same colour. */
-  --shell-canvas: #f5f6f8;
+  --shell-canvas: #fef9fb;
   --aura-surface: #ffffff;
   --aura-surface-elevated: #faf9fc;
   --aura-border: #e6e1ef;

@@ -256,12 +256,19 @@ html[data-theme='dark'] {
   --chrome-accent: #ff4fa3;
 }
 
+/* Theme 1's page colour. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`, same weight as
+   theme/aura.css) and loads after the shell, so its grey would win; `:not([data-palette])` outweighs it. */
+html[data-theme='light']:not([data-palette]) {
+  --aura-canvas: #fef9fb;
+  --shell-canvas: #fef9fb;
+}
+
 /* Theme 2: the "Dashboard (Light)" design (Stitch, project Admin Dashboard Layout Design): warm off-white surfaces,
    #ff5070 accent. It is still `data-theme="light"` for every remote; `data-palette="theme-2"` swaps the colours and
    the chrome's shape: a flat sidebar and top bar with a hairline edge, a solid accent pill for the current item. */
 html[data-theme='light'][data-palette='theme-2'] {
-  --aura-canvas: #fcf8fc;
-  --shell-canvas: #fcf8fc;
+  --aura-canvas: #ffffff;
+  --shell-canvas: #ffffff;
   --aura-surface: #f6f2f6;
   --aura-surface-elevated: #ffffff;
   --aura-border: #e1dcdf;
@@ -335,7 +342,7 @@ html[data-palette='theme-2'] .shell-page :is(h1, h2, h3) * {
   letter-spacing: -0.01em;
 }
 
-/* Theme 2's card, as in the design: #f6f2f6 on the #fcf8fc page, a hairline #cbc4c7 edge at 20%, 8px corners, a faint
+/* Theme 2's card, as in the design: #f6f2f6 on the #ffffff page, a hairline #cbc4c7 edge at 20%, 8px corners, a faint
    shadow, a soft accent glow in the bottom-end corner (a gradient: no extra markup, and nothing clipped), and a
    darker tint on hover. It matches the remotes' card classes (`shadow-dash`, 18px corners, and `rounded-xl` with
    `shadow-sm`), whose own fills and edges are overridden like the stopgaps above (LLD §15 #23). */
@@ -360,10 +367,10 @@ html[data-palette='theme-2'] .shell-page :is([class*='shadow-dash'], [class~='ro
    as the design's Tailwind config gives them), and its type scale: Inter 14/20 for text and headlines
    (32/700, 24/600, 18/600), 12px labels. */
 html[data-theme='light'][data-palette='theme-2'] {
-  --md-background: #fcf8fc;
-  --md-surface: #fcf8fc;
-  --md-surface-dim: #fcf8fc;
-  --md-surface-bright: #fcf8fc;
+  --md-background: #ffffff;
+  --md-surface: #ffffff;
+  --md-surface-dim: #ffffff;
+  --md-surface-bright: #ffffff;
   --md-surface-container-lowest: #ffffff;
   --md-surface-container-low: #f6f2f6;
   --md-surface-container: #f0ecef;

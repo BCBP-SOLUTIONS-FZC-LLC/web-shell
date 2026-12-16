@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-16 - page background of Themes 1 and 2
+
+**Theme 1's page is `#fef9fb` and Theme 2's is white** *(was `#f5f6f8` and `#fcf8fc`)*. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`) and loads after the shell, so its grey won; the shell's rule `html[data-theme='light']:not([data-palette])` outweighs it. Theme 2's `--md-background` and `--md-surface*` are white too. `src/shared/ui/index.css`, `src/shared/ui/theme/aura.css`, `src/app/routes/App.tsx`, `src/app/routes/OperatorApp.tsx`.
+
 ### Changed - 2026-12-15 - Drafting opens a sub-menu
 
 **Drafting in the sidebar opens a sub-menu: Overview, Section workspace, Generation and Approve & sign** *(was a single link)*. The items replace the links `mfe-drafting` used to draw and open its sample records (`/drafting/sections/sec-methodology?mode=draft`, `/drafting/generate/gen-tech-1`, `/drafting/approve/apr-tech-1`); the open one is marked, and Overview is current on the drafting index. Texts `app.frame.drafting.overview`, `.section`, `.generation`, `.approve`. `src/app/routes/App.tsx`, `src/presentation/widgets/AppSidebar.tsx`.
