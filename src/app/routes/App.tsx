@@ -23,6 +23,7 @@ import { AppTopBar } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
 import { ContextUnavailable } from '../../presentation/widgets/ContextUnavailable'
 import { ReadOnlyNotice } from '../../presentation/widgets/ReadOnlyNotice'
+import { useTableIntents } from '../../presentation/widgets/useTableIntents'
 import { UpdateAvailable } from '../../presentation/widgets/UpdateAvailable'
 import { WorkspaceBanners, type BannerProps } from '../../presentation/widgets/WorkspaceBanners'
 
@@ -501,6 +502,8 @@ export default function App({
   const remount = useCallback(() => setVisit((v) => v + 1), [])
   // While the narrow-screen drawer is open the page behind it is inert: Tab stays in the drawer.
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const slot = useRef<HTMLDivElement>(null)
+  useTableIntents(slot)
   // The sidebar's collapsed state: the sidebar's own button and the top bar's menu button both change it; the choice is saved.
   const [collapsed, setCollapsedState] = useState(() => sidebar?.collapsed() ?? false)
   const setCollapsed = useCallback(
@@ -525,7 +528,7 @@ export default function App({
             {frame ? <FrameTopBar basename={basename} remotes={remotes} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
             {/* The update notice heads the page, beside the sidebar and under the narrow-screen bar. */}
             <Update />
-            <div className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>
+            <div ref={slot} className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>
               <Routes>
                 <Route path="/dashboard/*" element={<Dashboard />} />
                 <Route path="/tenders/*" element={<Tenders />} />
