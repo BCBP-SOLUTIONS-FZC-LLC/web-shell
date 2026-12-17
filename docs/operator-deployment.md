@@ -42,7 +42,7 @@ The role is a UI hint taken from the realm alone: AuthZ Enrichment accepts the p
 | Manifest | lists the `operator` remote only (`ownerDomain: iam`, `integrity` sha384) |
 | `allowedOrigins` | the `mfe-operator` origin only |
 | CSP | as the tenant shell's (`docs/hosting-without-cloudfront.md`): `form-action` allows the IdP origin for the global sign-out POST |
-| nginx / ingress | `/api`, `/otel`, `/csp-report`, `/config`, `/remotes/operator/` |
+| nginx / ingress | `/api`, `/otel`, `/csp-report`, `/config`, `/remotes/operator/`. Under `/api/v1/operator/`, only the prefix `/api/v1/operator/generations` goes to Retrieval & Generation (its one operator route, W-8); every other `/api/v1/operator/*` stays with IAM and Commercial. A prefix match on all of `/api/v1/operator` would swallow their routes |
 | IAM | the operator origin registered as the `platform-web` client's redirect and post-logout URI |
 
 ## Local development

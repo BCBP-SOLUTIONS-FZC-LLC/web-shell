@@ -19,5 +19,7 @@ export const smokeenv = {
   baseUrl,
   mode: mode as 'image' | 'live',
   environment: process.env.ENVIRONMENT ?? (mode === 'image' ? 'prod' : 'dev'),
+  // SMOKE_OPERATOR=1: the target is the operator deployment (its routes differ from the tenant shell's).
+  operator: process.env.SMOKE_OPERATOR === '1',
   environmentSet: process.env.ENVIRONMENT !== undefined,
 }

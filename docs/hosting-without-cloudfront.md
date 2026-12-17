@@ -38,6 +38,19 @@ The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell'
 | Idle and response timeouts above 60 s (above 15 s at the least) | A cut stream is retried by the client, but a short timeout makes it drop all the time |
 | The CSP needs no new origin | The stream is same-origin (`connect-src 'self'`), and the live-update client's `SharedWorker` is covered by `worker-src 'self'` |
 
+## AI streams (Retrieval & Generation)
+
+`/api/v1/{search, answers, sections, extractions, retrieval-sets, classification, required-input-checks, artefacts, generations, collections}` go to the gateway and on to Retrieval & Generation (R&G). Three of them answer a POST with `text/event-stream`: `/api/v1/answers`, `/api/v1/sections/drafts` and `/api/v1/artefacts/*/sections/*/regenerate`. For those:
+
+| Need | Why |
+|---|---|
+| No response buffering, no compression that holds frames (R&G sends `X-Accel-Buffering: no`) | Text must reach the browser as it is generated |
+| Idle timeout above 15 s (60 s recommended); a response timeout of at least 5 minutes | R&G sends a `: heartbeat` comment every 15 s while a stage is silent; a draft can run for minutes |
+| `/api/v1/extractions` response timeout of at least 95 s | R-4 is synchronous JSON for up to 90 s |
+| Time to first byte up to about 35 s on the three stream routes | R&G runs admission and retrieval before it sends the headers |
+
+These figures are proposals until Platform answers LLM-FE-Q16. The operator deployment routes only `/api/v1/operator/generations` to R&G (`docs/operator-deployment.md`).
+
 ## Entry URL for the sign-up app
 
 The sign-up app (`mfe-signup`, `https://signup.<domain>/`) links to the shell's root, `https://app.<domain>/`, as its `auth.signInUrl`. The shell has no `/login` route: an anonymous visit on any path shows the sign-in page. The link must be `https`.

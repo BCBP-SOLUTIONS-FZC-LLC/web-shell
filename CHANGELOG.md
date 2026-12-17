@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Added - 2026-12-18 - AI streams and the R&G operator route
+
+**The dev server proxies Retrieval & Generation and pipes event streams; the hosting docs and smoke suite cover R&G's routes** *(was: a 404 for these paths)*. `config/dev-platform.mjs` sends `/api/v1/{search,answers,sections,extractions,retrieval-sets,classification,required-input-checks,artefacts,generations,collections}` to `DEV_LLM_URL` with identity headers from `DEV_LLM_*`, pipes `text/event-stream` answers (no `content-length`/`content-encoding`, headers flushed, upstream aborted on disconnect). `docs/hosting-without-cloudfront.md` gains "AI streams" (buffering and timeout needs); `docs/operator-deployment.md` records that only `/api/v1/operator/generations` goes to R&G. Smoke (`live`): `POST /api/v1/answers` is 401 problem+json; with `SMOKE_OPERATOR=1` the R&G operator prefix and IAM's `/api/v1/operator/tenants` are both 401, never 404. Proven by `test/unit/dev-platform.test.ts`. The SDK alpha.12 move waits for the release that has `ApiClient.stream()`.
+
 ### Changed - 2026-12-15 - Drafting opens a sub-menu
 
 **Drafting in the sidebar opens a sub-menu: Overview, Section workspace, Generation and Approve & sign** *(was a single link)*. The items replace the links `mfe-drafting` used to draw and open its sample records (`/drafting/sections/sec-methodology?mode=draft`, `/drafting/generate/gen-tech-1`, `/drafting/approve/apr-tech-1`); the open one is marked, and Overview is current on the drafting index. Texts `app.frame.drafting.overview`, `.section`, `.generation`, `.approve`. `src/app/routes/App.tsx`, `src/presentation/widgets/AppSidebar.tsx`.
