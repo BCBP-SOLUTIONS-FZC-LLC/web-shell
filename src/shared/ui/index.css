@@ -256,12 +256,19 @@ html[data-theme='dark'] {
   --chrome-accent: #ff4fa3;
 }
 
+/* Theme 1's page colour. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`, same weight as
+   theme/aura.css) and loads after the shell, so its grey would win; `:not([data-palette])` outweighs it. */
+html[data-theme='light']:not([data-palette]) {
+  --aura-canvas: #fef9fb;
+  --shell-canvas: #fef9fb;
+}
+
 /* Theme 2: the "Dashboard (Light)" design (Stitch, project Admin Dashboard Layout Design): warm off-white surfaces,
    #ff5070 accent. It is still `data-theme="light"` for every remote; `data-palette="theme-2"` swaps the colours and
    the chrome's shape: a flat sidebar and top bar with a hairline edge, a solid accent pill for the current item. */
 html[data-theme='light'][data-palette='theme-2'] {
-  --aura-canvas: #fcf8fc;
-  --shell-canvas: #fcf8fc;
+  --aura-canvas: #ffffff;
+  --shell-canvas: #ffffff;
   --aura-surface: #f6f2f6;
   --aura-surface-elevated: #ffffff;
   --aura-border: #e1dcdf;
@@ -335,7 +342,7 @@ html[data-palette='theme-2'] .shell-page :is(h1, h2, h3) * {
   letter-spacing: -0.01em;
 }
 
-/* Theme 2's card, as in the design: #f6f2f6 on the #fcf8fc page, a hairline #cbc4c7 edge at 20%, 8px corners, a faint
+/* Theme 2's card, as in the design: #f6f2f6 on the #ffffff page, a hairline #cbc4c7 edge at 20%, 8px corners, a faint
    shadow, a soft accent glow in the bottom-end corner (a gradient: no extra markup, and nothing clipped), and a
    darker tint on hover. It matches the remotes' card classes (`shadow-dash`, 18px corners, and `rounded-xl` with
    `shadow-sm`), whose own fills and edges are overridden like the stopgaps above (LLD §15 #23). */
@@ -360,10 +367,10 @@ html[data-palette='theme-2'] .shell-page :is([class*='shadow-dash'], [class~='ro
    as the design's Tailwind config gives them), and its type scale: Inter 14/20 for text and headlines
    (32/700, 24/600, 18/600), 12px labels. */
 html[data-theme='light'][data-palette='theme-2'] {
-  --md-background: #fcf8fc;
-  --md-surface: #fcf8fc;
-  --md-surface-dim: #fcf8fc;
-  --md-surface-bright: #fcf8fc;
+  --md-background: #ffffff;
+  --md-surface: #ffffff;
+  --md-surface-dim: #ffffff;
+  --md-surface-bright: #ffffff;
   --md-surface-container-lowest: #ffffff;
   --md-surface-container-low: #f6f2f6;
   --md-surface-container: #f0ecef;
@@ -1309,4 +1316,115 @@ html[data-palette='theme-4'] .shell-page button.bg-aura-secondary.text-white {
 :is(html[data-theme='dark'], html[data-palette='theme-5']) .chrome-brand[data-collapsed='false'] {
   justify-content: flex-start;
   padding-inline: 1.25rem;
+}
+
+/* Table headers: a tint per theme, so a header row reads apart from the rows under it in every remote's tables. */
+html {
+  --shell-table-head: #fce7f0;
+}
+html[data-theme='light'][data-palette='theme-2'] {
+  --shell-table-head: #f6f2f6;
+}
+html[data-theme='dark'][data-palette='theme-3'] {
+  --shell-table-head: #16264d;
+}
+html[data-theme='dark'][data-palette='theme-4'] {
+  --shell-table-head: #232e54;
+}
+html[data-theme='light'][data-palette='theme-5'] {
+  --shell-table-head: #e3ebe7;
+}
+.shell-page table thead,
+.shell-page table thead tr,
+.shell-page table thead th,
+.shell-page :is([role='table'], [role='grid']) [role='columnheader'] {
+  background-color: var(--shell-table-head);
+}
+
+/* Buttons take their colour from `data-intent`, which the shell sets by what the button does (useButtonIntents) and a
+   remote may set itself: danger red (Delete, Reject), success green (Approve, Save), warning amber (Retry, Clear),
+   info blue (View, Edit), primary violet (any other action), neutral white (Filters). Every button, an
+   action or not (tabs, toggles, page numbers, icons), is one height, 1.875rem; only a card is left out. */
+html {
+  --intent-danger-bg: #dc2626;
+  --intent-danger-fg: #ffffff;
+  --intent-success-bg: #15803d;
+  --intent-success-fg: #ffffff;
+  --intent-warning-bg: #b45309;
+  --intent-warning-fg: #ffffff;
+  --intent-info-bg: #0369a1;
+  --intent-info-fg: #ffffff;
+  --intent-primary-bg: #7c3aed;
+  --intent-primary-fg: #ffffff;
+  --intent-neutral-bg: #ffffff;
+  --intent-neutral-fg: #1c1b1c;
+}
+html[data-theme='dark'] {
+  --intent-danger-bg: #f87171;
+  --intent-danger-fg: #1c0a0a;
+  --intent-success-bg: #4ade80;
+  --intent-success-fg: #052e16;
+  --intent-warning-bg: #fbbf24;
+  --intent-warning-fg: #2b1a02;
+  --intent-info-bg: #38bdf8;
+  --intent-info-fg: #06283d;
+  --intent-primary-bg: #a78bfa;
+  --intent-primary-fg: #1a0b3d;
+}
+.shell-page a[data-btn] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.shell-page :is(button, [role='button'], a)[data-btn] {
+  height: 1.875rem;
+  min-height: 0;
+  padding-block: 0;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.shell-page :is(button, [role='button'], a)[data-intent] {
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  /* !important: the stopgap above gives a remote's primary button a violet fill and glow of its own. */
+  box-shadow: none !important;
+  background-image: none;
+  color: var(--intent-fg) !important;
+  background-color: var(--intent-bg) !important;
+  border-color: transparent !important;
+}
+.shell-page :is(button, [role='button'], a)[data-intent='neutral'] {
+  border-color: var(--aura-border, #e6e1ef) !important;
+}
+.shell-page :is(button, [role='button'], a)[data-intent]:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+.shell-page :is(button, [role='button'], a)[data-intent]:disabled {
+  opacity: 0.5;
+}
+.shell-page :is(button, [role='button'], a)[data-intent='danger'] {
+  --intent-fg: var(--intent-danger-fg);
+  --intent-bg: var(--intent-danger-bg);
+}
+.shell-page :is(button, [role='button'], a)[data-intent='success'] {
+  --intent-fg: var(--intent-success-fg);
+  --intent-bg: var(--intent-success-bg);
+}
+.shell-page :is(button, [role='button'], a)[data-intent='warning'] {
+  --intent-fg: var(--intent-warning-fg);
+  --intent-bg: var(--intent-warning-bg);
+}
+.shell-page :is(button, [role='button'], a)[data-intent='info'] {
+  --intent-fg: var(--intent-info-fg);
+  --intent-bg: var(--intent-info-bg);
+}
+.shell-page :is(button, [role='button'], a)[data-intent='primary'] {
+  --intent-fg: var(--intent-primary-fg);
+  --intent-bg: var(--intent-primary-bg);
+}
+.shell-page :is(button, [role='button'], a)[data-intent='neutral'] {
+  --intent-fg: var(--intent-neutral-fg);
+  --intent-bg: var(--intent-neutral-bg);
 }

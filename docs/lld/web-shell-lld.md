@@ -623,6 +623,7 @@ Builder `node:26-bookworm@sha256:…`: `npm ci` with the `npm_token` secret, `np
 | `GET /api/v1/me/session-context` | 401 without a bearer; else slug from the realm, roles `DEV_ROLES` (default `member,tenant_owner`); `read_only: true` when `DEV_TENANT_STATUS=cancelled` |
 | `GET /api/v1/tenants/local-tenant`, `…/seat-usage` | P-1 `Local workspace`, `status` = `DEV_TENANT_STATUS` (default `active`; `trial` adds `trial_ends_at` in 14 days, `cancelled` adds `read_only_until` in 30); P-27 3 of 10 seats |
 | `/api/v1/{workflows,modules,starters,bpmn,connectors}` go to the Workflow Definition Service at `DEV_DEFINITION_URL` (default `http://127.0.0.1:8090`) with identity headers from `DEV_DEFINITION_{TENANT_ID,USER_ID,ROLES,PLAN}` | Proxied to the Workflow Definition Service (dev only) |
+| `/api/v1/{search,answers,sections,extractions,retrieval-sets,classification,required-input-checks,artefacts,generations,collections}` go to Retrieval & Generation at `DEV_LLM_URL` (default `http://127.0.0.1:8080`) with identity headers from `DEV_LLM_{TENANT_ID,USER_ID,ROLES,DEPARTMENTS,PLAN,FEATURE_FLAGS,RESIDENCY_MODE}` | Proxied (dev only); a `text/event-stream` answer is piped as it arrives, and the upstream request is aborted when the browser disconnects |
 | other `/api/*` | 404 problem, or proxied to `DEV_API_URL` (503 problem when unreachable) |
 
 None of it reaches the bundle or the image.

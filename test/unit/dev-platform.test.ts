@@ -200,4 +200,66 @@ describe('dev platform middleware', () => {
     await new Promise((res) => upstream.close(res))
     expect((await get('/api/v1/workflows')).status).toBe(503)
   })
+  it('sends the Retrieval & Generation routes to DEV_LLM_URL with identity headers and pipes event streams as they come', async () => {
+    const seen: Record<string, unknown> = {}
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    let upstreamClosed = false
+    const upstream = createServer((req, res) => {
+      Object.assign(seen, { url: req.url, tenant: req.headers['x-tenant-id'], departments: req.headers['x-departments'], plan: req.headers['x-plan'], flags: req.headers['x-feature-flags'] })
+      if (req.url?.startsWith('/api/v1/answers')) {
+        res.on('close', () => (upstreamClosed = true))
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'content-length': '999' })
+        res.write('event: delta\ndata: {"text":"hi"}\n\n')
+        if (!req.url?.includes('hold')) void gate.then(() => res.end('event: done\ndata: {}\n\n'))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end('{"ok":true}')
+    })
+    await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
+    vi.stubEnv('DEV_LLM_URL', `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`)
+    vi.stubEnv('DEV_LLM_DEPARTMENTS', '11111111-1111-1111-1111-111111111111:manager')
+    await start()
+
+    // JSON route: buffered, headers added, unset ones (flags) not sent.
+    expect((await get('/api/v1/search', { method: 'POST', body: '{}' })).status).toBe(200)
+    expect(seen).toMatchObject({ url: '/api/v1/search', departments: '11111111-1111-1111-1111-111111111111:manager', plan: 'pro' })
+    expect(seen.flags).toBeUndefined()
+    expect(String(seen.tenant)).toMatch(/^[0-9a-f-]{36}$/)
+    // Not an R&G route.
+    expect((await get('/api/v1/searching')).status).toBe(404)
+
+    // Stream route: the first frame reaches the client while the upstream is still open.
+    await new Promise<void>((resolve, reject) => {
+      const req = request(new URL('/api/v1/answers', base), { method: 'POST', agent: false }, (res) => {
+        expect(res.headers['content-type']).toBe('text/event-stream')
+        expect(res.headers['content-length']).toBeUndefined()
+        let got = ''
+        res.setEncoding('utf8')
+        res.on('data', (c: string) => {
+          got += c
+          if (got.includes('event: delta')) {
+            release()
+          }
+          if (got.includes('event: done')) resolve()
+        })
+        res.on('error', reject)
+      })
+      req.on('error', reject)
+      req.end('{}')
+    })
+
+    // Closing the browser side stops the upstream request.
+    upstreamClosed = false
+    const second = request(new URL('/api/v1/answers?hold=1', base), { method: 'POST', agent: false }, (res) => {
+      res.on('data', () => second.destroy())
+      res.on('error', () => undefined)
+    })
+    second.on('error', () => undefined)
+    second.end('{}')
+    await vi.waitFor(() => expect(upstreamClosed).toBe(true))
+    upstream.closeAllConnections()
+    await new Promise((res) => upstream.close(res))
+  })
 })

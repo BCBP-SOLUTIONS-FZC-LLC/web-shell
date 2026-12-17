@@ -8,9 +8,14 @@
 //   "tenant-bcbp", the local Keycloak realm).
 // - /api/v1/{workflows,modules,starters,bpmn,connectors} go to the Workflow Definition Service at
 //   DEV_DEFINITION_URL (default http://127.0.0.1:8090) with identity headers (DEV_DEFINITION_TENANT_ID, _USER_ID, _ROLES, _PLAN).
+// - /api/v1/{search,answers,sections,extractions,retrieval-sets,classification,required-input-checks,artefacts,
+//   generations,collections} go to Retrieval & Generation at DEV_LLM_URL (default http://127.0.0.1:8080) with identity
+//   headers (DEV_LLM_TENANT_ID, _USER_ID, _ROLES, _DEPARTMENTS, _PLAN, _FEATURE_FLAGS, _RESIDENCY_MODE). Its
+//   text/event-stream answers are piped, not buffered.
 // - /otel accepts and drops telemetry.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
 import { PlatformProblemTypes } from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import { mockProblem } from '@bcbp-solutions-fzc-llc/frontend-sdk/testing'
 
@@ -30,16 +35,31 @@ function sendProblem(res, type, extra) {
 
 const DEFINITION_PATH = /^\/api\/v1\/(workflows|modules|starters|bpmn|connectors)(\/|$)/
 
+const LLM_PATH =
+  /^\/api\/v1\/(search|answers|sections|extractions|retrieval-sets|classification|required-input-checks|artefacts|generations|collections)(\/|$)/
+
 async function proxy(req, res, upstream, extraHeaders = {}) {
   const chunks = []
   for await (const c of req) chunks.push(c)
+  // Aborted when the browser closes the connection, so a cancelled stream stops upstream too.
+  const abort = new AbortController()
+  res.on('close', () => abort.abort())
   const r = await fetch(new URL(req.url, upstream), {
     method: req.method,
     headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'host')), ...extraHeaders },
     ...(chunks.length ? { body: Buffer.concat(chunks) } : {}),
+    signal: abort.signal,
   })
   res.statusCode = r.status
-  r.headers.forEach((v, k) => res.setHeader(k, v))
+  // fetch has decoded the body: the upstream's length and encoding no longer describe it.
+  r.headers.forEach((v, k) => {
+    if (k !== 'content-length' && k !== 'content-encoding') res.setHeader(k, v)
+  })
+  if ((r.headers.get('content-type') ?? '').startsWith('text/event-stream') && r.body) {
+    res.flushHeaders()
+    Readable.fromWeb(r.body).on('error', () => res.end()).pipe(res)
+    return
+  }
   res.end(Buffer.from(await r.arrayBuffer()))
 }
 
@@ -48,6 +68,7 @@ export function devPlatformMiddleware(root) {
   const local = (file) => readFileSync(join(root, 'config', file), 'utf8')
   const upstream = process.env.DEV_API_URL
   const definitionUpstream = process.env.DEV_DEFINITION_URL ?? 'http://127.0.0.1:8090'
+  const llmUpstream = process.env.DEV_LLM_URL ?? 'http://127.0.0.1:8080'
   const realm = process.env.DEV_REALM ?? 'tenant-bcbp'
   const billingMock = process.env.DEV_BILLING_MOCK
   // DEV_OPERATOR=1: the operator deployment's config and manifest (the `operator` remote only, on :5009).
@@ -72,6 +93,22 @@ export function devPlatformMiddleware(root) {
         'x-plan': process.env.DEV_DEFINITION_PLAN ?? 'pro',
       }
       proxy(req, res, definitionUpstream, headers).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
+      return
+    }
+    // Retrieval & Generation. As above, the identity headers stand in for the gateway; without x-departments it
+    // resolves no tender scope and answers 404. Its event streams are piped through (see proxy).
+    if (LLM_PATH.test(path)) {
+      const headers = {
+        'x-tenant-id': process.env.DEV_LLM_TENANT_ID ?? '7ca648b2-b432-4744-884c-35fd556a310c',
+        'x-user-id': process.env.DEV_LLM_USER_ID ?? '4da18bde-7244-47ac-986c-665cd42caaaa',
+        'x-tenant-roles': process.env.DEV_LLM_ROLES ?? 'tenant_admin',
+        'x-departments': process.env.DEV_LLM_DEPARTMENTS ?? '',
+        'x-plan': process.env.DEV_LLM_PLAN ?? 'pro',
+        'x-feature-flags': process.env.DEV_LLM_FEATURE_FLAGS ?? '',
+        'x-residency-mode': process.env.DEV_LLM_RESIDENCY_MODE ?? '',
+      }
+      for (const k of Object.keys(headers)) if (headers[k] === '') delete headers[k]
+      proxy(req, res, llmUpstream, headers).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
       return
     }
     if (upstream) {
