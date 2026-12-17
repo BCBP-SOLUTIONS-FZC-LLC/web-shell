@@ -68,7 +68,7 @@ The preset owns: container `shell`, `var` library, strict singletons (`react`, `
 
 | Location | Cache | Missing |
 |---|---|---|
-| every response | gzip; `nosniff`, Referrer-Policy, `X-Frame-Options: DENY`, COOP, Permissions-Policy (`add_header_inherit merge`); `server_tokens off` | — |
+| every response | gzip; `nosniff`, Referrer-Policy, `X-Frame-Options: DENY`, COOP, CORP, Permissions-Policy (`add_header_inherit merge`); `server_tokens off` | — |
 | `/\.` (dotfiles) | — | 404 |
 | `/healthz` | — | constant `ok` |
 | `/config/runtime.json`, `/remotes/manifest.json`, `/version.json`, `/index.html` | `no-cache` | 404 |

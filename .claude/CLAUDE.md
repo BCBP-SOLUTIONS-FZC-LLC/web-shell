@@ -24,7 +24,7 @@ npm run lint              # ESLint + platform rules (CI: --max-warnings 0)
 npm run arch-lint         # component boundaries, .dependency-cruiser.cjs (like go-arch-lint)
 npm run typecheck         # tsc over src/ and test/
 npm test                  # Vitest: unit, integration, e2e
-npm run test:ci           # + coverage gate 95% (100% today)
+npm run test:ci           # + coverage gate 95% (99.6% today)
 npm run build             # tsc + rsbuild build
 npm run budget            # bundle size budget, after a build
 npm run metrics-check     # observability standard for metrics in src/ (docs/observability.md)
@@ -53,6 +53,7 @@ Run one test: `npx vitest run test/e2e/shell.test.tsx -t "Sign out"`. Full list:
 - **No dead or invented links.** Help and legal URLs live only in `src/shared/constants/links.ts` and render only when set; never guess an official URL.
 - **nginx SPA rule:** only extension-less paths get `index.html`; `/api`, `/otel`, `/csp-report`, `/config`, `/remotes`, `/assets` and any missing file with an extension stay 404. Unhashed files are `no-cache`, `/assets/` immutable. Change `test/smoke/deployment.test.ts` with it.
 - **SDK upgrades:** all three packages together, exact pins, **shell before remotes** (a remote must not be built against a newer SDK than the shell's), unless the release changes the shell–remote contract (alpha.4): then they deploy together. Run `npm run test-contract` against the dashboard's build. Add a CHANGELOG entry.
+- **Workflow actions are pinned by commit SHA** (`uses: owner/repo@<40 hex> # vX.Y.Z`); Dependabot bumps both. A new action is added the same way.
 - **Registry token never in an image layer** (BuildKit secret `npm_token`). Dockerfile `FROM` lines stay digest-pinned.
 - **Sibling repos are read-only from here:** `../mfe-dashboard` (another session/team owns it) and `../../../XPertSharedLib/react/platform-reactcommon`. Read them; change them in their own PRs.
 - **Diagrams:** edit `docs/architecture/mermaid/*.mmd` and keep the block under its `> Source:` line in `ARCHITECTURE.md` identical (the post-edit hook checks).

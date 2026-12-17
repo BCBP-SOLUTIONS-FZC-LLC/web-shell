@@ -295,6 +295,7 @@ describe(`web-shell smoke (${mode}, ${baseUrl})`, () => {
         expect(r.headers.get('referrer-policy'), where(r, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin')
         expect(r.headers.get('x-frame-options'), where(r, 'X-Frame-Options')).toBe('DENY')
         expect(r.headers.get('cross-origin-opener-policy'), where(r, 'Cross-Origin-Opener-Policy')).toBe('same-origin')
+        expect(r.headers.get('cross-origin-resource-policy'), where(r, 'Cross-Origin-Resource-Policy')).toBe('same-origin')
         expect(r.headers.get('server') ?? '', where(r, 'Server')).not.toMatch(/\d/)
       },
     )

@@ -38,6 +38,10 @@ const DEFINITION_PATH = /^\/api\/v1\/(workflows|modules|starters|bpmn|connectors
 const LLM_PATH =
   /^\/api\/v1\/(search|answers|sections|extractions|retrieval-sets|classification|required-input-checks|artefacts|generations|collections)(\/|$)/
 
+// The headers a gateway sets after it has resolved the caller. A browser must never choose them: when the proxy adds
+// identity headers, the ones the browser sent are dropped first (the others come from DEV_*_ env, or are not sent).
+const IDENTITY_HEADER = /^x-(tenant-id|user-id|tenant-roles|departments|plan|feature-flags|residency-mode)$/
+
 async function proxy(req, res, upstream, extraHeaders = {}) {
   const chunks = []
   for await (const c of req) chunks.push(c)
@@ -46,7 +50,12 @@ async function proxy(req, res, upstream, extraHeaders = {}) {
   res.on('close', () => abort.abort())
   const r = await fetch(new URL(req.url, upstream), {
     method: req.method,
-    headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'host')), ...extraHeaders },
+    headers: {
+      ...Object.fromEntries(
+        Object.entries(req.headers).filter(([k]) => k !== 'host' && !(Object.keys(extraHeaders).length && IDENTITY_HEADER.test(k))),
+      ),
+      ...extraHeaders,
+    },
     ...(chunks.length ? { body: Buffer.concat(chunks) } : {}),
     signal: abort.signal,
   })
