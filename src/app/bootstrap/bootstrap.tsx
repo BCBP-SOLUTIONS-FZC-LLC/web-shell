@@ -14,6 +14,7 @@ import {
   isRemoteKilled,
   runtimeConfigFlagProvider,
   sessionContextFlagProvider,
+  getFlag,
   setFlagProvider,
 } from '@bcbp-solutions-fzc-llc/frontend-sdk/flags'
 import {
@@ -44,6 +45,12 @@ import { keepSharedTheme } from '../../infrastructure/storage/sharedTheme'
 import { upgradeWelcomeStorage } from '../../infrastructure/storage/upgradeWelcome'
 import { sidebarPreferenceStorage } from '../../infrastructure/storage/sidebarPreference'
 import { loadWorkspaceStatus } from '../../application/use-cases/loadWorkspaceStatus'
+import { pollUnreadCount } from '../../application/use-cases/pollUnreadCount'
+import { unreadCountSource } from '../../infrastructure/api/notifications'
+import { createWebPush, type WebPush } from '../../application/use-cases/webPush'
+import { pushDeviceApi } from '../../infrastructure/api/pushDevices'
+import { webPushBrowser } from '../../infrastructure/push/webPush'
+import { pushDeviceStorage } from '../../infrastructure/storage/pushDevice'
 import { readOnlyUntil, recentlyUpgraded, workspaceBanners } from '../../domain/rules/workspaceBanners'
 import { isPageWorkspace } from '../../domain/rules/workspaceAccess'
 import { passwordResetUrl } from '../../infrastructure/auth/passwordReset'
@@ -95,6 +102,13 @@ function credentialsFor(w: Workspace): { prompt?: 'login' } {
 
 /** How often the banners are worked out again from the loaded P-1 and P-27 (the trial's days left). */
 const BANNER_REFRESH_MS = 3_600_000
+/** The bell's unread count is asked again every minute while the tab is visible; a failing call backs off to 5 minutes. */
+const UNREAD_POLL_MS = 60_000
+const UNREAD_MAX_BACKOFF_MS = 300_000
+/** The runtime-config flag that turns the bell's unread count off in an environment without notification-api. */
+const NOTIFICATIONS_FLAG = 'shell.notifications'
+/** The runtime-config flag with the environment's VAPID public key; without it the bell offers no Web Push. */
+const VAPID_FLAG = 'push.vapidPublicKey'
 /**
  * The session context (P-35) is asked again when the page gets focus, at most this often, so a role or
  * plan change made elsewhere (another tab, another admin) reaches the hints without a reload.
@@ -256,7 +270,14 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   // The boot steps stop on any of them: nothing may mount, cover the screen that is up, or keep working
   // for an app that is gone (the hourly banner refresh).
   const stopped = () => signedOut() || expired || refused
+  // Web Push (below), set when the environment has a VAPID key. A session the shell did not end itself (an expiry,
+  // a sign-out in another tab) leaves the browser's push subscription behind: it is dropped here, so the next
+  // user of a shared device gets none of this user's notifications. The token is gone by then, so notification-api
+  // is not told (its record goes stale and is removed when the push service refuses it); a sign-out through the
+  // bell's menu removes the device first (App.tsx).
+  const pushHolder: { webPush?: WebPush } = {}
   idp.subscribe((s) => {
+    if (s.status === 'expired' || (s.status === 'anonymous' && s.reason === 'signed-out')) void pushHolder.webPush?.disable()
     // Expiry happens only during use. Never redirect on our own; the user clicks "Sign in".
     // A refusal screen stays: "Session ended" over it would sign in again to the same session (a foreign
     // trial one, say), and the screen's own Sign out and Switch already ask for credentials.
@@ -480,7 +501,39 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       showUpgradeWelcome(status.tenant.name)
     }
   }
-  const startNotices = () => void loadNotices().catch((error: unknown) => getLogger().warn('workspace status unavailable', { error }))
+  // The bell's unread count (notification-api), polled once per page while the tab is visible; undefined until the
+  // first answer, and kept when a later call fails.
+  const unread = createStore<number | undefined>(undefined)
+  let unreadStarted = false
+  const startUnread = () => {
+    if (unreadStarted || !context.get() || !getFlag(NOTIFICATIONS_FLAG, true)) return
+    unreadStarted = true
+    let warned = false
+    pollUnreadCount(unreadCountSource, {
+      intervalMs: UNREAD_POLL_MS,
+      maxBackoffMs: UNREAD_MAX_BACKOFF_MS,
+      signal: signedOutDuringBoot.signal,
+      visible: () => document.visibilityState === 'visible',
+      onVisibilityChange: (listener) => {
+        document.addEventListener('visibilitychange', listener)
+        return () => document.removeEventListener('visibilitychange', listener)
+      },
+      onCount: (count) => unread.set(count),
+      onError: (error) => {
+        if (warned) return
+        warned = true
+        getLogger().warn('unread notifications unavailable', { error })
+      },
+    })
+  }
+  // Web Push is offered only where the environment has a VAPID key, and works only after the user's click.
+  const vapidPublicKey = getFlag(VAPID_FLAG, '')
+  const webPush = vapidPublicKey ? createWebPush({ api: pushDeviceApi, browser: webPushBrowser, store: pushDeviceStorage, vapidPublicKey }) : undefined
+  pushHolder.webPush = webPush
+  const startNotices = () => {
+    startUnread()
+    void loadNotices().catch((error: unknown) => getLogger().warn('workspace status unavailable', { error }))
+  }
 
   let basename = routerBasename()
   const render = () => {
@@ -492,7 +545,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       <StrictMode>
         <ShellRoot context={context} shell={shell}>
           {/* Keyed by the basename: a router whose basename changes is a new router. */}
-          <App key={base ?? '/'} {...(base ? { basename: base } : {})} onRouter={onRouter} notices={notices} remotes={servedRemotes()} sidebar={sidebarPreferenceStorage} />
+          <App key={base ?? '/'} {...(base ? { basename: base } : {})} onRouter={onRouter} notices={notices} unread={unread} {...(webPush ? { push: webPush } : {})} remotes={servedRemotes()} sidebar={sidebarPreferenceStorage} />
         </ShellRoot>
       </StrictMode>,
     )

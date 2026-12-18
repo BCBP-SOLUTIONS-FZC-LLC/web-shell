@@ -16,6 +16,51 @@ describe('AppTopBar', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('shows the unread count on the bell, 99+ above 99, and nothing at 0 or unknown', () => {
+    const { rerender } = render(<AppTopBar {...props()} unread={7} />)
+    const bell = screen.getByRole('button', { name: /Notifications/ })
+    expect(bell).toHaveTextContent('7')
+    expect(bell).toHaveTextContent('7 unread')
+    rerender(<AppTopBar {...props()} unread={120} />)
+    expect(screen.getByRole('button', { name: /Notifications/ })).toHaveTextContent('99+')
+    rerender(<AppTopBar {...props()} unread={0} />)
+    expect(screen.getByRole('button', { name: /Notifications/ })).not.toHaveTextContent('unread')
+    rerender(<AppTopBar {...props()} />)
+    expect(screen.getByRole('button', { name: /Notifications/ })).not.toHaveTextContent('unread')
+  })
+
+  it('offers Web Push in the bell only when given, turns it on and off, and says when it is blocked', async () => {
+    let state: 'off' | 'on' | 'blocked' | 'unsupported' = 'off'
+    const push = { state: () => state, enable: vi.fn(async () => void (state = 'on')), disable: vi.fn(async () => void (state = 'off')) }
+    render(<AppTopBar {...props()} push={push} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on push notifications' }))
+    expect(push.enable).toHaveBeenCalledOnce()
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn off push notifications' }))
+    expect(push.disable).toHaveBeenCalledOnce()
+    await screen.findByRole('button', { name: 'Turn on push notifications' })
+  })
+
+  it('shows a failed push change, a blocked note, and no push control when unsupported or not given', async () => {
+    const failing = { state: () => 'off' as const, enable: vi.fn(async () => Promise.reject(new Error('x'))), disable: vi.fn() }
+    const { unmount } = render(<AppTopBar {...props()} push={failing} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on push notifications' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not change push notifications')
+    unmount()
+    const blocked = render(<AppTopBar {...props()} push={{ state: () => 'blocked', enable: vi.fn(), disable: vi.fn() }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(screen.getByText(/blocked in this browser/)).toBeInTheDocument()
+    blocked.unmount()
+    const none = render(<AppTopBar {...props()} push={{ state: () => 'unsupported', enable: vi.fn(), disable: vi.fn() }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(screen.queryByText(/push notifications/i)).toBeNull()
+    none.unmount()
+    render(<AppTopBar {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(screen.queryByText(/push notifications/i)).toBeNull()
+  })
+
   it('opens the user menu, follows My account inside the shell, and signs out', () => {
     const p = props()
     render(<AppTopBar {...p} />)

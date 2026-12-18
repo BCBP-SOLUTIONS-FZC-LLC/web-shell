@@ -3,6 +3,13 @@ import { useShellText } from '../../shared/i18n'
 import { AccountIcon, BellIcon, SettingsIcon, SidebarToggleIcon, SignOutIcon, ThemeIcon } from '../components/Icons'
 import type { FrameLink } from './AppSidebar'
 
+/** What the bell's popover needs for Web Push (the use case's shape, so presentation imports no application code). */
+export interface PushControl {
+  state(): 'unsupported' | 'blocked' | 'off' | 'on'
+  enable(): Promise<unknown>
+  disable(): Promise<unknown>
+}
+
 export interface AppTopBarProps {
   user?: { name?: string | undefined; email?: string | undefined } | undefined
   /** "My account", when the remote is served. */
@@ -13,6 +20,10 @@ export interface AppTopBarProps {
   onSignOut(): void
   /** Collapses or expands the sidebar. */
   onToggleSidebar(): void
+  /** Unread notifications (notification-api); the bell shows a badge when above 0, nothing while unknown. */
+  unread?: number | undefined
+  /** Web Push opt-in, when the environment has a VAPID key: the popover offers a button to turn it on or off. */
+  push?: PushControl | undefined
 }
 
 type ThemeMode = 'theme-1' | 'theme-2' | 'theme-3' | 'theme-4' | 'theme-5'
@@ -62,7 +73,7 @@ const ITEM =
  * notifications bell and the user's avatar, which opens the user's details (name, email), My account, Theme mode,
  * Settings and Sign out. The theme is the page's `data-theme`, which the shell already keeps for every remote.
  */
-export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onToggleSidebar }: AppTopBarProps) {
+export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onToggleSidebar, unread, push }: AppTopBarProps) {
   const text = useShellText()
   const menuId = useId()
   const bellId = useId()
@@ -70,6 +81,9 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
   // Which popover is open: only one at a time.
   const [shown, setShown] = useState<'bell' | 'user' | undefined>(undefined)
   const [theme, setTheme] = useState(currentTheme)
+  const [pushState, setPushState] = useState(() => push?.state())
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushFailed, setPushFailed] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   // A user the SDK has but whose token carries neither a name nor an email (a profile IAM has not made yet) still gets
   // the menu, labelled by "My account": Sign out and Theme mode must not vanish with the profile.
@@ -94,6 +108,19 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
   const chooseTheme = (mode: ThemeMode) => {
     applyTheme(mode)
     setTheme(mode)
+  }
+  const togglePush = async () => {
+    if (!push || pushBusy) return
+    setPushBusy(true)
+    setPushFailed(false)
+    try {
+      await (pushState === 'on' ? push.disable() : push.enable())
+    } catch {
+      setPushFailed(true)
+    } finally {
+      setPushState(push.state())
+      setPushBusy(false)
+    }
   }
   const openAccount = (e: MouseEvent<HTMLAnchorElement>, to: string) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -121,10 +148,21 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
           aria-expanded={shown === 'bell'}
           aria-controls={bellId}
           onClick={() => setShown(shown === 'bell' ? undefined : 'bell')}
-          className="rounded-full p-2 text-[color:var(--chrome-bar-fg)] hover:bg-[var(--chrome-bar-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]"
+          className="relative rounded-full p-2 text-[color:var(--chrome-bar-fg)] hover:bg-[var(--chrome-bar-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--chrome-accent)]"
         >
           <BellIcon />
           <span className="sr-only">{text('app.frame.notifications')}</span>
+          {unread ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="absolute end-0 top-0 flex min-w-4 items-center justify-center rounded-full bg-[var(--chrome-accent)] px-1 text-[10px] font-bold leading-4 text-white"
+              >
+                {unread > 99 ? '99+' : unread}
+              </span>
+              <span className="sr-only">{text('app.frame.unreadNotifications', { count: String(unread) })}</span>
+            </>
+          ) : null}
         </button>
         <button
           type="button"
@@ -139,7 +177,25 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
         {shown === 'bell' ? (
           <div id={bellId} className={`${POPOVER} w-72 p-4 text-sm`}>
             <p className="font-semibold text-[color:var(--chrome-text)]">{text('app.frame.notifications')}</p>
-            <p className="mt-1 text-[color:var(--chrome-muted)]">{text('app.frame.noNotifications')}</p>
+            <p className="mt-1 text-[color:var(--chrome-muted)]">
+              {unread ? text('app.frame.unreadNotifications', { count: String(unread) }) : text('app.frame.noNotifications')}
+            </p>
+            {push && pushState && pushState !== 'unsupported' ? (
+              <div className="mt-3 border-t border-[color:var(--chrome-edge)] pt-3">
+                {pushState === 'blocked' ? (
+                  <p className="text-xs text-[color:var(--chrome-muted)]">{text('app.frame.pushBlocked')}</p>
+                ) : (
+                  <button type="button" disabled={pushBusy} onClick={() => void togglePush()} className={`${ITEM} px-0 font-medium`}>
+                    {pushState === 'on' ? text('app.frame.pushOff') : text('app.frame.pushOn')}
+                  </button>
+                )}
+                {pushFailed ? (
+                  <p role="alert" className="mt-1 text-xs text-[color:var(--chrome-muted)]">
+                    {text('app.frame.pushFailed')}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
         {open ? (

@@ -455,6 +455,10 @@ Vitest uses happy-dom and Testing Library. `vitest.config.ts` defines `__ENVIRON
 
 ---
 
+## Notifications
+
+In-app notifications are served by `notification-api`. The notification bell in the shell shows the unread count from `GET /api/v1/notifications/unread-count` (a badge above 0, `99+` above 99). The full inbox lives in the `mfe-me` remote at `/t/<slug>/me/notifications/inbox`. The event types `mfe-me` offers for preferences are the flag `me.notifications.eventTypes` of the runtime config, and must be codes of the `notification-common` catalog (for example `work.tender_received, work.task_assigned, work.sla_warning`). Web Push is opt-in: when the runtime flag `push.vapidPublicKey` holds the environment's VAPID public key, the bell's popover offers "Turn on push notifications". Only that click asks the browser for permission, registers the shell's service worker (`/sw.js`, which only shows pushes and opens the app on a click; the CSP needs `worker-src 'self'`) and registers the browser with `POST /api/v1/push-devices` (`platform: "web"`, the subscription endpoint as `token`, its keys in `metadata.keys`). "Turn off" and the shell's Sign out call `DELETE /api/v1/push-devices/:id` and drop the subscription. When the session ends another way (idle timeout, another tab) the token is already gone, so only the browser's subscription is dropped; notification-api's record goes stale and is removed when the push service refuses it.
+
 ## Configuration
 
 ### Runtime (`/config/runtime.json`)
@@ -659,6 +663,13 @@ Plus, until CloudFront: `nginx/security.d/csp.conf.example` (with that environme
 ## Cross-service dependencies
 
 ### 1. Synchronous outbound calls (the browser → other services)
+
+#### notification-api (through the SDK's `ApiClient`)
+
+| Call | When |
+|---|---|
+| `POST /api/v1/push-devices`, `DELETE /api/v1/push-devices/:id` | Only after the user turns push on or off in the bell, and on Sign out; only where `push.vapidPublicKey` is set |
+| `GET /api/v1/notifications/unread-count` (Bearer token; the gateway adds the identity headers) | The bell's badge: at once when the app mounts, then every 60 s while the tab is visible and when it becomes visible again. A failing call keeps the last count and waits twice as long (up to 5 min). Off with runtime flag `shell.notifications: false`. |
 
 #### Keycloak (through the SDK)
 

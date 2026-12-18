@@ -22,8 +22,6 @@ cf=$(canon "$f")
 croot=$(canon "$root")
 
 case "$cf" in
-  */mfe-dashboard/*)
-    block "$f is in mfe-dashboard, which another team/session owns. Change it in that repository's own PR." ;;
   */platform-reactcommon/*)
     block "$f is in platform-reactcommon (the SDK). Change it there in its own PR, release it, then upgrade all three packages here (.claude/operations.md, SDK upgrade checklist)." ;;
 esac

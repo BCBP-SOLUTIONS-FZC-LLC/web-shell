@@ -39,6 +39,8 @@ export interface AppSidebarProps {
   links: readonly FrameLink[]
   /** The Admin entry point, when the user may administer the workspace and the remote is served. */
   admin?: FrameLink | undefined
+  /** Plan & Billing, when the user may read billing and the remote is served. */
+  billing?: FrameLink | undefined
   /** The workspace's name (IAM P-1), else its slug. */
   workspace?: string | undefined
   /** Follows a link inside the shell (no page load). */
@@ -78,6 +80,19 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   'admin.groupMappings': GroupMappingsIcon,
   'admin.settings': SettingsIcon,
   'admin.audit': AuditIcon,
+  billing: SettingsIcon,
+  'billing.plan': TendersListIcon,
+  'billing.usage': AuditIcon,
+  'billing.seats': UsersIcon,
+  'billing.addons': ModulesIcon,
+  'billing.invoices': InboxIcon,
+  'billing.history': AuditIcon,
+  'billing-operator': SettingsIcon,
+  'billing-operator.shortfalls': InboxIcon,
+  'billing-operator.reconciliation': AuditIcon,
+  'billing-operator.priceBook': TendersListIcon,
+  'billing-operator.certifications': UsersIcon,
+  'billing-operator.reports': ModulesIcon,
   // The operator deployment's menu and its sub-menu (OperatorApp), with existing icons.
   operator: AdminIcon,
   'operator.tenants': TendersIcon,
@@ -111,6 +126,7 @@ const PILL =
 export function AppSidebar({
   links,
   admin,
+  billing,
   workspace,
   onNavigate,
   topBarRef,
@@ -306,14 +322,14 @@ export function AppSidebar({
         {/* The sections, with Admin in the same list. */}
         <nav
           aria-label={text('app.frame.nav')}
-          className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-3"
+          className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-12 pt-3"
         >
           <p
             className={`px-5 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider ${MUTED} ${collapsed ? 'lg:hidden!' : ''}`}
           >
             {text('app.frame.menu')}
           </p>
-          <ul className="space-y-1">{(admin ? [...links, admin] : links).map(item)}</ul>
+          <ul className="space-y-1">{[...links, ...(billing ? [billing] : []), ...(admin ? [admin] : [])].map(item)}</ul>
         </nav>
       </aside>
     </>

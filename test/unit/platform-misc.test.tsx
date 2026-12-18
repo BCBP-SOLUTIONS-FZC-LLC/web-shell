@@ -108,9 +108,23 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
   it('gives tenant owners everything tenant admins get, plus the owner-only rights', () => {
     expect(permissions.tenant_owner).toEqual(expect.arrayContaining([...permissions.tenant_admin]))
     expect(permissions.tenant_owner.filter((p) => !permissions.tenant_admin.includes(p)).sort()).toEqual([
+      'cancel:subscription',
+      'change:plan',
       'manage:admin-roles',
+      'manage:payment-method',
       'manage:tenant-settings',
     ])
+  })
+
+  // Billing rights are the Commercial product's, not IAM's: a tenant admin reads billing, an owner also changes it, a
+  // member has none, and none of them is an IAM admin grant (mfe-admin must not treat them as `/admin` access).
+  it('grants billing by role and keeps it out of the IAM admin grants', () => {
+    const billing = ['read:billing', 'download:invoices', 'manage:subscription', 'change:plan', 'cancel:subscription', 'manage:payment-method']
+    expect(permissions.member.filter((p) => billing.includes(p))).toEqual([])
+    expect(permissions.tender_admin.filter((p) => billing.includes(p))).toEqual([])
+    expect(permissions.tenant_admin.filter((p) => billing.includes(p)).sort()).toEqual(['download:invoices', 'manage:subscription', 'read:billing'])
+    expect(permissions.tenant_owner.filter((p) => billing.includes(p)).sort()).toEqual([...billing].sort())
+    for (const p of billing) expect(ADMIN_PERMISSIONS).not.toContain(p)
   })
 
   // IAM screen spec v0.1 §4.3 (the UI may grant less than IAM, never more).

@@ -74,15 +74,15 @@ export function devPlatformMiddleware(root) {
       proxy(req, res, definitionUpstream, headers).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
       return
     }
-    if (upstream) {
-      // The platform has no 502 problem type: an unreachable upstream answers 503, as a gateway would.
-      proxy(req, res, upstream).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
-      return
-    }
     // Plan & Billing (mfe-billing): DEV_BILLING_MOCK, the remote's own mock (`npm run dev:mock` there, MOCK_PORT=8091
     // because :8090 is the Workflow Definition Service). Its tenant routes and the operator console's go to it.
     if (billingMock && (/^\/api\/v1\/tenants\/[^/]+\/(subscription|entitlements|usage|invoices|payment-methods|token-packs|token-addons|billing-contact)/.test(path) || path.startsWith('/api/v1/operator/'))) {
       proxy(req, res, billingMock).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
+      return
+    }
+    if (upstream) {
+      // The platform has no 502 problem type: an unreachable upstream answers 503, as a gateway would.
+      proxy(req, res, upstream).catch((e) => sendProblem(res, PlatformProblemTypes.ServiceUnavailable, { detail: String(e) }))
       return
     }
     if (path === '/api/v1/public/tenants/resolve') {

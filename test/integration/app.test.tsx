@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import en from '../../src/shared/i18n/en.json'
 
@@ -403,6 +403,39 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(nav().queryByRole('button', { name: 'Admin' })).toBeNull()
   })
 
+  it('shows Plan & Billing only to a user who may read billing, and only when mfe-billing is served', () => {
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    const withBilling = new Set([...ALL, 'billing'])
+    const { rerender } = render(<App basename="/t/acme" remotes={withBilling} />)
+    expect(nav().queryByRole('button', { name: 'Plan & Billing' })).toBeNull()
+    expect(permissionAsked).toHaveBeenCalledWith('read:billing')
+    frame.admin = true
+    rerender(<App basename="/t/acme" remotes={withBilling} />)
+    expect(nav().getByRole('button', { name: 'Plan & Billing' })).toHaveAttribute('aria-expanded', 'false')
+    rerender(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().queryByRole('button', { name: 'Plan & Billing' })).toBeNull()
+  })
+
+  it('draws Plan & Billing\'s pages as a tree while a billing page is open, and marks Plan only on /billing itself', () => {
+    frame.admin = true
+    const remotes = new Set([...ALL, 'billing'])
+    window.history.replaceState({}, '', '/t/acme/billing/seats')
+    const { unmount } = render(<App basename="/t/acme" remotes={remotes} />)
+    expect(nav().getByRole('button', { name: 'Plan & Billing' })).toHaveAttribute('aria-expanded', 'true')
+    expect(nav().getByRole('link', { name: 'Seats' })).toHaveAttribute('href', '/t/acme/billing/seats')
+    expect(nav().getByRole('link', { name: 'Seats' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'Plan' })).toHaveAttribute('href', '/t/acme/billing')
+    expect(nav().getByRole('link', { name: 'Plan' })).not.toHaveAttribute('aria-current')
+    for (const [name, href] of [['Usage', '/billing/usage'], ['Add-ons', '/billing/add-ons'], ['Invoices', '/billing/invoices'], ['History', '/billing/history']]) {
+      expect(nav().getByRole('link', { name: name! })).toHaveAttribute('href', `/t/acme${href}`)
+    }
+    unmount()
+    window.history.replaceState({}, '', '/t/acme/billing')
+    render(<App basename="/t/acme" remotes={remotes} />)
+    expect(nav().getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getByRole('link', { name: 'Seats' })).not.toHaveAttribute('aria-current')
+  })
+
   it('draws Admin\'s sections as a tree under it while an admin page is open, and nowhere else', () => {
     frame.admin = true
     window.history.replaceState({}, '', '/t/acme/dashboard')
@@ -727,6 +760,23 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
   })
 
 
+
+  it('removes the push device before it signs out, and signs out even if that fails', async () => {
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    const order: string[] = []
+    frame.signOut.mockImplementation(async () => void order.push('signOut'))
+    const push = { state: () => 'on' as const, enable: vi.fn(), disable: vi.fn(async () => void order.push('disable')) }
+    const { unmount } = render(<App basename="/t/acme" push={push} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(order).toEqual(['disable', 'signOut']))
+    unmount()
+    const failing = { state: () => 'on' as const, enable: vi.fn(), disable: vi.fn(async () => Promise.reject(new Error('down'))) }
+    render(<App basename="/t/acme" push={failing} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(order).toEqual(['disable', 'signOut', 'signOut']))
+  })
 
   it("opens My account again from the top bar's menu while already in it (the section remounts)", () => {
     window.history.replaceState({}, '', '/t/acme/me/profile')

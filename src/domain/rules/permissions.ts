@@ -38,8 +38,11 @@ const TENDER_ADMIN: readonly Permission[] = [
   'read:workflows',
   'start:workflows',
 ]
+const BILLING_ADMIN: readonly Permission[] = ['read:billing', 'download:invoices', 'manage:subscription']
+const BILLING_OWNER: readonly Permission[] = ['change:plan', 'cancel:subscription', 'manage:payment-method']
 const TENANT_ADMIN: readonly Permission[] = [
   ...TENDER_ADMIN,
+  ...BILLING_ADMIN,
   'manage:members',
   'manage:sso',
   'manage:delegation-policy',
@@ -50,7 +53,7 @@ const TENANT_ADMIN: readonly Permission[] = [
 ]
 // The signup owner usually holds tenant_owner without tenant_admin, so the owner gets every admin
 // right plus the owner-only ones.
-const TENANT_OWNER: readonly Permission[] = [...TENANT_ADMIN, 'manage:admin-roles', 'manage:tenant-settings']
+const TENANT_OWNER: readonly Permission[] = [...TENANT_ADMIN, 'manage:admin-roles', 'manage:tenant-settings', ...BILLING_OWNER]
 
 export const permissions: Record<Role, readonly Permission[]> = {
   member: MEMBER,
@@ -61,7 +64,7 @@ export const permissions: Record<Role, readonly Permission[]> = {
 
 /** IAM's admin grants in this map: the rights mfe-admin's screens (`/admin/*`) are for. */
 const WORKFLOW_ADMIN: readonly Permission[] = ['manage:workflow-runs', 'manage:workflows', 'manage:connector-credentials']
-export const ADMIN_PERMISSIONS: readonly Permission[] = TENANT_OWNER.filter((p) => !TENDER_ADMIN.includes(p) && !WORKFLOW_ADMIN.includes(p))
+export const ADMIN_PERMISSIONS: readonly Permission[] = TENANT_OWNER.filter((p) => !TENDER_ADMIN.includes(p) && !WORKFLOW_ADMIN.includes(p) && !BILLING_ADMIN.includes(p) && !BILLING_OWNER.includes(p))
 
 /** What shows the Workflows entry in the sidebar: the designer's read access (a member has none). */
 export const WORKFLOWS_ENTRY = { action: 'read', resource: 'workflows' } as const

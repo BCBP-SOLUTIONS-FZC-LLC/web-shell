@@ -2,6 +2,7 @@
 
 This document describes the internal structure, dependency direction, browser flows, data, caching, observability, security and deployment of `web-shell`.
 
+
 `web-shell` is a **private Rsbuild application** (`github.com/BCBP-SOLUTIONS-FZC-LLC/web-shell`, Node.js 26, React 19.3) built on the platform SDK (`@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.11`). The npm package name is `web-shell` and `"private": true`. Nothing installs it. What ships is a static bundle: the SDK bootstrap, the sign-in and session screens, and a Module Federation host (`shell`) that renders the `dashboard`, `tenders`, `drafting`, `workflows`, `admin` and `me` remotes beside its sidebar. The production process is nginx on port **8080**, uid **101**. There is no API server, database, or message bus in this repository.
 
 Current release: `v0.6.0` (SDK alpha.11; the light shell and themes, the operator deployment); `v0.5.0` (SDK alpha.10; the header, IAM's workspace screens, live roles; routes for six remotes) is its rollback; `v0.4.0`, `v0.3.0`, `v0.2.0` and `v0.1.0` (remote `app2`) are superseded. `package.json` `version` matches the latest tag. Image tags, the SemVer contract, and how to cut a release are in [VERSIONING.md](./VERSIONING.md).
@@ -10,6 +11,7 @@ Current release: `v0.6.0` (SDK alpha.11; the light shell and themes, the operato
 |---|---|
 | The SDK start-up sequence, the sign-in page (email, workspace name or URL), the session screens | Passwords, MFA, registration, token issuance (Keycloak). PKCE, token handling, refresh and idle timeout (the SDK's `/auth`) |
 | The IAM ports: PUB-1 resolver, P-35 session context, and P-1/P-27 for the banners | The IAM APIs, tenant membership, authorization decisions (IAM services, the gateway) |
+| The notification bell's badge: the unread count from `notification-api` (`GET /api/v1/notifications/unread-count`), polled while the tab is visible | The notification service, the inbox and preferences (`notification-api`, `mfe-me`) |
 | Federation host `shell` and the shared map from `@bcbp-solutions-fzc-llc/webpack-preset` | Dashboard screens (`mfe-dashboard`, loaded as `dashboard`); tender screens (`mfe-tender`, loaded as `tenders`); drafting (`mfe-drafting`, `drafting`); the workflow designer (`mfe-workflow-designer`, `workflows`); administration (`mfe-admin`, `admin`) and the user's account (`mfe-me`, `me`), not built yet |
 | The sidebar beside every remote (a drawer on a narrow screen): the BCBP mark, section links with icons to the served remotes (Tenders and Workflows open sub-menus, as Admin does), Admin (`manage:members`) with its sub-menu; a top bar with the sidebar's menu button, a notifications bell and the user's avatar (its menu: name and email, My account, Theme mode, Settings, Sign out) | Each remote's own section navigation |
 | The shell value remotes read through SDK hooks (`user`, `signOut`, `workspace`, `context`, `refreshContext`) | Each environment's `/config/runtime.json` and `/remotes/manifest.json` (deploy pipeline, CloudFront) |
@@ -51,7 +53,7 @@ graph TD
     end
 
     subgraph infrastructure["infrastructure/ — implements domain contracts"]
-        infra["api/iam (PUB-1, P-35, P-1, P-27), auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
+        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
     end
 
     subgraph shared["shared/"]
@@ -123,9 +125,12 @@ graph LR
     login(["presentation/pages/login\nLoginPage, useEmailSignIn"])
     widgets(["presentation/widgets"])
     comps(["presentation/components\nBrandLogo, Icons, PageLinks"])
-    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus"])
-    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
+    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush"])
+    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
     iam(["infrastructure/api/iam.ts"])
+    notif(["infrastructure/api/notifications.ts, pushDevices.ts"])
+    pushbrowser(["infrastructure/push/webPush.ts\n(service worker, Push API)"])
+    pushdev(["infrastructure/storage/pushDevice.ts\n(SDK storage)"])
     reset(["infrastructure/auth/passwordReset.ts"])
     remember(["infrastructure/storage/rememberedEmail.ts\n(localStorage)"])
     welcome(["infrastructure/storage/upgradeWelcome.ts\n(SDK storage)"])
@@ -145,6 +150,9 @@ graph LR
     boot --> usecases
     boot --> domain
     boot --> iam
+    boot --> notif
+    boot --> pushbrowser
+    boot --> pushdev
     boot --> reset
     boot --> remember
     boot --> welcome
@@ -184,6 +192,11 @@ graph LR
     sidebarPref --> sdk
     iam -. types .-> domain
     iam --> sdk
+    notif -. types .-> domain
+    notif --> sdk
+    pushbrowser -. types .-> domain
+    pushdev -. types .-> domain
+    pushdev --> sdk
     reset --> sdk
     msgs --> text
     msgs --> sdk

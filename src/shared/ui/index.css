@@ -1,10 +1,81 @@
 @import 'tailwindcss';
 @config '../../../tailwind.config.js';
-@plugin "daisyui" {
-  themes: all;
+/* The master theme: the Aura tokens every app reads (the remotes carry none of their own), and the component classes below.
+   Nothing else in the platform defines --aura-* (but mfe-dashboard and mfe-signup, which carry their own). */
+/* Aura Cybernetic — light & dark tokens (Primary #D92672, Secondary #8A3FFC, Tertiary #00F0FF) */
+
+:root,
+html[data-theme='light'] {
+  --aura-canvas: #fef9fb;
+  /* The page behind the cards: the shell sets --aura-canvas to this inside the main section, so a remote that
+     carries its own copy of these tokens draws the same colour. */
+  --shell-canvas: #fef9fb;
+  --aura-surface: #ffffff;
+  --aura-surface-elevated: #faf9fc;
+  --aura-border: #e6e1ef;
+  --aura-text: #090a0f;
+  --aura-text-muted: #5c5670;
+  --aura-primary: #d92672;
+  --aura-primary-soft: #fce7f0;
+  --aura-secondary: #8a3ffc;
+  --aura-secondary-soft: #f0ebff;
+  --aura-tertiary: #00c8d4;
+  --aura-tertiary-soft: #e6fdff;
+  --aura-accent-coral: #e85d4c;
+  --aura-accent-coral-soft: #ffeeeb;
+  --aura-accent-amber: #c9870a;
+  --aura-accent-amber-soft: #fef5e4;
+  --aura-hover: #ece8f4;
+  --aura-input: #eeebf3;
+  --aura-shadow: rgba(9, 10, 15, 0.06);
+  /* Placeholder text in the fields: the product reference's grey (#858D9C), lightened on the dark surfaces. */
+  --aura-placeholder: #858d9c;
+  /* Text in the brand colours, WCAG 2.1 AA (4.5:1) on the surfaces and on the soft tints. The brand
+     fills (--aura-primary, --aura-secondary) stay for backgrounds with white text and for icons. */
+  --aura-primary-ink: #b81d5f;
+  --aura-secondary-ink: #7329e0;
+  --aura-primary-on-soft: #b81d5f;
+  --aura-secondary-on-soft: #7329e0;
+  /* Message text (errors, warnings, saved notices) at AA on the canvas and the surface. */
+  --aura-danger-ink: #b91c1c;
+  --aura-error-ink: #b3261e;
+  --aura-warning-ink: #8a5300;
+  --aura-success-ink: #1b6e3b;
 }
-@import './theme/aura.css';
-@import './theme/daisyAuraBridge.css';
+
+html[data-theme='dark'] {
+  --aura-canvas: #241858;
+  --shell-canvas: #241858;
+  --aura-surface: #2c1f6a;
+  --aura-surface-elevated: #322474;
+  --aura-border: #5a4a8a;
+  --aura-text: #f5f3ff;
+  --aura-text-muted: #b8b0d4;
+  --aura-primary: #d92672;
+  --aura-primary-soft: rgba(217, 38, 114, 0.14);
+  --aura-secondary: #8a3ffc;
+  --aura-secondary-soft: rgba(138, 63, 252, 0.14);
+  --aura-tertiary: #00f0ff;
+  --aura-tertiary-soft: rgba(0, 240, 255, 0.1);
+  --aura-accent-coral: #ff7a6b;
+  --aura-accent-coral-soft: rgba(232, 93, 76, 0.16);
+  --aura-accent-amber: #f5b942;
+  --aura-accent-amber-soft: rgba(201, 135, 10, 0.18);
+  --aura-hover: #382a7e;
+  --aura-input: #2f226e;
+  --aura-shadow: rgba(15, 8, 40, 0.45);
+  --aura-placeholder: #9b92c0;
+  /* On the dark surfaces the brand text is lightened; on the brighter soft tints only near-white
+     text reaches 4.5:1. */
+  --aura-primary-ink: #ffb3d1;
+  --aura-secondary-ink: #d0baff;
+  --aura-primary-on-soft: #f5f3ff;
+  --aura-secondary-on-soft: #f5f3ff;
+  --aura-danger-ink: #fca5a5;
+  --aura-error-ink: #ffb4a9;
+  --aura-warning-ink: #ffcf70;
+  --aura-success-ink: #8fe0ac;
+}
 
 @layer base {
   *,
@@ -257,7 +328,7 @@ html[data-theme='dark'] {
 }
 
 /* Theme 1's page colour. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`, same weight as
-   theme/aura.css) and loads after the shell, so its grey would win; `:not([data-palette])` outweighs it. */
+   the tokens above) and loads after the shell, so its grey would win; `:not([data-palette])` outweighs it. */
 html[data-theme='light']:not([data-palette]) {
   --aura-canvas: #fef9fb;
   --shell-canvas: #fef9fb;
@@ -802,6 +873,11 @@ html[data-palette='theme-3'] .shell-page .notice-info {
   border-inline-end-color: rgb(45 90 160 / 0.45) !important;
 }
 
+/* A claim with no supporting evidence (Drafting): the same blue edge as the cards, not a bright amber one. */
+html[data-palette='theme-3'] .shell-page [data-evidence-gap] {
+  border-color: rgb(45 90 160 / 0.45) !important;
+}
+
 html[data-palette='theme-3'] .shell-page [role='tab'][aria-selected='true'] {
   color: #4ee3cf !important;
 }
@@ -1341,90 +1417,261 @@ html[data-theme='light'][data-palette='theme-5'] {
   background-color: var(--shell-table-head);
 }
 
-/* Buttons take their colour from `data-intent`, which the shell sets by what the button does (useButtonIntents) and a
-   remote may set itself: danger red (Delete, Reject), success green (Approve, Save), warning amber (Retry, Clear),
-   info blue (View, Edit), primary violet (any other action), neutral white (Filters). Every button, an
-   action or not (tabs, toggles, page numbers, icons), is one height, 1.875rem; only a card is left out. */
-html {
-  --intent-danger-bg: #dc2626;
-  --intent-danger-fg: #ffffff;
-  --intent-success-bg: #15803d;
-  --intent-success-fg: #ffffff;
-  --intent-warning-bg: #b45309;
-  --intent-warning-fg: #ffffff;
-  --intent-info-bg: #0369a1;
-  --intent-info-fg: #ffffff;
-  --intent-primary-bg: #7c3aed;
-  --intent-primary-fg: #ffffff;
-  --intent-neutral-bg: #ffffff;
-  --intent-neutral-fg: #1c1b1c;
+/* The card shadow, copied from Tenders > All tenders (`shadow-dash`): soft and indigo-tinted. One value for every card
+   and section of every remote: Tailwind's `shadow-dash` reads it (tailwind.config.js), `.card` uses it, and a card-like
+   block with no shadow class of its own gets it below. Themes 2 to 5 draw their own card shadow over it. */
+:root {
+  /* The fill of every destructive button (Reject, Remove, Delete, Ignore, Cancel subscription): one value for all apps. */
+  --shell-danger-bg: #f03773;
+  /* The fill of the buttons that start an edit or a request (Edit classification, Regenerate, Accept risk, Request information, Edit contact). */
+  --shell-info-bg: #0caedd;
+  /* The fill of Add citation, Ask AI, Replace and Export (white text). */
+  /* The text and border of every Filters button. */
+  --shell-filter-color: #8b5cf6;
+  --shell-accent-bg: #3dac89;
+  --shell-card-shadow: 0 10px 30px rgba(30, 27, 75, 0.06), 0 2px 6px rgba(30, 27, 75, 0.04);
 }
-html[data-theme='dark'] {
-  --intent-danger-bg: #f87171;
-  --intent-danger-fg: #1c0a0a;
-  --intent-success-bg: #4ade80;
-  --intent-success-fg: #052e16;
-  --intent-warning-bg: #fbbf24;
-  --intent-warning-fg: #2b1a02;
-  --intent-info-bg: #38bdf8;
-  --intent-info-fg: #06283d;
-  --intent-primary-bg: #a78bfa;
-  --intent-primary-fg: #1a0b3d;
+.shell-page :is(div, section, article, aside, form, details):is([class~='rounded-[18px]'], [class~='rounded-xl'][class~='border'], [class~='rounded-2xl'][class~='border'], .card):not([class*='shadow']) {
+  box-shadow: var(--shell-card-shadow);
 }
-.shell-page a[data-btn] {
-  display: inline-flex;
+
+/* ---- Components: the classes the remotes' markup uses (btn, input, alert ...), written once, from the Aura tokens.
+   They replace daisyUI's plugin, which no remote but mfe-dashboard and mfe-signup loads any more. In @layer components
+   so Tailwind's utilities in a remote still win. ---- */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--aura-border);
+    border-radius: 0.5rem;
+    background: var(--aura-surface);
+    color: var(--aura-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .btn:hover:not(:disabled):not(.btn-disabled) { background: var(--aura-hover); }
+  .btn:focus-visible { outline: 2px solid var(--aura-primary); outline-offset: 2px; }
+  .btn:disabled, .btn.btn-disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-sm { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+  .btn-xs { min-height: 1.5rem; padding: 0 0.5rem; font-size: 0.75rem; }
+  .btn-lg { min-height: 3rem; padding: 0 1.25rem; font-size: 1rem; }
+  .btn-primary { background: var(--aura-primary); border-color: var(--aura-primary); color: #fff; }
+  .btn-primary:hover:not(:disabled):not(.btn-disabled) { background: var(--aura-primary); filter: brightness(0.92); }
+  .btn-secondary { background: var(--aura-secondary); border-color: var(--aura-secondary); color: #fff; }
+  .btn-error { background: var(--shell-danger-bg, #f03773); border-color: var(--shell-danger-bg, #f03773); color: #fff; }
+  .btn-success { background: var(--aura-success-ink); border-color: var(--aura-success-ink); color: #fff; }
+  .btn-warning { background: var(--aura-warning-ink); border-color: var(--aura-warning-ink); color: #fff; }
+  .btn-secondary:hover:not(:disabled), .btn-error:hover:not(:disabled), .btn-success:hover:not(:disabled), .btn-warning:hover:not(:disabled) { filter: brightness(0.92); }
+  .btn-ghost { background: transparent; border-color: transparent; }
+  .btn-link { background: transparent; border-color: transparent; color: var(--aura-primary-ink); text-decoration: underline; }
+  .btn-outline { background: transparent; }
+  .btn-active { background: var(--aura-hover); }
+  .btn-circle { width: 2.5rem; padding: 0; border-radius: 9999px; }
+  .btn-block { width: 100%; }
+
+  .input, .select, .textarea {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--aura-border);
+    border-radius: 0.5rem;
+    background: var(--aura-surface);
+    color: var(--aura-text);
+    font-size: 0.875rem;
+  }
+  .textarea { min-height: 5rem; }
+  .input::placeholder, .textarea::placeholder { color: var(--aura-placeholder); }
+  .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--aura-primary); outline-offset: 1px; }
+  .input:disabled, .select:disabled, .textarea:disabled { opacity: 0.6; cursor: not-allowed; }
+  .input-sm, .select-sm { min-height: 2rem; padding: 0.25rem 0.5rem; font-size: 0.8125rem; }
+  .input-error, .select-error, .textarea-error { border-color: var(--aura-error-ink); }
+
+  .checkbox, .radio { width: 1.25rem; height: 1.25rem; accent-color: var(--aura-primary); cursor: pointer; flex: none; }
+  .checkbox-sm, .radio-sm { width: 1rem; height: 1rem; }
+  .toggle { accent-color: var(--aura-primary); cursor: pointer; }
+  .label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--aura-text); }
+  .fieldset { display: grid; gap: 0.375rem; border: 0; padding: 0; margin: 0; }
+
+  .card {
+    border: 1px solid var(--aura-border);
+    border-radius: 0.75rem;
+    background: var(--aura-surface);
+    color: var(--aura-text);
+    box-shadow: var(--shell-card-shadow);
+  }
+  .card-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .card-title { font-size: 1.125rem; font-weight: 600; }
+
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--aura-border);
+    border-inline-start-width: 4px;
+    border-radius: 0.5rem;
+    background: var(--aura-surface);
+    color: var(--aura-text);
+    font-size: 0.875rem;
+  }
+  .alert-error { border-inline-start-color: var(--aura-error-ink); }
+  .alert-warning { border-inline-start-color: var(--aura-warning-ink); }
+  .alert-success { border-inline-start-color: var(--aura-success-ink); }
+  .alert-info { border-inline-start-color: var(--aura-secondary-ink); }
+  .alert-soft.alert-error { background: var(--aura-accent-coral-soft); }
+  .alert-soft.alert-warning { background: var(--aura-accent-amber-soft); }
+  .alert-soft.alert-info { background: var(--aura-secondary-soft); }
+  .alert-soft.alert-success { background: var(--aura-tertiary-soft); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--aura-border);
+    border-radius: 9999px;
+    background: var(--aura-hover);
+    color: var(--aura-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .badge-outline { background: transparent; }
+  .badge-ghost { background: transparent; border-color: transparent; }
+  .badge-error { background: var(--aura-accent-coral-soft); border-color: var(--aura-error-ink); color: var(--aura-error-ink); }
+  .badge-warning { background: var(--aura-accent-amber-soft); border-color: var(--aura-warning-ink); color: var(--aura-warning-ink); }
+  .badge-success { background: var(--aura-tertiary-soft); border-color: var(--aura-success-ink); color: var(--aura-success-ink); }
+  .badge-info, .badge-primary { background: var(--aura-primary-soft); border-color: var(--aura-primary-ink); color: var(--aura-primary-ink); }
+  .badge-neutral { background: var(--aura-text); border-color: var(--aura-text); color: var(--aura-surface); }
+
+  .table { width: 100%; border-collapse: collapse; text-align: start; font-size: 0.875rem; }
+  .table :where(th, td) { padding: 0.75rem 1rem; }
+  .table :where(th) { font-weight: 600; color: var(--aura-text-muted); }
+  .table :where(tbody tr) { border-top: 1px solid var(--aura-border); }
+  .table-sm :where(th, td) { padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .tab { padding: 0.5rem 1rem; border-bottom: 2px solid transparent; color: var(--aura-text-muted); font-size: 0.875rem; font-weight: 500; cursor: pointer; background: transparent; }
+  .tab:hover { color: var(--aura-text); }
+  .tab-active, .tab[aria-selected='true'] { border-bottom-color: var(--aura-primary); color: var(--aura-text); }
+  .tabs-border { border-bottom: 1px solid var(--aura-border); gap: 0; }
+
+  .modal { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgb(0 0 0 / 0.4); }
+  .modal[open], .modal.modal-open { display: flex; }
+  dialog.modal { padding: 0; border: 0; max-width: none; max-height: none; width: 100%; height: 100%; }
+  .modal-box { width: min(32rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow-y: auto; padding: 1.5rem; border-radius: 0.75rem; background: var(--aura-surface); color: var(--aura-text); box-shadow: 0 20px 50px rgb(0 0 0 / 0.25); }
+  .modal-action { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+
+  .link { color: var(--aura-primary-ink); text-decoration: underline; cursor: pointer; }
+  .link:hover { filter: brightness(0.85); }
+  .menu { display: flex; flex-direction: column; gap: 0.125rem; padding: 0.25rem; list-style: none; margin: 0; }
+  .menu :where(a, button) { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; color: var(--aura-text); text-decoration: none; }
+  .menu :where(a, button):hover { background: var(--aura-hover); }
+  .join { display: inline-flex; }
+  .join > :where(*:not(:first-child)) { margin-inline-start: -1px; border-start-start-radius: 0; border-end-start-radius: 0; }
+  .join > :where(*:not(:last-child)) { border-start-end-radius: 0; border-end-end-radius: 0; }
+
+  .loading { display: inline-block; width: 1.5rem; height: 1.5rem; border: 2px solid var(--aura-border); border-top-color: var(--aura-primary); border-radius: 9999px; animation: shell-spin 0.8s linear infinite; }
+  .skeleton { border-radius: 0.5rem; background: linear-gradient(90deg, var(--aura-hover), var(--aura-border), var(--aura-hover)); background-size: 200% 100%; animation: shell-shimmer 1.4s ease-in-out infinite; }
+  .progress { width: 100%; height: 0.5rem; border-radius: 9999px; overflow: hidden; background: var(--aura-hover); accent-color: var(--aura-primary); }
+  .divider { height: 1px; margin: 1rem 0; background: var(--aura-border); }
+  @media (prefers-reduced-motion: reduce) {
+    .loading, .skeleton { animation: none; }
+  }
+}
+@keyframes shell-spin { to { transform: rotate(360deg); } }
+@keyframes shell-shimmer { to { background-position: -200% 0; } }
+
+/* ---- Rules the remotes used to carry (one master CSS: nothing but Tailwind's entry stays in a remote) ---- */
+
+/* mfe-me and others: message text and notices. */
+/* Message text in the Aura message inks (WCAG AA in both themes): errors, warnings and "Saved". */
+.text-status-error { color: var(--aura-error-ink); }
+.text-status-warning { color: var(--aura-warning-ink); }
+.text-status-success { color: var(--aura-success-ink); }
+/* A notice: a card as in the product reference (no dark border, its soft shadow) with a coloured edge, so the colour is never the only signal and the text keeps AA. */
+.notice { border: 1px solid rgb(255 255 255 / 0.7); border-inline-start-width: 4px; border-radius: 18px; background: var(--aura-surface); color: var(--aura-text); padding: 0.75rem 1rem; box-shadow: 0 10px 30px rgba(30, 27, 75, 0.06), 0 2px 6px rgba(30, 27, 75, 0.04); }
+.notice-error { border-inline-start-color: var(--aura-error-ink); }
+.notice-warning { border-inline-start-color: var(--aura-warning-ink); }
+.notice-info { border-inline-start-color: var(--aura-secondary-ink); }
+
+/* mfe-billing: the data table. */
+/* The data table: the same head, rows and cells as mfe-operator's and mfe-dashboard's tables (their
+   presentation/theme/styles.ts), inside the card wrapper the pages draw around it. */
+@layer components {
+  .data-table {
+    width: 100%;
+    min-width: 32rem;
+    border-collapse: collapse;
+    text-align: start;
+    font-size: 0.875rem;
+  }
+  .data-table th {
+    padding: 0.75rem;
+    text-align: start;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    color: var(--aura-text-muted);
+  }
+  .data-table td {
+    padding: 0.75rem;
+    vertical-align: middle;
+  }
+  .data-table tbody tr {
+    border-top: 1px solid var(--aura-border);
+    transition: background-color 0.15s;
+  }
+  .data-table tbody tr:hover {
+    background-color: var(--aura-hover);
+  }
+}
+
+/* mfe-workflow-designer: the BPMN canvas and its pin. */
+.wf-canvas,
+.wf-canvas .djs-container {
+  height: 100%;
+  background: var(--aura-surface);
+}
+
+.wf-canvas .djs-palette {
+  display: none;
+}
+
+.wf-pin {
+  display: flex;
+  width: 18px;
+  height: 18px;
   align-items: center;
   justify-content: center;
+  border-radius: 999px;
+  background: #e11d48;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px white;
 }
-.shell-page :is(button, [role='button'], a)[data-btn] {
-  height: 1.875rem;
-  min-height: 0;
-  padding-block: 0;
-  line-height: 1;
-  box-sizing: border-box;
-}
-.shell-page :is(button, [role='button'], a)[data-intent] {
-  padding-inline: 0.875rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border: 1px solid transparent;
-  /* !important: the stopgap above gives a remote's primary button a violet fill and glow of its own. */
-  box-shadow: none !important;
-  background-image: none;
-  color: var(--intent-fg) !important;
-  background-color: var(--intent-bg) !important;
-  border-color: transparent !important;
-}
-.shell-page :is(button, [role='button'], a)[data-intent='neutral'] {
-  border-color: var(--aura-border, #e6e1ef) !important;
-}
-.shell-page :is(button, [role='button'], a)[data-intent]:hover:not(:disabled) {
-  filter: brightness(0.93);
-}
-.shell-page :is(button, [role='button'], a)[data-intent]:disabled {
-  opacity: 0.5;
-}
-.shell-page :is(button, [role='button'], a)[data-intent='danger'] {
-  --intent-fg: var(--intent-danger-fg);
-  --intent-bg: var(--intent-danger-bg);
-}
-.shell-page :is(button, [role='button'], a)[data-intent='success'] {
-  --intent-fg: var(--intent-success-fg);
-  --intent-bg: var(--intent-success-bg);
-}
-.shell-page :is(button, [role='button'], a)[data-intent='warning'] {
-  --intent-fg: var(--intent-warning-fg);
-  --intent-bg: var(--intent-warning-bg);
-}
-.shell-page :is(button, [role='button'], a)[data-intent='info'] {
-  --intent-fg: var(--intent-info-fg);
-  --intent-bg: var(--intent-info-bg);
-}
-.shell-page :is(button, [role='button'], a)[data-intent='primary'] {
-  --intent-fg: var(--intent-primary-fg);
-  --intent-bg: var(--intent-primary-bg);
-}
-.shell-page :is(button, [role='button'], a)[data-intent='neutral'] {
-  --intent-fg: var(--intent-neutral-fg);
-  --intent-bg: var(--intent-neutral-bg);
-}
+
+/* mfe-tender: step states on the read-only BPMN viewer. */
+/* Step states drawn on the read-only BPMN viewer. Every state is also written as text in an overlay badge and in the
+   step list beside the graph, so colour is never the only cue. */
+.run-graph { height: 18rem; width: 100%; border: 1px solid var(--color-base-300, #d4d4d8); border-radius: 0.5rem; position: relative; overflow: hidden; background: var(--color-base-100, #fff); }
+.run-graph .djs-container { height: 100%; }
+.run-graph .run-step-current .djs-visual > :is(rect, circle, polygon, path) { stroke: #7c3aed !important; stroke-width: 3px !important; }
+.run-graph .run-step-done .djs-visual > :is(rect, circle, polygon, path) { stroke: #047857 !important; }
+.run-graph .run-step-sent-back .djs-visual > :is(rect, circle, polygon, path) { stroke: #b45309 !important; stroke-dasharray: 6 3; }
+.run-graph .run-step-skipped .djs-visual > :is(rect, circle, polygon, path) { stroke: #6b7280 !important; stroke-dasharray: 2 3; }
+.run-graph .run-step-stopped .djs-visual > :is(rect, circle, polygon, path) { stroke: #b91c1c !important; stroke-width: 3px !important; }
+.run-graph .run-step-badge { font: 600 11px/1 system-ui, sans-serif; padding: 2px 6px; border-radius: 9999px; background: #fff; color: #1f2937; border: 1px solid #9ca3af; white-space: nowrap; }
+.run-graph .djs-element { cursor: default; }
+.run-graph .run-step-current, .run-graph .run-step-open { cursor: pointer; }

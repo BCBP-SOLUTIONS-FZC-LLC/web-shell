@@ -62,12 +62,12 @@ afterEach(async () => {
 })
 
 describe('dev platform middleware', () => {
-  it('DEV_OPERATOR=1 serves the operator deployment: the operator realm and the operator remote only', async () => {
+  it('DEV_OPERATOR=1 serves the operator deployment: the operator realm and the operator remotes (console and billing)', async () => {
     vi.stubEnv('DEV_OPERATOR', '1')
     await start()
     const runtime = (await get('/config/runtime.json')).json() as { auth: { operatorRealm: string; operatorClientId: string } }
     expect(runtime.auth).toMatchObject({ operatorRealm: 'bcbp-platform', operatorClientId: 'platform-web' })
-    expect(Object.keys((await get('/remotes/manifest.json')).json() as object)).toEqual(['operator'])
+    expect(Object.keys((await get('/remotes/manifest.json')).json() as object)).toEqual(['operator', 'billing-operator'])
   })
 
   it('serves the local runtime config and remote manifest uncached', async () => {

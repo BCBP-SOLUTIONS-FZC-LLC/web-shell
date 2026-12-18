@@ -1,6 +1,6 @@
 // The operator deployment's path (startOperator): sign-in by click only, no PUB-1, no P-35, no /t/ URL,
 // the operator remote under /operator, a UI subject for the platform operator.
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IdentityProvider, SessionState } from '@bcbp-solutions-fzc-llc/frontend-sdk/auth'
@@ -111,6 +111,21 @@ describe('operator deployment, signed in', () => {
     expect(screen.queryByText(/could not load your permissions|context/i)).not.toBeInTheDocument()
     expect(loadManifest).toHaveBeenCalledOnce()
     expect(startVersionPolling).toHaveBeenCalledOnce()
+  })
+
+  it('mounts the billing remote under /operator/billing and draws a Billing menu beside Operator', async () => {
+    window.history.replaceState({}, '', '/operator/billing/reconciliation')
+    await run(session)
+    expect(screen.getByText(/remote billing-operator \.\/App at \/operator\/billing\/reconciliation/)).toBeInTheDocument()
+    const nav = screen.getByRole('navigation')
+    const billing = within(nav).getByRole('button', { name: 'Billing' })
+    expect(billing).toHaveAttribute('aria-expanded', 'true')
+    for (const [name, to] of [['Shortfalls', 'shortfalls'], ['Reconciliation', 'reconciliation'], ['Price book', 'price-book'], ['Certifications', 'certifications'], ['Reports', 'reports']]) {
+      expect(within(nav).getByRole('link', { name: name! })).toHaveAttribute('href', `/operator/billing/${to}`)
+    }
+    expect(within(nav).getByRole('link', { name: 'Reconciliation' })).toHaveAttribute('aria-current', 'page')
+    // The console's own menu is not lit while a billing page is open.
+    expect(within(nav).getByRole('button', { name: 'Operator' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('keeps the operator route the user opened', async () => {

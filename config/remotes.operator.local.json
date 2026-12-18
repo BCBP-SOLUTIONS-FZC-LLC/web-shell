@@ -1,3 +1,4 @@
 {
-  "operator": { "entry": "http://localhost:5009/remoteEntry.js", "version": "local", "ownerDomain": "iam" }
+  "operator": { "entry": "http://localhost:5009/remoteEntry.js", "version": "local", "ownerDomain": "iam" },
+  "billing-operator": { "entry": "http://localhost:5011/remoteEntry.js", "version": "local", "ownerDomain": "billing" }
 }
