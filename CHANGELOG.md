@@ -10,6 +10,14 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Added (2026-12-18 — AI drafting and corpus permissions)
+
+**Members can draft with AI (where R&G grants it).** `use:ai-drafting` is now in every role, so a preparator (a plain `member`) is no longer blocked; before, only `tender_admin` and above (who hold `update:tender`) could draft. It is a UI hint: R&G authorises each call by grant level, and a read-only workspace still disables it in the remote. Also added: `read:knowledge-collections` and `read:collection-grants` (`tender_admin` and above), `manage:collection-retention` (`tenant_admin` and `tenant_owner`; it joins `ADMIN_PERMISSIONS`, as an mfe-admin screen right, and every role that holds it already holds `manage:members`, so the Admin entry is unchanged). Files: `src/domain/rules/permissions.ts`, `test/unit/platform-misc.test.tsx` (every role holds `use:ai-drafting`; the corpus rights by level), LLD §4.3, ARCHITECTURE. `mfe-drafting` removes its `update:tender` fallback once this is released.
+
+### Changed (2026-12-18 — stream time-to-first-byte wording)
+
+**`docs/hosting-without-cloudfront.md` no longer states 35 s as R&G's figure.** R&G has none yet (LLD OQ-34); 35 s stays only as the allowance until R&G measures.
+
 ## [0.7.0] - 2026-12-18
 
 **Not breaking for tenant environments: the tenants' remote contract is unchanged from `0.6.0` (no props, containers `__platform_mfe_<name>`), and what is new is added.** The shell shares the SDK as **`1.0.0-alpha.12`** (all three packages, exact; additive: `ApiClient.stream` for POST `text/event-stream`, `parseProblemBody`, `mockSse`; `startWebVitals` now reports). **Upgrade order: the shell before remotes**: `mfe-drafting` builds on alpha.12 only after this release is deployed (an older shell refuses such a remote inside its boundary). `npm run test-contract` passed 12/12 against it on 2026-12-18, but with an existing `mfe-dashboard/dist`, not a fresh build, so the remote range in VERSIONING (alpha.4 to alpha.10) is not widened. The shell's own code changed only as listed below.
