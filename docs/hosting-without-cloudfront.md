@@ -47,7 +47,7 @@ The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell'
 | No response buffering, no compression that holds frames (R&G sends `X-Accel-Buffering: no`) | Text must reach the browser as it is generated |
 | Idle timeout above 15 s (60 s recommended); a response timeout of at least 5 minutes | R&G sends a `: heartbeat` comment every 15 s while a stage is silent; a draft can run for minutes |
 | `/api/v1/extractions` response timeout of at least 95 s | R-4 is synchronous JSON for up to 90 s |
-| Time to first byte up to about 35 s on the three stream routes | R&G runs admission and retrieval before it sends the headers |
+| Time to first byte: no figure yet (R&G will measure, LLD OQ-34); allow up to 35 s meanwhile, then use R&G's number, on the three stream routes | R&G runs admission and retrieval before it sends the headers |
 
 These figures are proposals until Platform answers LLM-FE-Q16. The operator deployment routes only `/api/v1/operator/generations` to R&G (`docs/operator-deployment.md`).
 

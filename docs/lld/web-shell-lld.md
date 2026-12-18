@@ -316,9 +316,9 @@ Keys are IAM's closed role set: `member`, `tenant_owner`, `tenant_admin`, `tende
 
 | Role | Grants |
 |---|---|
-| `member` | `read:tender`, `read:members`, `act:tasks` |
-| `tender_admin` | member + `update:tender`, `delete:tender`, `manage:tender-access`, `read:workflows`, `start:workflows` |
-| `tenant_admin` | tender_admin + `manage:members`, `manage:sso`, `manage:delegation-policy`, `read:audit`, `manage:workflow-runs`, `manage:workflows`, `manage:connector-credentials` |
+| `member` | `read:tender`, `read:members`, `act:tasks`, `use:ai-drafting` |
+| `tender_admin` | member + `update:tender`, `delete:tender`, `manage:tender-access`, `read:workflows`, `start:workflows`, `read:knowledge-collections`, `read:collection-grants` |
+| `tenant_admin` | tender_admin + `manage:members`, `manage:sso`, `manage:delegation-policy`, `read:audit`, `manage:workflow-runs`, `manage:workflows`, `manage:connector-credentials`, `manage:collection-retention` |
 | `tenant_owner` | tenant_admin + `manage:admin-roles`, `manage:tenant-settings` (the signup owner usually holds `tenant_owner` without `tenant_admin`) |
 
 `setAuthorizer(roleMapAuthorizer(permissions))`; the subject is `{ roles, tenantId }` from P-35, or none (deny all). These are UI hints; the gateway and services authorise every request. Tender grants are provisional until Tender Service confirms them. The workflow grants follow the Workflow product spec §4.3 (`workflow-product-screen-spec.md`) and §2.4, which follow the services' Swagger: `act:tasks` (every role); `manage:workflow-runs`, `manage:workflows` and `manage:connector-credentials` (`tenant_admin`, `tenant_owner`); `start:workflows` (`tender_admin` and above); `read:workflows` (`tender_admin` and above: less than §4.3's "all", because the product spec shows the designer to admins and, read-only, to Tender Admin, never to a plain member; one line in `permissions.ts` if Product decides otherwise). None is an IAM admin grant, so `ADMIN_PERMISSIONS` leaves them out. `tender_admin` does not hold `manage:workflow-runs`: Execution admits only the two admin roles (WF-FE-Q5, Q16). The sidebar's Workflows entry needs `read:workflows` (`WORKFLOWS_ENTRY`) as well as a served `workflows` remote. Workflow's Swagger also names `platform_operator` (global modules and starters); it is not in IAM's closed role set, so the shell has no such grant until its claim source is settled (WF-FE-Q11).
