@@ -10,6 +10,16 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-18
+
+**Not breaking: a role-map change only. The remote contract is as `0.7.0` and the SDK stays `1.0.0-alpha.12`.**
+
+**What users see.** Members can draft with AI (where R&G grants it): a preparator, a plain `member`, is no longer blocked.
+
+**For operators.** Nothing to configure. `docs/hosting-without-cloudfront.md` no longer states 35 s as R&G's time to first byte (R&G has no figure yet); 35 s stays as the allowance.
+
+**For remotes.** `mfe-drafting` removes its `update:tender` fallback only after this release is deployed to the environment.
+
 ### Added (2026-12-18 — AI drafting and corpus permissions)
 
 **Members can draft with AI (where R&G grants it).** `use:ai-drafting` is now in every role, so a preparator (a plain `member`) is no longer blocked; before, only `tender_admin` and above (who hold `update:tender`) could draft. It is a UI hint: R&G authorises each call by grant level, and a read-only workspace still disables it in the remote. Also added: `read:knowledge-collections` and `read:collection-grants` (`tender_admin` and above), `manage:collection-retention` (`tenant_admin` and `tenant_owner`; it joins `ADMIN_PERMISSIONS`, as an mfe-admin screen right, and every role that holds it already holds `manage:members`, so the Admin entry is unchanged). Files: `src/domain/rules/permissions.ts`, `test/unit/platform-misc.test.tsx` (every role holds `use:ai-drafting`; the corpus rights by level), LLD §4.3, ARCHITECTURE. `mfe-drafting` removes its `update:tender` fallback once this is released.
