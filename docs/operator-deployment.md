@@ -2,7 +2,7 @@
 
 The platform operator console (`mfe-operator`, spec screens O1 to O4) runs in **this shell's image, deployed a second time at its own origin** (option B of the operator handoff). The tenant deployment is unchanged and lists no `operator` remote.
 
-**Needs SDK `1.0.0-alpha.11` or later** (operator workspace support, `auth.operatorRealm`). The three packages are pinned to `1.0.0-alpha.12` on `main` and in `v0.7.0`, `v0.7.1` and `v0.8.0` (`v0.6.0`: alpha.11, 2026-12-04); a shell built on an older SDK refuses the key.
+**Needs SDK `1.0.0-alpha.11` or later** (operator workspace support, `auth.operatorRealm`). The three packages are pinned to `1.0.0-alpha.12` on `main` and in `v0.7.0`, `v0.7.1`, `v0.8.0` and `v0.8.1` (`v0.6.0`: alpha.11, 2026-12-04); a shell built on an older SDK refuses the key.
 
 ## What makes it an operator deployment
 

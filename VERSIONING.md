@@ -32,7 +32,7 @@ This shell has no package for another app to import from npm. Its public contrac
 
 ### Guarantees
 
-- **Pre-`v1.0.0` (current status):** per [SemVer §4](https://semver.org/#spec-item-4), anything may change at any time while the major version is `0`. Tags exist (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.7.1`, `v0.8.0`), but the major version is `0`, so the contract is not yet stable. The table above still indicates what is *more* disruptive than what within `v0.x`, but a host should not yet assume `v0.x` compatibility across a MINOR bump the way it could once `v1.0.0` ships.
+- **Pre-`v1.0.0` (current status):** per [SemVer §4](https://semver.org/#spec-item-4), anything may change at any time while the major version is `0`. Tags exist (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.7.1`, `v0.8.0`, `v0.8.1`), but the major version is `0`, so the contract is not yet stable. The table above still indicates what is *more* disruptive than what within `v0.x`, but a host should not yet assume `v0.x` compatibility across a MINOR bump the way it could once `v1.0.0` ships.
 - **MAJOR (once `v1` ships):** breaking changes to the runtime contract ship as `v2.0.0` with migration notes in the CHANGELOG.
 - **MINOR:** safe to roll the image forward without rebuilding the dashboard remote or changing the environment's runtime config, unless you opt into a new capability.
 - **PATCH:** drop-in image replacement. Upgrade recommended for security fixes. Every image is CVE-scanned (see below).
@@ -41,8 +41,9 @@ This shell has no package for another app to import from npm. Its public contrac
 
 | Version | Status | Image tag | Notes |
 |---------|--------|-----------|-------|
-| `v0.8.0` | **Current** (pre-1.0) | `0.8.0`, `0.8`, `0`, `latest` | SDK `1.0.0-alpha.12`; remote contract as `0.7.0`; the billing rights (`read:billing`, `download:invoices`, `manage:subscription` for tenant admin and up; `change:plan`, `cancel:subscription`, `manage:payment-method` for the owner) and the Plan & Billing menu, the unread count and opt-in Web Push, one master CSS and Tailwind config, no daisyUI, no button intents. [CHANGELOG § 0.8.0](CHANGELOG.md) |
-| `v0.7.1` | Previous (rollback for `0.8.0`) | `0.7.1` | SDK `1.0.0-alpha.12`; remote contract as `0.7.0`; members can draft with AI (`use:ai-drafting` in every role), plus the corpus permissions `read:knowledge-collections`, `read:collection-grants` (tender admin and up) and `manage:collection-retention` (tenant admin and up). Role map only, no other change. [CHANGELOG § 0.7.1](CHANGELOG.md). Release commit `c5d4e42` |
+| `v0.8.1` | **Current** (pre-1.0) | `0.8.1`, `0.8`, `0`, `latest` | SDK `1.0.0-alpha.12`; remote contract as `0.7.0`; Web Push registers its worker under the production CSP (Trusted Types policy `platform-sdk`, no CSP change), a push device belongs to its user, refusal screens and a slow sign-out no longer depend on notification-api; the Admin sub-menu lists Knowledge. [CHANGELOG § 0.8.1](CHANGELOG.md) |
+| `v0.8.0` | Previous (rollback for `0.8.1`) | `0.8.0` | SDK `1.0.0-alpha.12`; remote contract as `0.7.0`; the billing rights (`read:billing`, `download:invoices`, `manage:subscription` for tenant admin and up; `change:plan`, `cancel:subscription`, `manage:payment-method` for the owner) and the Plan & Billing menu, the unread count and opt-in Web Push, one master CSS and Tailwind config, no daisyUI, no button intents; its Web Push cannot register the worker under the production CSP, so `push.vapidPublicKey` stays unset on it. Release commit `c076303`. [CHANGELOG § 0.8.0](CHANGELOG.md) |
+| `v0.7.1` | Superseded | `0.7.1` | SDK `1.0.0-alpha.12`; remote contract as `0.7.0`; members can draft with AI (`use:ai-drafting` in every role), plus the corpus permissions `read:knowledge-collections`, `read:collection-grants` (tender admin and up) and `manage:collection-retention` (tenant admin and up). Role map only, no other change. [CHANGELOG § 0.7.1](CHANGELOG.md). Release commit `c5d4e42` |
 | `v0.7.0` | Previous (rollback for `0.7.1`) | `0.7.0` | SDK `1.0.0-alpha.12` (additive: `ApiClient.stream`); remote contract as `0.6.0`; button intents and table-header tints, Drafting and Operator sub-menus, `Cross-Origin-Resource-Policy: same-origin`, the dev proxy for Retrieval & Generation. The shell moves before mfe-drafting. A remote built on alpha.12 needs this shell or later; contract suite 12/12 on 2026-12-18 against an older dashboard build. [CHANGELOG § 0.7.0](CHANGELOG.md). Release commit `9204cc2` |
 | `v0.6.0` | Superseded | `0.6.0`, `0.6` | SDK `1.0.0-alpha.11`; remote contract as `0.5.0`; the light shell, Themes 1 to 5, "Start a free trial", the "Oops!" screen, workflow permissions, and the operator deployment (`auth.operatorRealm`, `/operator/*`). A remote built on alpha.11 needs this shell or later; contract suite 12/12 on 2026-12-09 against an older dashboard build. [CHANGELOG § 0.6.0](CHANGELOG.md) |
 | `v0.5.0` | Superseded | `0.5.0`, `0.5` | SDK `1.0.0-alpha.10`; dashboard and tenders contracts as `0.4.0` (the shell value adds an optional `refreshContext`); the header (flag `shell.frame`), IAM's workspace screens and notices, the focus refresh, routes for `drafting`, `workflows`, `admin` and `me`. Every environment with trial users must serve IAM P-35. [CHANGELOG § 0.5.0](CHANGELOG.md). No support window: pre-1.0, so a minor may break compatibility (see below) |
@@ -59,7 +60,7 @@ Do not add this repository as an npm dependency. Run the **shell image** (or ser
 
 ### Pull and verify the image
 
-A tag publishes the image (`release.yml`; `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.7.1` and `v0.8.0` are tagged):
+A tag publishes the image (`release.yml`; `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.7.1`, `v0.8.0` and `v0.8.1` are tagged):
 
 ```bash
 # Git tag v0.1.0 publishes the image as 0.1.0 (the v prefix is not part of the image tag)
@@ -173,7 +174,8 @@ Both match the `v[0-9]*.[0-9]*.[0-9]*-*` tag trigger and produce a signed, scann
 
 | web-shell | Node | React | Platform SDK | Remotes |
 |-----------|------|-------|--------------|------------------|
-| Unreleased (`main`) | 26 | `^19.0.0` | `1.0.0-alpha.12`, all three | As `0.8.0` until something changes |
+| Unreleased (`main`) | 26 | `^19.0.0` | `1.0.0-alpha.12`, all three | As `0.8.1` until something changes |
+| `0.8.1` | 26 (image builder `node:26-bookworm`, CI `node-version: 26`) | `^19.0.0` (strict singleton, from the preset) | `@bcbp-solutions-fzc-llc/*` `1.0.0-alpha.12`, all three on one version | As `0.8.0` (contract as `0.7.0`; the Knowledge entry opens a page only once mfe-admin releases E9). Not versioned in this repo |
 | `0.8.0` | 26 (image builder `node:26-bookworm`, CI `node-version: 26`) | `^19.0.0` (strict singleton, from the preset) | `@bcbp-solutions-fzc-llc/*` `1.0.0-alpha.12`, all three on one version | As `0.7.0`; remotes should use the shared `tailwind.config.js` (three differ on 2026-12-18). Not versioned in this repo |
 | `0.7.1` | 26 (image builder `node:26-bookworm`, CI `node-version: 26`) | `^19.0.0` (strict singleton, from the preset) | `@bcbp-solutions-fzc-llc/*` `1.0.0-alpha.12`, all three on one version | As `0.7.0`; mfe-drafting removes its `update:tender` fallback only after this release is deployed. Not versioned in this repo |
 | `0.7.0` | 26 (image builder `node:26-bookworm`, CI `node-version: 26`) | `^19.0.0` (strict singleton, from the preset) | `@bcbp-solutions-fzc-llc/*` `1.0.0-alpha.12`, all three on one version | As `0.6.0`; a remote built on alpha.12 (mfe-drafting, for `ApiClient.stream`) needs this shell or later (shell before remotes). Contract suite 12/12 (three engines) against an existing mfe-dashboard `v0.4.0` build (alpha.6), 2026-12-18; the alpha.4 to alpha.10 range is not widened. Not versioned in this repo |

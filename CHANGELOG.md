@@ -10,6 +10,16 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-18
+
+**Not breaking: the SDK stays `1.0.0-alpha.12` and the remote contract is as `0.7.0`.** Fixes Web Push (found in the `0.8.0` review) and adds one sidebar entry.
+
+**What users see.** Turning on push notifications in the bell now works under the production CSP, and one user's push no longer reaches the next user of a shared browser. Tenant admins and owners see "Knowledge" in the Admin sub-menu (its page arrives with mfe-admin's E9 release).
+
+**For operators.** Where `push.vapidPublicKey` was kept unset on `0.8.0`, it can be set now. No CSP change: the shell's worker registration uses the `platform-sdk` Trusted Types policy name, which the CSP already allows twice (`'allow-duplicates'`). Open: notification-api must drop a device its push service refuses (404/410), to be confirmed with that team (LLD §15 #27).
+
+**For remotes.** Nothing changes.
+
 ### Fixed - 2026-12-18 - Web Push: Trusted Types, shared devices, session end, sign-out
 
 **Web Push could not turn on in any browser, and could carry one user's push to the next on a shared device. Both are fixed** *(found in the 0.8.0 review)*.
