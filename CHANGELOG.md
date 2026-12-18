@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-18 - hosting doc: R&G's first-byte figures
+
+**`docs/hosting-without-cloudfront.md` states R&G's figures for the AI streams** *(was: no figure, 35 s as the allowance)*: first byte up to 45 s on `/api/v1/sections/drafts` and `/api/v1/artefacts/*/sections/*/regenerate`, up to 15 s on `/api/v1/answers` (R&G's stream deadlines are 40 s and 12 s; local p95 about 5 s), and edge and gateway timeouts of at least 50 s on the two draft routes so the edge never answers 504 before the client gives up. Provisional until R&G's staging measurement (LLM-FE-Q16). Docs only, from Frontend's note of 2026-12-18.
+
 ## [0.8.1] - 2026-12-18
 
 **Not breaking: the SDK stays `1.0.0-alpha.12` and the remote contract is as `0.7.0`.** Fixes Web Push (found in the `0.8.0` review) and adds one sidebar entry.

@@ -47,9 +47,10 @@ The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell'
 | No response buffering, no compression that holds frames (R&G sends `X-Accel-Buffering: no`) | Text must reach the browser as it is generated |
 | Idle timeout above 15 s (60 s recommended); a response timeout of at least 5 minutes | R&G sends a `: heartbeat` comment every 15 s while a stage is silent; a draft can run for minutes |
 | `/api/v1/extractions` response timeout of at least 95 s | R-4 is synchronous JSON for up to 90 s |
-| Time to first byte: no figure yet (R&G will measure, LLD OQ-34); allow up to 35 s meanwhile, then use R&G's number, on the three stream routes | R&G runs admission and retrieval before it sends the headers |
+| Time to first byte up to **45 s** on `/api/v1/sections/drafts` and `/api/v1/artefacts/*/sections/*/regenerate`, and up to 15 s on `/api/v1/answers` (R&G's stream deadlines are 40 s and 12 s; local p95 is about 5 s). The browser waits 45 s on the first two and 35 s on answers | R&G finishes admission, retrieval and the model's first token before it sends the headers |
+| Nothing on the path may cut a request before the client does: response or first-byte timeouts at the edge and the gateway at least 50 s on the two draft routes | Otherwise the edge answers 504 while R&G is still producing a valid draft |
 
-These figures are proposals until Platform answers LLM-FE-Q16. The operator deployment routes only `/api/v1/operator/generations` to R&G (`docs/operator-deployment.md`).
+These figures are provisional until R&G's staging measurement (LLM-FE-Q16; R&G's own are local only, OQ-34). The 45 s and 35 s the browser waits are the drafting remote's (Frontend's LLM screen spec §7.2), not the shell's: the shell's `api.timeoutMs` stays 35 000 ms. No code change: the dev proxy already pipes streams and has no first-byte limit. The operator deployment routes only `/api/v1/operator/generations` to R&G (`docs/operator-deployment.md`).
 
 ## Entry URL for the sign-up app
 
