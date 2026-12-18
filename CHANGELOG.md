@@ -10,6 +10,14 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Security - 2026-12-18 - hardening from the production-readiness review
+
+**Dev dependencies patched, workflow actions pinned by SHA, nginx sends `Cross-Origin-Resource-Policy: same-origin`, and the dev proxy drops browser-sent identity headers** *(were: 7 open Dependabot alerts, tag-pinned actions, no CORP, headers passed through)*. `vite` 8.3.7+, `cross-spawn`, `minimatch` (override `^11.0.8`), `terser` and `semver` (override `^7.8.6`, via dependency-cruiser) move to patched versions; `npm audit` reports 0. Every `uses:` in `.github/` is `owner/repo@<sha> # vX.Y.Z` (rule added to CLAUDE.md). `nginx/default.conf` adds CORP; smoke checks it. `config/dev-platform.mjs` removes `x-tenant-id`, `x-user-id`, `x-tenant-roles`, `x-departments`, `x-plan`, `x-feature-flags` and `x-residency-mode` from a request before adding its own (`test/unit/dev-platform.test.ts`).
+
+### Changed - 2026-12-18 - button intents are batched and re-judged
+
+**`useButtonIntents` works once per animation frame, only when a change touches a button, and judges a button again when its label or role changes** *(was: a full scan on every DOM change, and a button was judged once)*. A streamed paragraph no longer triggers a scan. An intent the hook set is replaced or removed; one a remote set is never touched. Another language adds its own `app.intents.*` lists to the catalogue. `test/unit/button-intents.test.tsx`. Coverage text in `CLAUDE.md` and `ARCHITECTURE.md` says 99.6%.
+
 ### Changed - 2026-12-18 - documentation aligned with the R&G proxy, the smoke checks and the button intents
 
 **README, ARCHITECTURE, CONTRIBUTING, the LLD and `.claude/` describe what `main` does** *(were: stale)*. Env-var tables gain `DEV_DEFINITION_*`, `DEV_LLM_*` and `SMOKE_OPERATOR`; the smoke descriptions name the R&G and operator checks; LLD §3 lists `AppTopBar` and `useButtonIntents`, and §6.6d describes the button intents and the table-header tints; the operator contract spec is no longer an open item. `github/codeql-action/upload-sarif` 4.39.5 → 4.39.6 (`ci.yml`, `release.yml`, PR 119, folded into 120).

@@ -223,9 +223,11 @@ describe('dev platform middleware', () => {
     await start()
 
     // JSON route: buffered, headers added, unset ones (flags) not sent.
-    expect((await get('/api/v1/search', { method: 'POST', body: '{}' })).status).toBe(200)
+    expect((await get('/api/v1/search', { method: 'POST', body: '{}', headers: { 'x-tenant-id': 'attacker', 'x-feature-flags': 'all' } })).status).toBe(200)
     expect(seen).toMatchObject({ url: '/api/v1/search', departments: '11111111-1111-1111-1111-111111111111:manager', plan: 'pro' })
+    // A browser-sent identity header never reaches the upstream: the env's value, or none.
     expect(seen.flags).toBeUndefined()
+    expect(String(seen.tenant)).not.toBe('attacker')
     expect(String(seen.tenant)).toMatch(/^[0-9a-f-]{36}$/)
     // Not an R&G route.
     expect((await get('/api/v1/searching')).status).toBe(404)

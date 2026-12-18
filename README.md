@@ -104,7 +104,7 @@ A remote must be built with `@bcbp-solutions-fzc-llc/webpack-preset` (`role: 're
 | `GET /config/runtime.json`, `/remotes/manifest.json`, `/version.json` | `no-cache`, `404` when the file is absent |
 | `GET /assets/*` | Hashed files, `Cache-Control: public, max-age=31536000, immutable` |
 | Dotfile paths (`/.git/…`, `/.env`) | `404` |
-| Every response | gzip for text, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`; no nginx version. CSP and HSTS come from CloudFront |
+| Every response | gzip for text, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy`; no nginx version. CSP and HSTS come from CloudFront |
 
 The container listens on **8080** as uid **101**.
 
