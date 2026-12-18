@@ -257,6 +257,16 @@ describe(`web-shell smoke (${mode}, ${baseUrl})`, () => {
     })
   })
 
+  describe('/sw.js', () => {
+    it('is the worker script, uncached: never index.html, and not cached by a CDN or the browser', async () => {
+      const r = await get('/sw.js')
+      expect(r.status, where(r)).toBe(200)
+      expect(contentType(r), where(r, 'Content-Type')).toMatch(/javascript/)
+      expectNoCache(r)
+      expect(r.body, `${where(r)}: the worker, not the SPA fallback`).toContain("addEventListener('push'")
+    })
+  })
+
   describe('/remotes/manifest.json', () => {
     it('is uncached, every entry passes loadManifest, and each remoteEntry.js loads with its integrity', async () => {
       const r = await get('/remotes/manifest.json')

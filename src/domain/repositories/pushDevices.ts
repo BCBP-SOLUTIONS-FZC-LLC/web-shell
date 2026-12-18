@@ -24,9 +24,11 @@ export interface PushBrowser {
   unsubscribe(): Promise<void>
 }
 
-/** The id notification-api gave this browser, kept for the signed-in session only. */
+/** The id notification-api gave this browser, and the user it was registered for. Kept for the signed-in session only. */
 export interface PushDeviceStore {
   get(): string | undefined
-  set(id: string): void
+  /** The user (`sub`) the saved device belongs to; undefined when none is saved. */
+  owner(): string | undefined
+  set(id: string, owner: string): void
   clear(): void
 }

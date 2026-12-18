@@ -249,6 +249,8 @@ export const HEADER_HEIGHT_VAR = '--shell-header-height'
 export const SIDEBAR_WIDTH_VAR = '--shell-sidebar-width'
 /** The "Oops!" heading of the screen shown when a remote cannot load (CSS `content`, from the text catalogue). */
 const OOPS_VAR = '--shell-oops'
+/** How long a sign-out waits for the push device to be removed. */
+const PUSH_OFF_MS = 2_000
 
 /**
  * Publishes a size of an element as a custom property on <html>, kept current by a ResizeObserver and window
@@ -485,7 +487,12 @@ function FrameTopBar({
         navigate(path)
       }}
       // The push device is removed first: the SDK clears the shell's storage (and the token) on sign-out.
-      onSignOut={() => (push ? void push.disable().catch(() => {}).then(() => signOut()) : void signOut())}
+      onSignOut={() => {
+        if (!push) return void signOut()
+        // A sign-out never waits on notification-api for long: the removal is cut off, and the sign-out goes ahead.
+        const ended = new Promise<void>((resolve) => setTimeout(resolve, PUSH_OFF_MS))
+        void Promise.race([push.disable(AbortSignal.timeout(PUSH_OFF_MS)).catch(() => {}), ended]).then(() => signOut())
+      }}
     />
   )
 }

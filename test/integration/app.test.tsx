@@ -779,6 +779,18 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     await waitFor(() => expect(order).toEqual(['disable', 'signOut', 'signOut']))
   })
 
+  it('signs out after at most two seconds when removing the push device hangs', async () => {
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    frame.signOut.mockClear()
+    const hung = { state: () => 'on' as const, enable: vi.fn(), disable: vi.fn<(signal?: AbortSignal) => Promise<void>>(() => new Promise<void>(() => {})) }
+    render(<App basename="/t/acme" push={hung} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(frame.signOut).not.toHaveBeenCalled()
+    expect(hung.disable.mock.calls[0]?.[0]).toBeInstanceOf(AbortSignal)
+    await waitFor(() => expect(frame.signOut).toHaveBeenCalledTimes(1), { timeout: 3500 })
+  })
+
   it("opens My account again from the top bar's menu while already in it (the section remounts)", () => {
     window.history.replaceState({}, '', '/t/acme/me/profile')
     render(<App basename="/t/acme" remotes={ALL} />)

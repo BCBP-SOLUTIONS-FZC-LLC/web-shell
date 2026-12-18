@@ -7,7 +7,7 @@ import type { FrameLink } from './AppSidebar'
 export interface PushControl {
   state(): 'unsupported' | 'blocked' | 'off' | 'on'
   enable(): Promise<unknown>
-  disable(): Promise<unknown>
+  disable(signal?: AbortSignal): Promise<unknown>
 }
 
 export interface AppTopBarProps {

@@ -59,6 +59,31 @@ test('the login page renders under the production CSP with its self-hosted fonts
   expect(await violations(page)).toEqual([])
 })
 
+test('serves /sw.js as no-cache JavaScript, and the bell registers it under worker-src and Trusted Types', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', "Playwright's WebKit has no Push API, so the bell offers no push")
+  const res = await page.request.get(`${APP}/sw.js`)
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toMatch(/javascript/)
+  expect(res.headers()['cache-control']).toBe('no-cache')
+  // Only the browser's permission prompt is answered here (headless engines cannot); the registration is the shell's own.
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+    Notification.requestPermission = async () => 'granted'
+  })
+  await signIn(page)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  await page.getByRole('button', { name: 'Turn on push notifications' }).click()
+  // The shell's own call (infrastructure/push/webPush.ts) registered the worker: Trusted Types let it through.
+  // (A headless browser may refuse the push subscription after that; this case is about the registration.)
+  await expect
+    .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/sw.js'))), { timeout: 10_000 })
+    .toBe(true)
+  expect(await violations(page)).toEqual([])
+  await page.evaluate(async () => {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister()
+  })
+})
+
 test('signs in through Keycloak (PKCE) and loads the dashboard remote with its integrity, keeping tokens out of storage', async ({ page }) => {
   await signIn(page)
   expect(page.url()).toBe(`${APP}/t/acme/dashboard`)

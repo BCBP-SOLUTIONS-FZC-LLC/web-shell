@@ -4,12 +4,23 @@ import { storage } from '@bcbp-solutions-fzc-llc/frontend-sdk/storage'
 import type { PushDeviceStore } from '../../domain/repositories/pushDevices'
 
 const KEY = 'pushDeviceId'
+const OWNER = 'pushDeviceOwner'
 
 export const pushDeviceStorage: PushDeviceStore = {
   get: () => {
     const id = storage('shell').get<string>(KEY)
     return typeof id === 'string' && id !== '' ? id : undefined
   },
-  set: (id) => storage('shell').set(KEY, id),
-  clear: () => storage('shell').remove(KEY),
+  owner: () => {
+    const o = storage('shell').get<string>(OWNER)
+    return typeof o === 'string' && o !== '' ? o : undefined
+  },
+  set: (id, owner) => {
+    storage('shell').set(KEY, id)
+    storage('shell').set(OWNER, owner)
+  },
+  clear: () => {
+    storage('shell').remove(KEY)
+    storage('shell').remove(OWNER)
+  },
 }
