@@ -10,6 +10,25 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
+**Not breaking for tenant environments: the tenants' remote contract is unchanged from `0.6.0` (no props, containers `__platform_mfe_<name>`), and what is new is added.** The shell shares the SDK as **`1.0.0-alpha.12`** (all three packages, exact; additive: `ApiClient.stream` for POST `text/event-stream`, `parseProblemBody`, `mockSse`; `startWebVitals` now reports). **Upgrade order: the shell before remotes**: `mfe-drafting` builds on alpha.12 only after this release is deployed (an older shell refuses such a remote inside its boundary). `npm run test-contract` passed 12/12 against it on 2026-12-18, but with an existing `mfe-dashboard/dist`, not a fresh build, so the remote range in VERSIONING (alpha.4 to alpha.10) is not widened. The shell's own code changed only as listed below.
+
+**What users see.**
+- **Page background and table headers:** Theme 1's page is `#fef9fb` and Theme 2's is white; table headers inside the shell's page carry a tint per theme.
+- **Buttons of a remote** get one height and a colour by what they do (Delete red, Approve green, Retry amber, View blue), judged again when a label changes.
+- **Drafting opens a sub-menu** (Overview, Section workspace, Generation, Approve & sign); the operator deployment's sections sit under one "Operator" main menu; Plan & Billing is mounted.
+
+**For operators.**
+- **`Cross-Origin-Resource-Policy: same-origin`** is now sent on every response by the image. A page on another origin can no longer load the shell's images or fonts; none is known.
+- **AI streams (Retrieval & Generation):** `docs/hosting-without-cloudfront.md` ("AI streams") lists the buffering and timeout needs of the three stream routes and the one operator route (`/api/v1/operator/generations` only), until CloudFront. The figures are proposals until Platform answers LLM-FE-Q16.
+- **Before the first stream:** the deployed Collector's metric allowlist needs the two stream metric names, and each environment needs the SDK's stream path check (`docs/handoff/platform-stream-deployment-handoff.md` in platform-reactcommon).
+- **Smoke (`live`):** also checks that R&G is routed (`POST /api/v1/answers` without a token is 401 problem+json) and the new CORP header; `SMOKE_OPERATOR=1` targets the operator deployment. It has not run against a real deployment yet.
+
+**For developers and CI.** The dev server proxies Retrieval & Generation (`DEV_LLM_*`) and pipes event streams, and drops browser-sent identity headers; dev dependencies are patched (`npm audit` reports 0); every workflow action is pinned by commit SHA; OWASP Dependency-Check and the operator contract run are in CI.
+
+Details are in the sections below.
+
 ### Changed - 2026-12-18 - SDK `1.0.0-alpha.12`
 
 **All three platform packages move to `1.0.0-alpha.12`, exact, on one version** *(was alpha.11)*. **Upgrade order: the shell before remotes**: mfe-drafting builds on alpha.12 only after a shell release that carries it (the SDK is a strict singleton, so an older shell refuses such a remote inside its boundary). The release is additive: `ApiClient.stream` (POST `text/event-stream`), `parseProblemBody`, `mockSse`; `startWebVitals` (which the shell already calls) now reports instead of doing nothing; `DOMAINS` gains `llm` and `commercial`; `ApiClient` gains a required `stream` member (the shell has no hand-written fake of it). The shell's own code is unchanged. The remote contract is unchanged: the dashboard contract suite passes 12/12 against the current mfe-dashboard build. Checks: lint, arch-lint, typecheck, metrics-check, `test:ci` (546 tests, 99.6%), budget, browser (54 passed), the bundle carries `1.0.0-alpha.12`. **Operators:** a deployed Collector's metric allowlist needs the two stream metric names before the first stream runs, and each environment needs the stream path check from the SDK's `docs/handoff/platform-stream-deployment-handoff.md` (see also `docs/hosting-without-cloudfront.md`, "AI streams").
