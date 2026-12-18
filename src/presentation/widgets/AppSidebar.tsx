@@ -80,6 +80,7 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   'admin.groupMappings': GroupMappingsIcon,
   'admin.settings': SettingsIcon,
   'admin.audit': AuditIcon,
+  'admin.knowledge': ModulesIcon,
   billing: SettingsIcon,
   'billing.plan': TendersListIcon,
   'billing.usage': AuditIcon,

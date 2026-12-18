@@ -303,6 +303,7 @@ function useAdminSections(): readonly { id: string; to: string; label: ShellKey 
   const manageTenantSettings = useHasPermission('manage', 'tenant-settings')
   const manageDelegationPolicy = useHasPermission('manage', 'delegation-policy')
   const readAudit = useHasPermission('read', 'audit')
+  const readKnowledgeCollections = useHasPermission('read', 'knowledge-collections')
   const members = readMembers || manageMembers
   return [
     { id: 'users', to: 'users', label: 'app.frame.admin.users' as const, ok: members },
@@ -310,6 +311,8 @@ function useAdminSections(): readonly { id: string; to: string; label: ShellKey 
     { id: 'groupMappings', to: 'group-mappings', label: 'app.frame.admin.groupMappings' as const, ok: manageSso },
     { id: 'settings', to: 'settings', label: 'app.frame.admin.settings' as const, ok: manageTenantSettings || manageDelegationPolicy },
     { id: 'audit', to: 'audit', label: 'app.frame.admin.audit' as const, ok: readAudit },
+    // mfe-admin shows E9 to a tenant admin and an owner only: both rights, so a tender admin (who has the first) is not offered a page that refuses.
+    { id: 'knowledge', to: 'knowledge', label: 'app.frame.admin.knowledge' as const, ok: readKnowledgeCollections && manageMembers },
   ].filter((i) => i.ok)
 }
 

@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Added - 2026-12-18 - Admin sub-menu: Knowledge
+
+**The Admin sub-menu lists "Knowledge" (`/admin/knowledge`) for a tenant admin and an owner**, as mfe-admin's E9 handoff asks. The entry needs `read:knowledge-collections` and `manage:members` together, so a tender admin (who holds only the first) is not offered a page that refuses them. `src/app/routes/App.tsx` (`useAdminSections`), `app.frame.admin.knowledge` in `src/shared/i18n/en.json`, the icon in `AppSidebar.tsx`; tests in `test/integration/app.test.tsx` and `test/unit/platform-misc.test.tsx`. The link opens a page only once mfe-admin releases E9 (routes `knowledge`, `knowledge/:collectionId`). *(Previously: no Knowledge entry.)*
+
 ## [0.8.0] - 2026-12-18
 
 **Not breaking for remotes: the SDK stays `1.0.0-alpha.12` and the remote contract is as `0.7.0`.** The role map, the sidebar and the page styling change.
