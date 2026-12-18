@@ -152,7 +152,7 @@ docs/lld/web-shell-lld.md ← Low-level design (the contract)
 
 ### Adding a development stand-in
 
-`config/dev-platform.mjs` stands in for what CloudFront and the platform APIs provide during `npm run dev` (runtime config, manifest, PUB-1, P-35, P-1, P-27, `/otel`). Add a stub there, answer errors with the SDK's `mockProblem`, document it in README § Local development, and cover it in `test/unit/dev-platform.test.ts`. A stand-in must not change what the production bundle does.
+`config/dev-platform.mjs` stands in for what CloudFront and the platform APIs provide during `npm run dev` (runtime config, manifest, PUB-1, P-35, P-1, P-27, `/otel`, and the proxies to the Workflow Definition Service and Retrieval & Generation, which pipe event streams). Add a stub there, answer errors with the SDK's `mockProblem`, document it in README § Local development, and cover it in `test/unit/dev-platform.test.ts`. A stand-in must not change what the production bundle does.
 
 ### Adding a development or tooling environment variable
 

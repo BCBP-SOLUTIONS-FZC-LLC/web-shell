@@ -201,7 +201,9 @@ src/
     components/                 BrandLogo, Icons (the sidebar's line icons), PageLinks
     widgets/                    UpdateAvailable, ContextUnavailable (state as props), ReadOnlyNotice (until?),
                                 WorkspaceBanners (banners as props), AppError (the error page),
-                                AppSidebar (links, user, workspace and actions as props)
+                                AppSidebar (links, user, workspace and actions as props),
+                                AppTopBar (menu button, user menu),
+                                useButtonIntents (hook: `data-btn` and `data-intent` on the remote slot's buttons)
   application/                  signIn.ts (SignInUseCases); use-cases/ resolveWorkspace, requestPasswordReset,
                                 loadSessionContext (blockedWorkspace, settleRefusal, isTransient, retrySessionContext,
                                 createStore), loadWorkspaceStatus (P-1, P-27 for the banners)
@@ -447,6 +449,8 @@ Here (a remote's `useSignOut()`) or in another tab (`BroadcastChannel('platform-
 | The top bar (wide screens, `AppTopBar`) | Wide screens, user known | The menu button (Toggle sidebar); on the right a notifications bell (a popover with an empty state: no notification service yet) and the user's avatar (initials; its accessible name is the user's name or email). The avatar's menu: the name and email, My account (`me` served, to `/me`), Theme mode (Theme 1 to 5: `html[data-theme]`, `light` or `dark`, plus `html[data-palette]` for Themes 2 to 5; the shell keeps both for every remote, across reloads, with `keepSharedTheme`), Settings (`admin` served and the user may open it: `manage` on `tenant-settings` or `delegation-policy`; to `/admin/settings`), Sign out (`useSignOut()()`, §6.5). One popover is open at a time; Escape or a press outside closes it |
 | The bar (narrow screens): Open menu / Close menu and the workspace's name | Below `lg` | Opens or closes the drawer (`aria-expanded`, `aria-controls`). The bar stays above the drawer, which starts under it, so Close menu stays in view. The drawer is modal: focus moves into it (its first link) when it opens; the page behind it is `inert` (`App` gets `onDrawerChange`); Escape anywhere, a link, Close menu or a press on the dimmed page closes it, and focus that was in it goes back to the menu button. Crossing to a wide screen closes it. While closed the drawer is `invisible`, so its links are out of the tab order |
 
+`App` and `OperatorApp` run `useButtonIntents` on the `remote-slot` div. Every button of a remote gets `data-btn` (one height, 1.875rem; a card, a button holding blocks, is excluded). An action also gets `data-intent` (danger, success, warning, info, neutral, or primary for any other action) from the first word of its label, through the `app.intents.*` lists in `en.json`. A button that already has `data-intent`, an icon-only button, a label without letters, a toggle, a tab and a card are left alone. `src/shared/ui/index.css` colours by `data-intent` and sets `--shell-table-head` per theme (Themes 1 to 5: `#fce7f0`, `#f6f2f6`, `#16264d`, `#232e54`, `#e3ebe7`); Theme 1's page is `#fef9fb`, Theme 2's white.
+
 The labels are the shell's (`app.frame.*`); the remotes declare nothing, so there are no sub-items or badges yet. A manifest-driven nav registry (each remote declaring its label, path, permission hint, and later sub-items) needs the SDK's manifest schema (§15 #24). The remotes that draw their own frame (mfe-tender's and mfe-dashboard's sidebars) keep it until they migrate (§15 #23).
 
 ### 6.6a New version
@@ -598,7 +602,7 @@ Validated strictly by the SDK (unknown keys rejected). Schema: SDK LLD §12.1.
 
 | Location | Behaviour |
 |---|---|
-| server | `server_tokens off`; gzip (css, js, json, svg, text, html) with `Vary`; on every response (`add_header_inherit merge`): `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` |
+| server | `server_tokens off`; gzip (css, js, json, svg, text, html) with `Vary`; on every response (`add_header_inherit merge`): `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy` |
 | `= /healthz` | `200 ok`, no access log |
 | `= /config/runtime.json`, `= /remotes/manifest.json`, `= /version.json` | `no-cache`, 404 when absent |
 | `= /index.html` | `no-cache` |

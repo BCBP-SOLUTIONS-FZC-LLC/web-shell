@@ -53,4 +53,4 @@ The role is a UI hint taken from the realm alone: AuthZ Enrichment accepts the p
 
 - The operator's step-up window: IAM has not decided where it comes from. `auth.operatorMfaFreshnessSeconds` is the SDK's interim; the shell sets none.
 - Hostname, DNS and ingress per environment (platform deployment).
-- A browser contract spec for the `operator` remote (the suite names only `dashboard`), when `mfe-operator` has a first build.
+- The operator contract spec (`test/browser/operator-contract.spec.ts`, part of `npm run test-contract`) needs a real `mfe-operator` build to run against.
