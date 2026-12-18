@@ -1,5 +1,5 @@
 // The bootstrap's order and branches, with every SDK subpath replaced by a recording fake.
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionState, Workspace } from '@bcbp-solutions-fzc-llc/frontend-sdk/auth'
@@ -44,8 +44,12 @@ const signInAgain = vi.fn(async (o: { ask: () => Promise<Workspace> }) => {
 const isWrongWorkspace = vi.fn(() => false)
 const loadContext = vi.fn()
 const loadTenant = vi.fn()
+const loadUnread = vi.fn()
 const loadSeats = vi.fn()
 let appNotices: { get(): { banners: unknown[]; readOnlyUntil?: string } } | undefined
+let appPush: unknown
+const flagValues = vi.hoisted(() => ({}) as Record<string, unknown>)
+let appUnread: { get(): number | undefined } | undefined
 let appRemotes: ReadonlySet<string> | undefined
 let appSidebar: unknown
 const killed = new Set<string>()
@@ -80,7 +84,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/flags', () => ({
   runtimeConfigFlagProvider: () => 'runtime-flags',
   sessionContextFlagProvider: () => 'context-flags',
   isRemoteKilled: (name: string) => killed.has(name),
-  getFlag: (_key: string, fallback: unknown) => fallback,
+  getFlag: (key: string, fallback: unknown) => (key in flagValues ? flagValues[key] : fallback),
 }))
 vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/auth', () => ({
   createOidcProvider: (...a: unknown[]) => (calls.push('createOidcProvider'), void a, idp),
@@ -142,9 +146,11 @@ const routerNavigate = vi.fn()
 vi.mock('../../src/app/routes/App', async () => {
   const { useEffect } = await import('react')
   return {
-    default: function App({ basename, onRouter, notices, remotes, sidebar }: { basename?: string; onRouter?: (n: typeof routerNavigate) => void; notices?: unknown; remotes?: ReadonlySet<string>; sidebar?: unknown }) {
+    default: function App({ basename, onRouter, notices, unread, push, remotes, sidebar }: { basename?: string; onRouter?: (n: typeof routerNavigate) => void; notices?: unknown; unread?: unknown; push?: unknown; remotes?: ReadonlySet<string>; sidebar?: unknown }) {
       useEffect(() => onRouter?.(routerNavigate), [onRouter])
       appNotices = notices as typeof appNotices
+      appUnread = unread as typeof appUnread
+      appPush = push
       appRemotes = remotes
       appSidebar = sidebar
       return <main>app at {basename ?? '(root)'}</main>
@@ -158,6 +164,11 @@ vi.mock('../../src/infrastructure/api/iam', () => ({
   workspaceStatusSource: { tenant: (id: string) => loadTenant(id), seatUsage: (id: string) => loadSeats(id) },
 }))
 const startOperator = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../src/infrastructure/api/notifications', () => ({ unreadCountSource: { unreadCount: () => loadUnread() } }))
+const pushUnsubscribe = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../src/infrastructure/push/webPush', () => ({
+  webPushBrowser: { supported: () => true, permission: () => 'granted', subscribe: vi.fn(), unsubscribe: pushUnsubscribe },
+}))
 vi.mock('../../src/app/bootstrap/operator', () => ({ startOperator }))
 const welcomeSeen = { value: false }
 const keepSharedTheme = vi.hoisted(() => vi.fn())
@@ -187,6 +198,9 @@ beforeEach(() => {
   initResult = { status: 'authenticated', user, workspace: acme, expiresAt: Date.now() + 60_000 }
   loadContext.mockResolvedValue({ tenantId: 't-1', slug: 'acme', roles: ['member'] })
   loadTenant.mockResolvedValue({ name: 'Acme', status: 'active' })
+  for (const k of Object.keys(flagValues)) delete flagValues[k]
+  appPush = undefined
+  loadUnread.mockRejectedValue(new Error('notification-api is not served here'))
   loadSeats.mockResolvedValue({ activeUsers: 1, pendingInvitations: 0, licensedSeats: 10 })
   granted.clear()
   welcomeSeen.value = false
@@ -1608,6 +1622,48 @@ describe('bootstrap, signed out', () => {
     await act(() => bootstrap())
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(idp.login).toHaveBeenCalledOnce())
+  })
+})
+
+describe('bootstrap, the bell\'s unread count (notification-api)', () => {
+  it('asks for the count once the context is known and gives the app a live value', async () => {
+    loadUnread.mockResolvedValue(4)
+    await act(() => bootstrap())
+    await waitFor(() => expect(appUnread?.get()).toBe(4))
+    expect(loadUnread).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers Web Push only where the environment has a VAPID public key', async () => {
+    await act(() => bootstrap())
+    expect(appPush).toBeUndefined()
+    cleanup()
+    flagValues['push.vapidPublicKey'] = 'BKEY'
+    document.body.innerHTML = '<div id="app"></div>'
+    await act(() => bootstrap())
+    expect(appPush).toMatchObject({ state: expect.any(Function), enable: expect.any(Function), disable: expect.any(Function) })
+  })
+
+  it("drops the browser's push subscription when the session ends outside the shell's own Sign out (expiry, another tab)", async () => {
+    flagValues['push.vapidPublicKey'] = 'BKEY'
+    await act(() => bootstrap())
+    pushUnsubscribe.mockClear()
+    act(() => subscriber?.({ status: 'expired', idle: true } as SessionState))
+    await waitFor(() => expect(pushUnsubscribe).toHaveBeenCalledTimes(1))
+    act(() => subscriber?.({ status: 'anonymous', reason: 'signed-out' } as SessionState))
+    await waitFor(() => expect(pushUnsubscribe).toHaveBeenCalledTimes(2))
+  })
+
+  it('does nothing about push when the environment has no VAPID key', async () => {
+    await act(() => bootstrap())
+    pushUnsubscribe.mockClear()
+    act(() => subscriber?.({ status: 'expired', idle: true } as SessionState))
+    expect(pushUnsubscribe).not.toHaveBeenCalled()
+  })
+
+  it('keeps the count unknown when notification-api fails', async () => {
+    await act(() => bootstrap())
+    await waitFor(() => expect(loadUnread).toHaveBeenCalled())
+    expect(appUnread?.get()).toBeUndefined()
   })
 })
 

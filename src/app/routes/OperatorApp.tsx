@@ -12,7 +12,6 @@ import { useShellText, type ShellKey } from '../../shared/i18n'
 import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
 import { AppTopBar } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
-import { useButtonIntents } from '../../presentation/widgets/useButtonIntents'
 import { HEADER_HEIGHT_VAR, RouterBridge, SHELL_MFE, SIDEBAR_WIDTH_VAR, heightOf, usePublishedSize, widthBeside, type RouterNavigate } from './App'
 
 export const OPERATOR_REMOTE = 'operator'
@@ -21,6 +20,13 @@ export const OPERATOR_REMOTE = 'operator'
 export const SHELL_FRAME_ATTR = 'data-shell-frame'
 
 /** The console's sections: paths inside mfe-operator's own router. */
+const BILLING_SECTIONS: readonly { id: string; to: string; label: ShellKey }[] = [
+  { id: 'billing-operator.shortfalls', to: '/operator/billing/shortfalls', label: 'app.frame.operator.billing.shortfalls' },
+  { id: 'billing-operator.reconciliation', to: '/operator/billing/reconciliation', label: 'app.frame.operator.billing.reconciliation' },
+  { id: 'billing-operator.priceBook', to: '/operator/billing/price-book', label: 'app.frame.operator.billing.priceBook' },
+  { id: 'billing-operator.certifications', to: '/operator/billing/certifications', label: 'app.frame.operator.billing.certifications' },
+  { id: 'billing-operator.reports', to: '/operator/billing/reports', label: 'app.frame.operator.billing.reports' },
+]
 const OPERATOR_SECTIONS: readonly { id: string; to: string; label: ShellKey }[] = [
   { id: 'operator.tenants', to: '/operator/tenants', label: 'app.frame.operator.tenants' },
   { id: 'operator.ownerless', to: '/operator/ownerless', label: 'app.frame.operator.ownerless' },
@@ -32,6 +38,12 @@ const OPERATOR_SECTIONS: readonly { id: string; to: string; label: ShellKey }[] 
 const addressBar = () => window.location.pathname + window.location.search
 
 const within = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`)
+
+function OperatorBilling() {
+  useRouteTemplate('/operator/billing')
+  const text = useShellText()
+  return <RemoteBoundary remote="billing-operator" module="./App" fallback={<div className="p-6">{text('app.loadingBilling')}</div>} />
+}
 
 function Operator() {
   useRouteTemplate('/operator')
@@ -86,16 +98,17 @@ function useOperatorFrame({ onVisit }: { onVisit: () => void }) {
     label: text(s.label),
     current: within(pathname, s.to) || (s.id === 'operator.tenants' && pathname === '/operator'),
   }))
+  const billingSections: FrameLink[] = BILLING_SECTIONS.map((s) => ({ id: s.id, to: s.to, href: s.to, label: text(s.label), current: within(pathname, s.to) }))
+  const inBilling = within(pathname, '/operator/billing')
   const links: FrameLink[] = [
-    { id: OPERATOR_REMOTE, to: '/operator', href: '/operator', label: text('app.frame.operator.menu'), current: within(pathname, '/operator'), children: sections },
+    { id: OPERATOR_REMOTE, to: '/operator', href: '/operator', label: text('app.frame.operator.menu'), current: within(pathname, '/operator') && !inBilling, children: sections },
+    { id: 'billing-operator', to: '/operator/billing/shortfalls', href: '/operator/billing/shortfalls', label: text('app.frame.operator.billing'), current: inBilling, children: billingSections },
   ]
   return { links, collapsed, setCollapsed, drawerOpen, setDrawerOpen, topBar, sidebar, go, user, signOut, text }
 }
 
 function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) => void) | undefined }) {
   const [visit, setVisit] = useState(0)
-  const slot = useRef<HTMLDivElement>(null)
-  useButtonIntents(slot)
   const remount = useCallback(() => setVisit((v) => v + 1), [])
   const f = useOperatorFrame({ onVisit: remount })
   return (
@@ -113,8 +126,9 @@ function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) =>
       />
       <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#fef9fb)] [--aura-canvas:var(--shell-canvas,#fef9fb)]" inert={f.drawerOpen}>
         <AppTopBar user={f.user} onNavigate={f.go} onSignOut={() => void f.signOut()} onToggleSidebar={() => f.setCollapsed(!f.collapsed)} />
-        <div ref={slot} className="remote-slot flex-1" key={visit}>
+        <div className="remote-slot flex-1" key={visit}>
           <Routes>
+            <Route path="/operator/billing/*" element={<OperatorBilling />} />
             <Route path="/operator/*" element={<Operator />} />
             <Route path="*" element={<Navigate to="/operator" replace />} />
           </Routes>

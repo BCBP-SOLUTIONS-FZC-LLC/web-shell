@@ -56,7 +56,7 @@ function Button({ onClick, label }: { onClick: () => void; label: ShellKey }) {
     <button
       type="button"
       onClick={onClick}
-      className="mt-5 w-full cursor-pointer rounded-lg border-0 bg-[linear-gradient(90deg,#ff4fa3_0%,#8b5cf6_100%)] px-4 py-3 text-sm font-semibold text-white"
+      className="mt-5 w-full cursor-pointer rounded-lg border-0 bg-[#8558ec] px-4 py-3 text-sm font-semibold text-white"
     >
       {text(label)}
     </button>

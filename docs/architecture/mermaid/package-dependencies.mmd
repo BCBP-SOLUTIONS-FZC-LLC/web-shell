@@ -9,9 +9,12 @@ graph LR
     login(["presentation/pages/login\nLoginPage, useEmailSignIn"])
     widgets(["presentation/widgets"])
     comps(["presentation/components\nBrandLogo, Icons, PageLinks"])
-    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus"])
-    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
+    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush"])
+    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
     iam(["infrastructure/api/iam.ts"])
+    notif(["infrastructure/api/notifications.ts, pushDevices.ts"])
+    pushbrowser(["infrastructure/push/webPush.ts\n(service worker, Push API)"])
+    pushdev(["infrastructure/storage/pushDevice.ts\n(SDK storage)"])
     reset(["infrastructure/auth/passwordReset.ts"])
     remember(["infrastructure/storage/rememberedEmail.ts\n(localStorage)"])
     welcome(["infrastructure/storage/upgradeWelcome.ts\n(SDK storage)"])
@@ -31,6 +34,9 @@ graph LR
     boot --> usecases
     boot --> domain
     boot --> iam
+    boot --> notif
+    boot --> pushbrowser
+    boot --> pushdev
     boot --> reset
     boot --> remember
     boot --> welcome
@@ -70,6 +76,11 @@ graph LR
     sidebarPref --> sdk
     iam -. types .-> domain
     iam --> sdk
+    notif -. types .-> domain
+    notif --> sdk
+    pushbrowser -. types .-> domain
+    pushdev -. types .-> domain
+    pushdev --> sdk
     reset --> sdk
     msgs --> text
     msgs --> sdk

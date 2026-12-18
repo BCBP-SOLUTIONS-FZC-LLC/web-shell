@@ -294,6 +294,8 @@ export async function startServers(): Promise<{ app: string; operator: string; i
         locale: 'en',
       })
     }
+    // notification-api: the bell's unread count (the shell polls it while the page is visible).
+    if (p === '/api/v1/notifications/unread-count') return json(res, 200, { count: 0 })
     // IAM P-1 and P-27 for the banners: a paid workspace with free seats shows none.
     if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f') return json(res, 200, { name: 'Acme', status: 'active' })
     if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f/seat-usage') {

@@ -261,7 +261,7 @@ export default function LoginPage({ onContinue, onForgotPassword, rememberedEmai
             <button
               type="submit"
               disabled={submitting}
-              className="w-full cursor-pointer rounded-lg border-0 bg-[linear-gradient(90deg,#ff4fa3_0%,#8b5cf6_100%)] px-4 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(139,92,246,0.35)] transition-[filter,transform] hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+              className="w-full cursor-pointer rounded-lg border-0 bg-[#8558ec] px-4 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(139,92,246,0.35)] transition-[filter,transform] hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {submitting ? text('login.redirecting') : text('login.continue')}
             </button>

@@ -10,6 +10,7 @@ Current release: `v0.7.1` (SDK alpha.12; the role map: members can draft with AI
 |---|---|
 | The SDK start-up sequence, the sign-in page (email, workspace name or URL), the session screens | Passwords, MFA, registration, token issuance (Keycloak). PKCE, token handling, refresh and idle timeout (the SDK's `/auth`) |
 | The IAM ports: PUB-1 resolver, P-35 session context, and P-1/P-27 for the banners | The IAM APIs, tenant membership, authorization decisions (IAM services, the gateway) |
+| The notification bell's badge: the unread count from `notification-api` (`GET /api/v1/notifications/unread-count`), polled while the tab is visible | The notification service, the inbox and preferences (`notification-api`, `mfe-me`) |
 | Federation host `shell` and the shared map from `@bcbp-solutions-fzc-llc/webpack-preset` | Dashboard screens (`mfe-dashboard`, loaded as `dashboard`); tender screens (`mfe-tender`, loaded as `tenders`); drafting (`mfe-drafting`, `drafting`); the workflow designer (`mfe-workflow-designer`, `workflows`); administration (`mfe-admin`, `admin`) and the user's account (`mfe-me`, `me`), not built yet |
 | The sidebar beside every remote (a drawer on a narrow screen): the BCBP mark, section links with icons to the served remotes (Tenders and Workflows open sub-menus, as Admin does), Admin (`manage:members`) with its sub-menu; a top bar with the sidebar's menu button, a notifications bell and the user's avatar (its menu: name and email, My account, Theme mode, Settings, Sign out) | Each remote's own section navigation |
 | The shell value remotes read through SDK hooks (`user`, `signOut`, `workspace`, `context`, `refreshContext`) | Each environment's `/config/runtime.json` and `/remotes/manifest.json` (deploy pipeline, CloudFront) |
@@ -51,7 +52,7 @@ graph TD
     end
 
     subgraph infrastructure["infrastructure/ — implements domain contracts"]
-        infra["api/iam (PUB-1, P-35, P-1, P-27), auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
+        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
     end
 
     subgraph shared["shared/"]
@@ -123,9 +124,12 @@ graph LR
     login(["presentation/pages/login\nLoginPage, useEmailSignIn"])
     widgets(["presentation/widgets"])
     comps(["presentation/components\nBrandLogo, Icons, PageLinks"])
-    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus"])
-    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
+    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush"])
+    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
     iam(["infrastructure/api/iam.ts"])
+    notif(["infrastructure/api/notifications.ts, pushDevices.ts"])
+    pushbrowser(["infrastructure/push/webPush.ts\n(service worker, Push API)"])
+    pushdev(["infrastructure/storage/pushDevice.ts\n(SDK storage)"])
     reset(["infrastructure/auth/passwordReset.ts"])
     remember(["infrastructure/storage/rememberedEmail.ts\n(localStorage)"])
     welcome(["infrastructure/storage/upgradeWelcome.ts\n(SDK storage)"])
@@ -145,6 +149,9 @@ graph LR
     boot --> usecases
     boot --> domain
     boot --> iam
+    boot --> notif
+    boot --> pushbrowser
+    boot --> pushdev
     boot --> reset
     boot --> remember
     boot --> welcome
@@ -184,6 +191,11 @@ graph LR
     sidebarPref --> sdk
     iam -. types .-> domain
     iam --> sdk
+    notif -. types .-> domain
+    notif --> sdk
+    pushbrowser -. types .-> domain
+    pushdev -. types .-> domain
+    pushdev --> sdk
     reset --> sdk
     msgs --> text
     msgs --> sdk

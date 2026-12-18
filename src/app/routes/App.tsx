@@ -19,11 +19,10 @@ import { ADMIN_ENTRY, WORKFLOWS_ENTRY } from '../../domain/rules/permissions'
 import type { SidebarPreferenceRepository } from '../../domain/repositories/sidebarPreference'
 import { useShellText, type ShellKey } from '../../shared/i18n'
 import { AppSidebar, type FrameLink } from '../../presentation/widgets/AppSidebar'
-import { AppTopBar } from '../../presentation/widgets/AppTopBar'
+import { AppTopBar, type PushControl } from '../../presentation/widgets/AppTopBar'
 import { AppError } from '../../presentation/widgets/AppError'
 import { ContextUnavailable } from '../../presentation/widgets/ContextUnavailable'
 import { ReadOnlyNotice } from '../../presentation/widgets/ReadOnlyNotice'
-import { useButtonIntents } from '../../presentation/widgets/useButtonIntents'
 import { UpdateAvailable } from '../../presentation/widgets/UpdateAvailable'
 import { WorkspaceBanners, type BannerProps } from '../../presentation/widgets/WorkspaceBanners'
 
@@ -130,7 +129,6 @@ const SECTIONS: readonly { remote: string; to: string; label: ShellKey; needs?: 
   { remote: DASHBOARD_REMOTE, to: '/dashboard', label: 'app.frame.dashboard' },
   { remote: TENDERS_REMOTE, to: '/tenders', label: 'app.frame.tenders' },
   { remote: DRAFTING_REMOTE, to: '/drafting', label: 'app.frame.drafting' },
-  { remote: BILLING_REMOTE, to: '/billing', label: 'app.frame.billing' },
   { remote: WORKFLOWS_REMOTE, to: '/workflows', label: 'app.frame.workflows', needs: 'workflows' },
 ]
 
@@ -155,6 +153,7 @@ export interface Live<T> {
   subscribe(listener: () => void): () => void
 }
 
+const noUnread: Live<number | undefined> = { get: () => undefined, subscribe: () => () => {} }
 const NO_NOTICES: AppNotices = { banners: [] }
 const noNotices: Live<AppNotices> = { get: () => NO_NOTICES, subscribe: () => () => {} }
 
@@ -347,6 +346,7 @@ function Frame({
   const mayAdminister = useHasPermission(ADMIN_ENTRY.action, ADMIN_ENTRY.resource)
   const mayReadWorkflows = useHasPermission(WORKFLOWS_ENTRY.action, WORKFLOWS_ENTRY.resource)
   const adminSections = useAdminSections()
+  const mayReadBilling = useHasPermission('read', 'billing')
   const mayManageConnectors = useHasPermission('manage', 'connector-credentials')
   const topBar = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
@@ -365,6 +365,14 @@ function Frame({
     children: adminSections.map((a) => {
       const item = link(`${ADMIN_REMOTE}.${a.id}`, `/admin/${a.to}`, a.label)
       return { ...item, current: pathname === item.to || pathname.startsWith(`${item.to}/`) }
+    }),
+  })
+  const billingLink = (): FrameLink => ({
+    ...link(BILLING_REMOTE, '/billing', 'app.frame.billing'),
+    children: ([['plan', '/billing', 'app.frame.billing.plan'], ['usage', '/billing/usage', 'app.frame.billing.usage'], ['seats', '/billing/seats', 'app.frame.billing.seats'], ['addons', '/billing/add-ons', 'app.frame.billing.addons'], ['invoices', '/billing/invoices', 'app.frame.billing.invoices'], ['history', '/billing/history', 'app.frame.billing.history']] as const).map(([id, to, label]) => {
+      const item = link(`${BILLING_REMOTE}.${id}`, to, label)
+      // "Plan" is /billing itself: current only on that exact path, so it is not lit on every sub-page.
+      return { ...item, current: id === 'plan' ? pathname === '/billing' : pathname === to || pathname.startsWith(`${to}/`) }
     }),
   })
   // The Tenders sub-menu (the tabs mfe-tender used to show): "All tenders" is the list and its tender pages,
@@ -419,6 +427,7 @@ function Frame({
       onDrawerChange={onDrawerChange}
       links={SECTIONS.filter((s) => remotes.has(s.remote) && (s.needs !== 'workflows' || mayReadWorkflows)).map((s) => (s.remote === TENDERS_REMOTE ? tendersLink(s) : s.remote === DRAFTING_REMOTE ? draftingLink(s) : s.remote === WORKFLOWS_REMOTE ? workflowsLink(s) : link(s.remote, s.to, s.label)))}
       admin={mayAdminister && remotes.has(ADMIN_REMOTE) ? adminLink() : undefined}
+      billing={mayReadBilling && remotes.has(BILLING_REMOTE) ? billingLink() : undefined}
       workspace={workspaceName ?? workspace?.slug}
       onNavigate={(to) => {
         // Another section mounts its remote anyway; the same section's remote is mounted again.
@@ -435,9 +444,13 @@ function FrameTopBar({
   remotes,
   onVisit,
   onToggleSidebar,
+  unread,
+  push,
 }: {
   basename: string | undefined
   remotes: ReadonlySet<string>
+  unread: number | undefined
+  push: PushControl | undefined
   onVisit: () => void
   onToggleSidebar: () => void
 }) {
@@ -451,6 +464,8 @@ function FrameTopBar({
   return (
     <AppTopBar
       onToggleSidebar={onToggleSidebar}
+      unread={unread}
+      push={push}
       user={user}
       account={
         remotes.has(ACCOUNT_REMOTE)
@@ -466,7 +481,8 @@ function FrameTopBar({
         if (sameSection(path, pathname)) onVisit()
         navigate(path)
       }}
-      onSignOut={() => void signOut()}
+      // The push device is removed first: the SDK clears the shell's storage (and the token) on sign-out.
+      onSignOut={() => (push ? void push.disable().catch(() => {}).then(() => signOut()) : void signOut())}
     />
   )
 }
@@ -481,12 +497,18 @@ export default function App({
   basename,
   onRouter,
   notices = noNotices,
+  unread = noUnread,
+  push,
   remotes = NO_REMOTES,
   sidebar,
 }: {
   basename?: string
   onRouter?: (navigate: RouterNavigate) => void
   notices?: Live<AppNotices>
+  /** The bell's unread count (notification-api); undefined until it is known. */
+  unread?: Live<number | undefined>
+  /** Web Push opt-in (the bell): given when the environment has a VAPID key. Turned off on sign-out. */
+  push?: PushControl
   /** The remotes this environment serves (the manifest's, less those switched off): the sidebar links to these. */
   remotes?: ReadonlySet<string>
   /** Where the sidebar's collapsed state is saved (the bootstrap's SDK storage); none keeps it for the page only. */
@@ -495,6 +517,7 @@ export default function App({
   const text = useShellText()
   const context = useSessionContext()
   const { banners, readOnlyUntil, workspaceName } = useSyncExternalStore(notices.subscribe, notices.get, notices.get)
+  const unreadCount = useSyncExternalStore(unread.subscribe, unread.get, unread.get)
   const frame = useFeatureFlag(FRAME_FLAG, true)
   // Bumped by a move into the section the user is in (a sidebar link, or a remote's navigate()): the routes are
   // keyed by it, so that remote mounts afresh at the new URL (Frame, RouterBridge).
@@ -502,8 +525,6 @@ export default function App({
   const remount = useCallback(() => setVisit((v) => v + 1), [])
   // While the narrow-screen drawer is open the page behind it is inert: Tab stays in the drawer.
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const slot = useRef<HTMLDivElement>(null)
-  useButtonIntents(slot)
   // The sidebar's collapsed state: the sidebar's own button and the top bar's menu button both change it; the choice is saved.
   const [collapsed, setCollapsedState] = useState(() => sidebar?.collapsed() ?? false)
   const setCollapsed = useCallback(
@@ -525,10 +546,10 @@ export default function App({
         <div className="min-h-screen lg:flex!">
           {frame ? <Frame basename={basename} remotes={remotes} workspaceName={workspaceName} onVisit={remount} collapsed={collapsed} onDrawerChange={setDrawerOpen} /> : null}
           <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#fef9fb)] [--aura-canvas:var(--shell-canvas,#fef9fb)]" inert={drawerOpen}>
-            {frame ? <FrameTopBar basename={basename} remotes={remotes} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
+            {frame ? <FrameTopBar basename={basename} remotes={remotes} unread={unreadCount} push={push} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
             {/* The update notice heads the page, beside the sidebar and under the narrow-screen bar. */}
             <Update />
-            <div ref={slot} className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>
+            <div className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>
               <Routes>
                 <Route path="/dashboard/*" element={<Dashboard />} />
                 <Route path="/tenders/*" element={<Tenders />} />
