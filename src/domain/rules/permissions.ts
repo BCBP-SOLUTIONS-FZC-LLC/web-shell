@@ -27,6 +27,9 @@
 //   R&G resolves the real grant per tender (LD-10); not an IAM admin grant; a read-only workspace still disables it in the remote.
 //   Corpus (LLM spec §4.4): `read:knowledge-collections` and `read:collection-grants` (R&G P-3's role check):
 //   `tender_admin` and above; `manage:collection-retention` (P-6): `tenant_admin` and `tenant_owner`.
+// - Billing (Commercial spec §4.5; not IAM's, UI hints only): `read:billing`, `download:invoices` and
+//   `manage:subscription`: `tenant_admin` and `tenant_owner`; `change:plan`, `cancel:subscription` and
+//   `manage:payment-method`: `tenant_owner` only. None is an IAM admin grant (`ADMIN_PERMISSIONS` leaves them out).
 // - tenders: not IAM's to decide. These grants are provisional until Tender Service confirms them.
 export const IAM_ROLES = ['member', 'tenant_owner', 'tenant_admin', 'tender_admin'] as const
 
@@ -82,3 +85,6 @@ export const WORKFLOWS_ENTRY = { action: 'read', resource: 'workflows' } as cons
  * `manage:members` (test/unit/platform-misc.test.tsx proves it), so this one check is the same rule.
  */
 export const ADMIN_ENTRY = { action: 'manage', resource: 'members' } as const
+
+/** What a billing link or page checks: the right to read billing (a tenant admin or owner). */
+export const BILLING_ENTRY = { action: 'read', resource: 'billing' } as const

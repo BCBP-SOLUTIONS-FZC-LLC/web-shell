@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { localStorageRememberedEmail as remembered } from '../../src/infrastructure/storage/rememberedEmail'
 import { hasPermission, roleMapAuthorizer, setAuthorizer, setAuthzSubject } from '@bcbp-solutions-fzc-llc/frontend-sdk/authz'
 import { createTestPlatform } from '@bcbp-solutions-fzc-llc/frontend-sdk/testing'
-import { ADMIN_ENTRY, ADMIN_PERMISSIONS, IAM_ROLES, permissions } from '../../src/domain/rules/permissions'
+import { ADMIN_ENTRY, ADMIN_PERMISSIONS, BILLING_ENTRY, IAM_ROLES, permissions } from '../../src/domain/rules/permissions'
 import { hideScreen, resetScreen, showScreen } from '../../src/app/layouts/screen'
 
 describe('localStorageRememberedEmail (the RememberedEmailRepository)', () => {
@@ -136,6 +136,7 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
     expect(permissions.tenant_admin.filter((p) => billing.includes(p)).sort()).toEqual(['download:invoices', 'manage:subscription', 'read:billing'])
     expect(permissions.tenant_owner.filter((p) => billing.includes(p)).sort()).toEqual([...billing].sort())
     for (const p of billing) expect(ADMIN_PERMISSIONS).not.toContain(p)
+    expect(`${BILLING_ENTRY.action}:${BILLING_ENTRY.resource}`).toBe('read:billing')
   })
 
   // IAM screen spec v0.1 §4.3 (the UI may grant less than IAM, never more).
