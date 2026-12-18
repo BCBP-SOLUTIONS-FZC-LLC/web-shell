@@ -1,12 +1,12 @@
 # web-shell
 
-The browser shell for the BCBP micro-frontend platform. It runs the platform SDK's start-up sequence once for the whole page: identity, runtime config, telemetry, the Keycloak session, the workspace, permissions and flags. Then it renders the Module Federation remotes `dashboard`, `tenders` (mfe-tender), `drafting` (mfe-drafting) and `workflows` (mfe-workflow-designer), and `admin` (mfe-admin) and `me` (mfe-me) once they are built, inside this origin, beside the shell's sidebar. The sign-in page and the session screens (signed out, session ended and so on) belong to the shell. Remotes initialise nothing; they read the shell's state through the SDK's hooks.
+The browser shell for the BCBP micro-frontend platform. It runs the platform SDK's start-up sequence once for the whole page: identity, runtime config, telemetry, the Keycloak session, the workspace, permissions and flags. Then it renders the Module Federation remotes `dashboard`, `tenders` (mfe-tender), `drafting` (mfe-drafting) `workflows` (mfe-workflow-designer), `billing` (mfe-billing), and `admin` (mfe-admin) and `me` (mfe-me) once they are built, inside this origin, beside the shell's sidebar. The sign-in page and the session screens (signed out, session ended and so on) belong to the shell. Remotes initialise nothing; they read the shell's state through the SDK's hooks.
 
 **Repository:** `github.com/BCBP-SOLUTIONS-FZC-LLC/web-shell`
 **Runtime:** Node.js 26 · Rsbuild 2 (Rspack) · React 19.3 · `@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.12` · private npm package `web-shell` (`"private": true`) · production image is nginx on port **8080**
 **Contract:** Module Federation host `shell`, built with `@bcbp-solutions-fzc-llc/webpack-preset`. It provides React, React DOM, the OTel API and every SDK subpath to remotes, and exposes nothing. Versioning of the image and that contract is in [VERSIONING.md](./VERSIONING.md).
 **Design:** [docs/lld/web-shell-lld.md](./docs/lld/web-shell-lld.md) is the contract (where it and the code disagree, fix one in the same PR). The platform SDK's design doc (`platform-reactcommon` `docs/design/frontend-sdk-design.md`, §C1 ports, §C2 shell bootstrap) defines what a shell must own. The structure follows the Frontend Architecture Constitution ([assessment](./docs/architecture/constitution-assessment.md), [ADRs](./docs/adr/README.md)).
-**Status:** Released: **`v0.7.1`** (2026-12-18; SDK `1.0.0-alpha.12`; the role map only: members can draft with AI (`use:ai-drafting` in every role) and the corpus permissions; remote contract as `0.7.0` (unchanged since `0.5.0`); contract suite 12/12 against an older mfe-dashboard build (run for `0.7.0`), so the alpha.4 to alpha.10 remote range is not widened; the other remotes unreleased) is current and `latest`; **`v0.7.0`** (2026-12-18; SDK alpha.12, additive `ApiClient.stream`; button intents, `Cross-Origin-Resource-Policy`, the R&G dev proxy) is its rollback; **`v0.6.0`**, **`v0.5.0`**, **`v0.4.0`**, **`v0.3.0`**, **`v0.2.0`** and **`v0.1.0`** (remote `app2`) are superseded. All were published by `release.yml` (signed, SBOM, SLSA provenance, tags added after signing). Not deployed yet. Deploy web-shell `0.7.1` with mfe-dashboard `0.4.0` (or `0.3.0`); rollback: web-shell `0.7.0`, same dashboard. Every environment with trial users must serve IAM P-35; set `shell.frame: false` while mfe-dashboard and mfe-tender still draw their own frames. Each other remote turns on when an environment's manifest gets its entry. Until CloudFront exists (next month) environments follow [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md). What is still open: [LLD §15](./docs/lld/web-shell-lld.md#15-open-items).
+**Status:** Released: **`v0.8.0`** (2026-12-18; SDK `1.0.0-alpha.12`; the six billing rights in the role map and the Plan & Billing menu, the bell's unread count and opt-in Web Push, one master CSS and Tailwind config in the shell (no daisyUI), button intents removed; remote contract as `0.7.0`; the contract suite was not run for it (12/12 against an older mfe-dashboard build was run for `0.7.0`), so the alpha.4 to alpha.10 remote range is not widened; the other remotes unreleased) is current and `latest`. **Keep `push.vapidPublicKey` unset on `0.8.0`:** its Web Push cannot register the worker under the production CSP (Trusted Types); the fix is in [#133](https://github.com/BCBP-SOLUTIONS-FZC-LLC/web-shell/pull/133), for `0.8.1`. **`v0.7.1`** (2026-12-18; SDK alpha.12; the role map only: members can draft with AI and the corpus permissions) is its rollback; **`v0.7.0`** (2026-12-18; SDK alpha.12, additive `ApiClient.stream`; button intents, `Cross-Origin-Resource-Policy`, the R&G dev proxy), **`v0.6.0`**, **`v0.5.0`**, **`v0.4.0`**, **`v0.3.0`**, **`v0.2.0`** and **`v0.1.0`** (remote `app2`) are superseded. All were published by `release.yml` (signed, SBOM, SLSA provenance, tags added after signing). Not deployed yet. Deploy web-shell `0.8.0` with mfe-dashboard `0.4.0` (or `0.3.0`); rollback: web-shell `0.7.1`, same dashboard. Every environment with trial users must serve IAM P-35; set `shell.frame: false` while mfe-dashboard and mfe-tender still draw their own frames. Each other remote turns on when an environment's manifest gets its entry. Until CloudFront exists (next month) environments follow [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md). What is still open: [LLD §15](./docs/lld/web-shell-lld.md#15-open-items).
 
 ---
 
@@ -58,6 +58,7 @@ Only an authenticated session renders the app. Before that, the bootstrap mounts
 | `/t/<slug>/drafting/*` | `drafting` `./App` (mfe-drafting) inside `RemoteBoundary` |
 | `/t/<slug>/workflows/*` | `workflows` `./App` (mfe-workflow-designer) inside `RemoteBoundary` |
 | `/t/<slug>/admin/*` | `admin` `./App` (mfe-admin) inside `RemoteBoundary` |
+| `/t/<slug>/billing/*` | `billing` `./App` (mfe-billing) inside `RemoteBoundary`; its sidebar menu needs `read:billing` (tenant admin, owner) |
 | `/t/<slug>/me/*` | `me` `./App` (mfe-me) inside `RemoteBoundary` |
 | anything else under `/t/<slug>/` | Redirect to `/t/<slug>/dashboard` |
 | `/auth/callback` | Handled by the SDK, then moved to the page the user opened |
@@ -87,7 +88,7 @@ Sign-out is global by default: the Keycloak session ends, every tab drops its to
 |---|---|
 | Host | `shell` (`rsbuild.config.ts`, `pluginPlatform({ role: 'shell' })`) |
 | Remote entries | `/remotes/manifest.json`: `{ "<name>": { "entry", "version", "ownerDomain", "integrity" } }`. `integrity` is required outside `local`, `dev` and `test` |
-| Remotes the shell renders | `dashboard`, `tenders`, `drafting`, `workflows`, `admin` and `me`, module `./App` |
+| Remotes the shell renders | `dashboard`, `tenders`, `drafting`, `workflows`, `billing`, `admin` and `me`, module `./App` (and, in the operator deployment, `operator` and `billing-operator`) |
 | Props this shell passes to any remote's `./App` | None. The remote uses `useCurrentUser()` and `useSignOut()` |
 | Sidebar width, bar height | `--shell-sidebar-width` on `<html>` (px; the sidebar's width beside the page on a wide screen, `0px` while it is a drawer) and `--shell-header-height` (the narrow-screen bar's height, `0px` on a wide screen); both absent while the frame is off. A remote's fixed elements can start beside and below them with `left: var(--shell-sidebar-width, 0px)` and `top: var(--shell-header-height, 0px)`. A remote should not draw a second global navigation |
 | Notice stack height | `--shell-notices-height` on `<html>` (px; `0px` with no notice): a remote's fixed elements can end above the shell's bottom notices with `bottom: var(--shell-notices-height, 0px)`. Optional: a remote that ignores it keeps working |
@@ -223,7 +224,7 @@ Remotes that need storage use `storage(appId)` from the SDK's `/storage`, namesp
 | `react`, `react-dom` | 19.3 | Strict singletons shared with remotes |
 | `react-router-dom` | 7 | The signed-in routes under `/t/<slug>/` |
 | `@opentelemetry/api` | `1.10.0` (exact) | Strict singleton shared with remotes; the SDK's telemetry runs on it |
-| Tailwind 4, daisyUI, `@fontsource-variable/*` | — | Shell-local UI and self-hosted fonts (ADR 0006) |
+| Tailwind 4, `@fontsource-variable/*` | — | The master CSS and Tailwind config every app shares, and self-hosted fonts (ADR 0006); no daisyUI |
 | `dependency-cruiser` | `18.7.0` (dev) | `npm run arch-lint` |
 
 The three platform packages move together, shell before remotes (`/sdk-upgrade`, CONTRIBUTING).
@@ -457,7 +458,7 @@ Vitest uses happy-dom and Testing Library. `vitest.config.ts` defines `__ENVIRON
 
 ## Notifications
 
-In-app notifications are served by `notification-api`. The notification bell in the shell shows the unread count from `GET /api/v1/notifications/unread-count` (a badge above 0, `99+` above 99). The full inbox lives in the `mfe-me` remote at `/t/<slug>/me/notifications/inbox`. The event types `mfe-me` offers for preferences are the flag `me.notifications.eventTypes` of the runtime config, and must be codes of the `notification-common` catalog (for example `work.tender_received, work.task_assigned, work.sla_warning`). Web Push is opt-in: when the runtime flag `push.vapidPublicKey` holds the environment's VAPID public key, the bell's popover offers "Turn on push notifications". Only that click asks the browser for permission, registers the shell's service worker (`/sw.js`, which only shows pushes and opens the app on a click; the CSP needs `worker-src 'self'`) and registers the browser with `POST /api/v1/push-devices` (`platform: "web"`, the subscription endpoint as `token`, its keys in `metadata.keys`). "Turn off" and the shell's Sign out call `DELETE /api/v1/push-devices/:id` and drop the subscription. When the session ends another way (idle timeout, another tab) the token is already gone, so only the browser's subscription is dropped; notification-api's record goes stale and is removed when the push service refuses it.
+In-app notifications are served by `notification-api`. The notification bell in the shell shows the unread count from `GET /api/v1/notifications/unread-count` (a badge above 0, `99+` above 99). The full inbox lives in the `mfe-me` remote at `/t/<slug>/me/notifications/inbox`. The event types `mfe-me` offers for preferences are the flag `me.notifications.eventTypes` of the runtime config, and must be codes of the `notification-common` catalog (for example `work.tender_received, work.task_assigned, work.sla_warning`). Web Push is opt-in: when the runtime flag `push.vapidPublicKey` holds the environment's VAPID public key, the bell's popover offers "Turn on push notifications". Only that click asks the browser for permission, registers the shell's service worker (`/sw.js`, which only shows pushes and opens the app on a click; the CSP needs `worker-src 'self'`; it is registered through a Trusted Types policy named `platform-sdk`, a duplicate the CSP allows, that admits only `/sw.js`) and registers the browser with `POST /api/v1/push-devices` (`platform: "web"`, the subscription endpoint as `token`, its keys in `metadata.keys`). The device is saved with its user: a device saved for another user shows "off" and is dropped at start-up, and turning push on always drops the browser's old subscription first. "Turn off" and the shell's Sign out call `DELETE /api/v1/push-devices/:id` and drop the subscription (Sign out waits at most 2 s for it); a refusal screen (workspace not available, wrong workspace) removes the device too. When the session ends another way (idle timeout, another tab) the token is already gone, so only the browser's subscription is dropped; notification-api's record goes stale and is removed when the push service refuses it (to be confirmed with that team). Release `0.8.0` has the earlier behaviour: leave `push.vapidPublicKey` unset there.
 
 ## Configuration
 
@@ -562,8 +563,8 @@ A tag publishes a signed image; nothing in this repository deploys it.
 |---|---|
 | Image | `ghcr.io/bcbp-solutions-fzc-llc/web-shell`, nginx on 8080 as uid 101 (§ Docker); tags, Cosign verification and how to cut a release in [VERSIONING.md](./VERSIONING.md) |
 | Per environment | `/config/runtime.json` (with its `environment`), `/remotes/manifest.json`, the redirect URIs in each realm, and the CSP (§ Docker, Minimum per-environment configuration) |
-| Until CloudFront | The ingress routes `/api`, `/otel`, `/csp-report`, `/remotes/dashboard/` (and `/remotes/tenders/`, `/remotes/drafting/`, `/remotes/workflows/`, `/remotes/admin/`, `/remotes/me/` once each remote is released) and the image gets the CSP and HSTS as mounted files: [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md) |
-| Pairs | web-shell `0.7.1` + mfe-dashboard `0.4.0` (contract suite 12/12) or `0.3.0` (remote `dashboard`) and, once released, mfe-tender (remote `tenders`), mfe-drafting (`drafting`), mfe-workflow-designer (`workflows`), mfe-admin (`admin`) and mfe-me (`me`); rollback web-shell `0.7.0` with the same dashboard. mfe-dashboard `0.4.0` (alpha.6) needs web-shell `0.3.0` or later; a remote on SDK alpha.10 needs web-shell `0.5.0`. On an SDK upgrade the shell deploys first |
+| Until CloudFront | The ingress routes `/api`, `/otel`, `/csp-report`, `/remotes/dashboard/` (and `/remotes/tenders/`, `/remotes/drafting/`, `/remotes/workflows/`, `/remotes/billing/`, `/remotes/admin/`, `/remotes/me/` once each remote is released) and the image gets the CSP and HSTS as mounted files: [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md) |
+| Pairs | web-shell `0.8.0` + mfe-dashboard `0.4.0` (contract suite 12/12) or `0.3.0` (remote `dashboard`) and, once released, mfe-tender (remote `tenders`), mfe-drafting (`drafting`), mfe-workflow-designer (`workflows`), mfe-admin (`admin`) and mfe-me (`me`); rollback web-shell `0.7.1` with the same dashboard. mfe-dashboard `0.4.0` (alpha.6) needs web-shell `0.3.0` or later; a remote on SDK alpha.10 needs web-shell `0.5.0`. On an SDK upgrade the shell deploys first |
 | Deploy check | `SMOKE_BASE_URL=https://<host> SMOKE_MODE=live ENVIRONMENT=<target> npm run test-smoke` |
 | Rollback | Redeploy the previous image; `index.html` and the config are `no-cache`, so it takes effect on the next load (ARCHITECTURE § Release and rollback safety) |
 
@@ -615,7 +616,7 @@ docker run --rm -p 18080:8080 \
   web-shell:local
 ```
 
-**Without CloudFront** (until it is available): the load balancer or ingress routes `/api`, `/otel`, `/csp-report` and `/remotes/dashboard/` (and `/remotes/tenders/`, `/remotes/drafting/`, `/remotes/workflows/`, `/remotes/admin/`, `/remotes/me/` once each remote is released) on the same origin, and the image gets the CSP and HSTS as mounted files. See [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md); remove those mounts when CloudFront arrives.
+**Without CloudFront** (until it is available): the load balancer or ingress routes `/api`, `/otel`, `/csp-report` and `/remotes/dashboard/` (and `/remotes/tenders/`, `/remotes/drafting/`, `/remotes/workflows/`, `/remotes/billing/`, `/remotes/admin/`, `/remotes/me/` once each remote is released) on the same origin, and the image gets the CSP and HSTS as mounted files. See [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md); remove those mounts when CloudFront arrives.
 
 Two stages, both digest-pinned: `node:26-bookworm` runs `npm ci` and `npm run build`, then deletes the source maps; `nginxinc/nginx-unprivileged:1.31-alpine` serves `/usr/share/nginx/html` as uid 101. The CI smoke job fails the image above 200 MB, requires `/healthz`, `/` (a document that contains `id="app"`), `/config/runtime.json` and `/version.json` to return 200, fails when the image contains a `.map` file, and then runs the smoke suite against the container (`npm run test-smoke`, [test/smoke/README.md](./test/smoke/README.md)). To run it locally: `docker run -d --rm -p 127.0.0.1:18080:8080 web-shell:local`, then `SMOKE_BASE_URL=http://127.0.0.1:18080 npm run test-smoke`.
 
@@ -671,8 +672,8 @@ Plus, until CloudFront: `nginx/security.d/csp.conf.example` (with that environme
 
 | Call | When |
 |---|---|
-| `POST /api/v1/push-devices`, `DELETE /api/v1/push-devices/:id` | Only after the user turns push on or off in the bell, and on Sign out; only where `push.vapidPublicKey` is set |
-| `GET /api/v1/notifications/unread-count` (Bearer token; the gateway adds the identity headers) | The bell's badge: at once when the app mounts, then every 60 s while the tab is visible and when it becomes visible again. A failing call keeps the last count and waits twice as long (up to 5 min). Off with runtime flag `shell.notifications: false`. |
+| `POST /api/v1/push-devices`, `DELETE /api/v1/push-devices/:id` | Only after the user turns push on or off in the bell, on Sign out (at most 2 s) and when a refusal screen replaces the app; only where `push.vapidPublicKey` is set |
+| `GET /api/v1/notifications/unread-count` (Bearer token; the gateway adds the identity headers) | The bell's badge: at once when the app mounts, then every 60 s while the tab is visible and when it becomes visible again, until the session expires, is refused or ends. A failing call keeps the last count and waits twice as long (up to 5 min). Off with runtime flag `shell.notifications: false`. |
 
 #### Keycloak (through the SDK)
 
@@ -734,7 +735,7 @@ Traces, logs and metrics are exported over OTLP/HTTP to `telemetry.otlpBaseUrl` 
 
 | System | Role |
 |---|---|
-| CloudFront (or, until next month, the ingress) | Routes `/api`, `/otel`, `/csp-report`, `/remotes/dashboard/` (and `/remotes/tenders/`, `/remotes/drafting/`, `/remotes/workflows/`, `/remotes/admin/`, `/remotes/me/` once each remote is released); sends the CSP and HSTS |
+| CloudFront (or, until next month, the ingress) | Routes `/api`, `/otel`, `/csp-report`, `/remotes/dashboard/` (and `/remotes/tenders/`, `/remotes/drafting/`, `/remotes/workflows/`, `/remotes/billing/`, `/remotes/admin/`, `/remotes/me/` once each remote is released); sends the CSP and HSTS |
 | An OTLP collector behind `/otel`, Loki | Telemetry intake; the `WebShellStartupFailures` alert |
 | GitHub Packages | `@bcbp-solutions-fzc-llc/*` at build time (`NODE_AUTH_TOKEN`; the Dependabot secret `PACKAGES_READ_TOKEN`) |
 | GHCR | The signed image |
@@ -776,7 +777,7 @@ Setup, how to extend the shell, the test gate, and the pull request checklist ar
 | [test/browser/README.md](./test/browser/README.md), [test/smoke/README.md](./test/smoke/README.md) | The browser and contract suites; the smoke suite and its modes |
 | [.claude/architecture.md](./.claude/architecture.md), [request-flows.md](./.claude/request-flows.md), [operations.md](./.claude/operations.md) | Condensed reference for Claude Code: layout and rules, flows, commands and CI |
 | [VERSIONING.md](./VERSIONING.md) | SemVer rules, image tags, Cosign verify, how to cut a release |
-| [CHANGELOG.md](./CHANGELOG.md) | User-facing history: released `0.1.0` to `0.7.1`; `[Unreleased]` for `main` |
+| [CHANGELOG.md](./CHANGELOG.md) | User-facing history: released `0.1.0` to `0.8.0`; `[Unreleased]` for `main` |
 | [SECURITY.md](./.github/SECURITY.md) | How to report a vulnerability |
 | [.github/pull_request_template.md](./.github/pull_request_template.md) | What a pull request needs, including `npm run test:ci` |
 | [.claude/CLAUDE.md](./.claude/CLAUDE.md) | Guidance for Claude Code: critical rules, commands, reference files |

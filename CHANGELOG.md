@@ -10,6 +10,17 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Fixed - 2026-12-18 - Web Push: Trusted Types, shared devices, session end, sign-out
+
+**Web Push could not turn on in any browser, and could carry one user's push to the next on a shared device. Both are fixed** *(found in the 0.8.0 review)*.
+- **Trusted Types.** The production CSP's `require-trusted-types-for 'script'` blocked `serviceWorker.register('/sw.js')` (Chromium, Firefox and WebKit report it). `webPush.ts` now registers through a Trusted Types policy named `platform-sdk` (a duplicate the CSP allows with `'allow-duplicates'`; the SDK's own policy is not exported) that admits `/sw.js` and nothing else. No CSP change. *(Previously: a CSP violation, and the bell's button failed.)*
+- **Shared device.** The saved push device now records its user (`pushDeviceOwner` beside `pushDeviceId`, in the SDK's shell storage). A device saved for another user shows "off" and is dropped with the browser subscription at start-up (`reconcile`); turning push on always drops whatever subscription the browser holds first, so an endpoint is never inherited.
+- **Session end.** A refusal screen (A6/A8, wrong workspace, not loaded) removes the push device while the token is still valid; the unread poll stops on expiry and on a refusal, not only on sign-out.
+- **Sign-out.** The bell's Sign out waits at most two seconds for the device removal, then signs out.
+- **Tests.** Unit (`web-push.test.ts`), integration (`bootstrap.test.tsx`, `app.test.tsx`), a browser case that turns push on from the bell under the production CSP (Chromium and Firefox; WebKit has no Push API in Playwright) and a smoke check of `/sw.js` (200, JavaScript, `no-cache`).
+- **Housekeeping.** The unused `daisyui` dependency is removed. README, ARCHITECTURE, the LLD (§4.3 billing grants, §6.6d Plan & Billing, new §6.6f, §15 #27), `.claude/` and the operator and test READMEs are aligned with `0.8.0` and this fix; their status lines now name `0.8.0` as current and tell operators to keep `push.vapidPublicKey` unset on it.
+- **Still open.** A session that expires or ends in another tab cannot tell notification-api (the token is gone); notification-api must drop a device its push service refuses (404/410), to be confirmed with that team. The notification click still navigates the first open window of the app.
+
 ### Added - 2026-12-18 - Admin sub-menu: Knowledge
 
 **The Admin sub-menu lists "Knowledge" (`/admin/knowledge`) for a tenant admin and an owner**, as mfe-admin's E9 handoff asks. The entry needs `read:knowledge-collections` and `manage:members` together, so a tender admin (who holds only the first) is not offered a page that refuses them. `src/app/routes/App.tsx` (`useAdminSections`), `app.frame.admin.knowledge` in `src/shared/i18n/en.json`, the icon in `AppSidebar.tsx`; tests in `test/integration/app.test.tsx` and `test/unit/platform-misc.test.tsx`. The link opens a page only once mfe-admin releases E9 (routes `knowledge`, `knowledge/:collectionId`). *(Previously: no Knowledge entry.)*

@@ -218,6 +218,8 @@ export async function startServers(): Promise<{ app: string; operator: string; i
   const runtimeConfig = {
     ...config,
     telemetry: { ...config.telemetry, sampleRatio: 1 },
+    // Web Push is offered (the bell's button) only with a VAPID public key; this one is a well-formed P-256 point, not a real key.
+    flags: { ...config.flags, 'push.vapidPublicKey': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U' },
     auth: { ...config.auth, idpOrigin: idp, clientId: CLIENT },
     remotes: { ...config.remotes, retries: 0 },
   }
@@ -296,6 +298,8 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     }
     // notification-api: the bell's unread count (the shell polls it while the page is visible).
     if (p === '/api/v1/notifications/unread-count') return json(res, 200, { count: 0 })
+    // notification-api: the bell's push devices (the browser may refuse a subscription headless; the record is not asserted).
+    if (p === '/api/v1/push-devices' && req.method === 'POST') return json(res, 201, { id: 'dev-1' })
     // IAM P-1 and P-27 for the banners: a paid workspace with free seats shows none.
     if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f') return json(res, 200, { name: 'Acme', status: 'active' })
     if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f/seat-usage') {

@@ -6,8 +6,9 @@ import type { PushBrowser } from '../../src/domain/repositories/pushDevices'
 
 const sub = { endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } }
 
-function setup(over: { supported?: boolean; permission?: 'default' | 'granted' | 'denied'; id?: string } = {}) {
+function setup(over: { supported?: boolean; permission?: 'default' | 'granted' | 'denied'; id?: string; owner?: string } = {}) {
   let id = over.id
+  let owner = over.id === undefined ? undefined : (over.owner ?? 'u1')
   let permission = over.permission ?? 'default'
   const browser: PushBrowser = {
     supported: () => over.supported ?? true,
@@ -16,8 +17,13 @@ function setup(over: { supported?: boolean; permission?: 'default' | 'granted' |
     unsubscribe: vi.fn(async () => {}),
   }
   const api = { register: vi.fn(async () => 'dev-1'), unregister: vi.fn(async () => {}) }
-  const store = { get: () => id, set: (v: string) => (id = v), clear: () => (id = undefined) }
-  return { browser, api, store, push: createWebPush({ api, browser, store, vapidPublicKey: 'KEY' }) }
+  const store = {
+    get: () => id,
+    owner: () => owner,
+    set: (v: string, o: string) => ((id = v), (owner = o)),
+    clear: () => ((id = undefined), (owner = undefined)),
+  }
+  return { browser, api, store, push: createWebPush({ api, browser, store, vapidPublicKey: 'KEY', owner: 'u1' }) }
 }
 
 describe('createWebPush', () => {
@@ -35,6 +41,32 @@ describe('createWebPush', () => {
     expect(browser.subscribe).toHaveBeenCalledWith('KEY')
     expect(api.register).toHaveBeenCalledWith(sub, undefined)
     expect(store.get()).toBe('dev-1')
+  })
+
+  it('never inherits a subscription: the browser\'s is dropped before a new one is made', async () => {
+    const { push, browser } = setup()
+    const order: string[] = []
+    ;(browser.unsubscribe as ReturnType<typeof vi.fn>).mockImplementation(async () => void order.push('unsubscribe'))
+    ;(browser.subscribe as ReturnType<typeof vi.fn>).mockImplementation(async () => (order.push('subscribe'), sub))
+    await push.enable()
+    expect(order).toEqual(['unsubscribe', 'subscribe'])
+  })
+
+  it('shows "off" for a device saved for another user, and reconcile drops it with the browser subscription', async () => {
+    const { push, browser, store } = setup({ permission: 'granted', id: 'x', owner: 'someone-else' })
+    expect(push.state()).toBe('off')
+    await push.reconcile()
+    expect(store.get()).toBeUndefined()
+    expect(browser.unsubscribe).toHaveBeenCalledTimes(1)
+    expect(await push.enable()).toBe('on')
+    expect(store.owner()).toBe('u1')
+  })
+
+  it('leaves this user\'s own device alone on reconcile', async () => {
+    const { push, browser, store } = setup({ permission: 'granted', id: 'x' })
+    await push.reconcile()
+    expect(store.get()).toBe('x')
+    expect(browser.unsubscribe).not.toHaveBeenCalled()
   })
 
   it('asks nothing when it is already on, blocked or unsupported', async () => {

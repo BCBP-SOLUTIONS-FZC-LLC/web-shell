@@ -2,7 +2,7 @@
 
 The platform operator console (`mfe-operator`, spec screens O1 to O4) runs in **this shell's image, deployed a second time at its own origin** (option B of the operator handoff). The tenant deployment is unchanged and lists no `operator` remote.
 
-**Needs SDK `1.0.0-alpha.11` or later** (operator workspace support, `auth.operatorRealm`). The three packages are pinned to `1.0.0-alpha.12` on `main` and in `v0.7.0` and `v0.7.1` (`v0.6.0`: alpha.11, 2026-12-04); a shell built on an older SDK refuses the key.
+**Needs SDK `1.0.0-alpha.11` or later** (operator workspace support, `auth.operatorRealm`). The three packages are pinned to `1.0.0-alpha.12` on `main` and in `v0.7.0`, `v0.7.1` and `v0.8.0` (`v0.6.0`: alpha.11, 2026-12-04); a shell built on an older SDK refuses the key.
 
 ## What makes it an operator deployment
 
@@ -27,8 +27,8 @@ The platform operator console (`mfe-operator`, spec screens O1 to O4) runs in **
 |---|---|---|
 | Sign-in | email or workspace, PUB-1, `tenant-<slug>` or `trial` | one button, "Sign in as platform operator", to the operator realm; never an automatic redirect (first visit, sign-out, expiry and a wrong device clock all wait for the click) |
 | After sign-in | P-35, `rememberWorkspace`, `/t/<slug>/` | none of them: an operator has no session context by design |
-| Routes | `/t/<slug>/dashboard`, `/tenders`, … | `/operator/*` (the `operator` remote, no props); anything else goes to `/operator` |
-| Frame | sidebar, top bar, banners, "context unavailable" notice | the same sidebar (one main menu, **Operator**, with a sub-menu of Tenants, Ownerless, Departments, Plans linking to `/operator/tenants`, `/ownerless`, `/departments`, `/plans`; title "Operator console") and top bar (user menu, Sign out); no banners, no notice, no environment badge; the collapsed state is not saved. `--shell-sidebar-width` and `--shell-header-height` are published as in the tenant deployment, and `html[data-shell-frame="operator"]` is set while the frame is mounted: mfe-operator draws its own header and menu only when the attribute is absent (standalone, an older shell) |
+| Routes | `/t/<slug>/dashboard`, `/tenders`, … | `/operator/*` (the `operator` remote, no props) and `/operator/billing/*` (the `billing-operator` remote, `ownerDomain: billing`, beside a second main menu, **Billing**: Shortfalls, Reconciliation, Price book, Certifications, Reports); anything else goes to `/operator` |
+| Frame | sidebar, top bar, banners, "context unavailable" notice | the same sidebar (two main menus: **Operator**, with a sub-menu of Tenants, Ownerless, Departments, Plans linking to `/operator/tenants`, `/ownerless`, `/departments`, `/plans`, current outside `/operator/billing`, and **Billing**, with Shortfalls, Reconciliation, Price book, Certifications, Reports under `/operator/billing/`; title "Operator console") and top bar (user menu, Sign out); no banners, no notice, no environment badge; the collapsed state is not saved. `--shell-sidebar-width` and `--shell-header-height` are published as in the tenant deployment, and `html[data-shell-frame="operator"]` is set while the frame is mounted: mfe-operator draws its own header and menu only when the attribute is absent (standalone, an older shell) |
 | Refusal screens | wrong workspace, workspace unavailable, not found | never shown; the SDK refuses any workspace but the operator one |
 | Role map | `permissions` (`IAM_ROLES`) | `operatorPermissions` (`platform_operator`: `read:platform`, `manage:platform`), apart from IAM's closed tenant set |
 

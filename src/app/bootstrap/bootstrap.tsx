@@ -104,6 +104,8 @@ function credentialsFor(w: Workspace): { prompt?: 'login' } {
 const BANNER_REFRESH_MS = 3_600_000
 /** The bell's unread count is asked again every minute while the tab is visible; a failing call backs off to 5 minutes. */
 const UNREAD_POLL_MS = 60_000
+/** Removing the push device must never hold a sign-out or a refusal screen: it is cut off after this long. */
+const PUSH_OFF_MS = 2_000
 const UNREAD_MAX_BACKOFF_MS = 300_000
 /** The runtime-config flag that turns the bell's unread count off in an environment without notification-api. */
 const NOTIFICATIONS_FLAG = 'shell.notifications'
@@ -261,21 +263,26 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   }
   // Set once the session expired during use: "Session ended" is up and nothing may replace it.
   let expired = false
-  // Set once a refusal screen replaced the app or the boot (A6/A8, wrong workspace, not loaded): it stays.
-  let refused = false
-  const refuse = (show: () => void) => {
-    refused = true
-    show()
-  }
-  // The boot steps stop on any of them: nothing may mount, cover the screen that is up, or keep working
-  // for an app that is gone (the hourly banner refresh).
-  const stopped = () => signedOut() || expired || refused
   // Web Push (below), set when the environment has a VAPID key. A session the shell did not end itself (an expiry,
   // a sign-out in another tab) leaves the browser's push subscription behind: it is dropped here, so the next
   // user of a shared device gets none of this user's notifications. The token is gone by then, so notification-api
   // is not told (its record goes stale and is removed when the push service refuses it); a sign-out through the
   // bell's menu removes the device first (App.tsx).
   const pushHolder: { webPush?: WebPush } = {}
+  // The unread poll ends with the session: a sign-out, an expiry or a refusal.
+  const unreadStop = new AbortController()
+  // Set once a refusal screen replaced the app or the boot (A6/A8, wrong workspace, not loaded): it stays.
+  let refused = false
+  const refuse = (show: () => void) => {
+    refused = true
+    unreadStop.abort()
+    // The token is still valid here, so the device is removed from notification-api too (a refused user gets nothing).
+    void pushHolder.webPush?.disable(AbortSignal.timeout(PUSH_OFF_MS))
+    show()
+  }
+  // The boot steps stop on any of them: nothing may mount, cover the screen that is up, or keep working
+  // for an app that is gone (the hourly banner refresh).
+  const stopped = () => signedOut() || expired || refused
   idp.subscribe((s) => {
     if (s.status === 'expired' || (s.status === 'anonymous' && s.reason === 'signed-out')) void pushHolder.webPush?.disable()
     // Expiry happens only during use. Never redirect on our own; the user clicks "Sign in".
@@ -283,6 +290,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     // trial one, say), and the screen's own Sign out and Switch already ask for credentials.
     if (s.status === 'expired' && !refused) {
       expired = true
+      unreadStop.abort()
       showSessionEnded(s, () =>
         signInAgain({
           idp,
@@ -512,7 +520,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     pollUnreadCount(unreadCountSource, {
       intervalMs: UNREAD_POLL_MS,
       maxBackoffMs: UNREAD_MAX_BACKOFF_MS,
-      signal: signedOutDuringBoot.signal,
+      signal: AbortSignal.any([signedOutDuringBoot.signal, unreadStop.signal]),
       visible: () => document.visibilityState === 'visible',
       onVisibilityChange: (listener) => {
         document.addEventListener('visibilitychange', listener)
@@ -528,8 +536,9 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   }
   // Web Push is offered only where the environment has a VAPID key, and works only after the user's click.
   const vapidPublicKey = getFlag(VAPID_FLAG, '')
-  const webPush = vapidPublicKey ? createWebPush({ api: pushDeviceApi, browser: webPushBrowser, store: pushDeviceStorage, vapidPublicKey }) : undefined
+  const webPush = vapidPublicKey ? createWebPush({ api: pushDeviceApi, browser: webPushBrowser, store: pushDeviceStorage, vapidPublicKey, owner: session.user.sub }) : undefined
   pushHolder.webPush = webPush
+  void webPush?.reconcile()
   const startNotices = () => {
     startUnread()
     void loadNotices().catch((error: unknown) => getLogger().warn('workspace status unavailable', { error }))

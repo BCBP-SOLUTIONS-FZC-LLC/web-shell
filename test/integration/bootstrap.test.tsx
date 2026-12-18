@@ -1653,6 +1653,20 @@ describe('bootstrap, the bell\'s unread count (notification-api)', () => {
     await waitFor(() => expect(pushUnsubscribe).toHaveBeenCalledTimes(2))
   })
 
+  it('stops asking for the unread count once the session expired', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      loadUnread.mockResolvedValue(1)
+      await act(() => bootstrap())
+      await vi.waitFor(() => expect(loadUnread).toHaveBeenCalledTimes(1))
+      act(() => subscriber?.({ status: 'expired', idle: true } as SessionState))
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(loadUnread).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does nothing about push when the environment has no VAPID key', async () => {
     await act(() => bootstrap())
     pushUnsubscribe.mockClear()

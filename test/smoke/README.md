@@ -7,6 +7,7 @@ The shell as a browser meets it, modelled on platform-reactcommon's `test/smoke`
 - 404 for missing API, config, remote and asset paths;
 - `/config/runtime.json` and `/remotes/manifest.json` validated by the SDK;
 - `/version.json`.
+- `/sw.js` (200, JavaScript, `no-cache`, not `index.html`).
 
 GET only. The suite is not part of `npm test`.
 
