@@ -263,7 +263,7 @@ describe(`web-shell smoke (${mode}, ${baseUrl})`, () => {
       expect(r.status, where(r)).toBe(200)
       expect(contentType(r), where(r, 'Content-Type')).toMatch(/javascript/)
       expectNoCache(r)
-      expect(r.body, `${where(r)}: the worker, not the SPA fallback`).toContain("addEventListener('push'")
+      expect(r.body.toString('utf8'), `${where(r)}: the worker, not the SPA fallback`).toContain("addEventListener('push'")
     })
   })
 
