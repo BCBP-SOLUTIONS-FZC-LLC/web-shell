@@ -18,7 +18,7 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 - **Session end.** A refusal screen (A6/A8, wrong workspace, not loaded) removes the push device while the token is still valid; the unread poll stops on expiry and on a refusal, not only on sign-out.
 - **Sign-out.** The bell's Sign out waits at most two seconds for the device removal, then signs out.
 - **Tests.** Unit (`web-push.test.ts`), integration (`bootstrap.test.tsx`, `app.test.tsx`), a browser case that turns push on from the bell under the production CSP (Chromium and Firefox; WebKit has no Push API in Playwright) and a smoke check of `/sw.js` (200, JavaScript, `no-cache`).
-- **Housekeeping.** The unused `daisyui` dependency is removed.
+- **Housekeeping.** The unused `daisyui` dependency is removed. README, ARCHITECTURE, the LLD (§4.3 billing grants, §6.6d Plan & Billing, new §6.6f, §15 #27), `.claude/` and the operator and test READMEs are aligned with `0.8.0` and this fix; their status lines now name `0.8.0` as current and tell operators to keep `push.vapidPublicKey` unset on it.
 - **Still open.** A session that expires or ends in another tab cannot tell notification-api (the token is gone); notification-api must drop a device its push service refuses (404/410), to be confirmed with that team. The notification click still navigates the first open window of the app.
 
 ### Added - 2026-12-18 - Admin sub-menu: Knowledge
