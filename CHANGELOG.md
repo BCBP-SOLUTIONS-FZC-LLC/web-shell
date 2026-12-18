@@ -10,6 +10,16 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
+**Not breaking for remotes: the SDK stays `1.0.0-alpha.12` and the remote contract is as `0.7.0`.** The role map, the sidebar and the page styling change.
+
+**What users see.** Admins and owners get a "Plan & Billing" menu and the billing rights (owners alone can change the plan, cancel, and manage the payment method), so the "Buy tokens" and "Upgrade" links in AI drafting show to them. The bell shows the unread count and can turn on browser push notifications (where the runtime config sets `push.vapidPublicKey`). Pages use one master stylesheet and Tailwind config (daisyUI is gone from the shell and the remotes); the login and session buttons are flat violet; every card has one shadow.
+
+**For operators.** Push is off unless `push.vapidPublicKey` is set in the runtime config; the shell polls `GET /api/v1/notifications/unread-count` and, once a user opts in, calls `/api/v1/push-devices`. `/sw.js` is served from the image.
+
+**For remotes.** The shell no longer colours or sizes remotes' buttons (the `data-intent` colouring of `0.7.0` is removed). Remotes should carry the shared `tailwind.config.js`; `npm run css-check` on 2026-12-18 reports `mfe-billing`, `mfe-signup` and `mfe-workflow-designer` as different. `mfe-billing` and `mfe-drafting` can read `read:billing` and `manage:subscription` from this release.
+
 ### Added - 2026-12-18 - `BILLING_ENTRY`
 
 **`permissions.ts` exports `BILLING_ENTRY` (`read:billing`), the check mfe-billing's handoff asked for.** The six billing rights themselves were already in the role map (#129); this adds the export, the comment that records the grants, and a test that the rights are held by role (`tenant_admin` and `tenant_owner`: `read:billing`, `download:invoices`, `manage:subscription`; `tenant_owner` only: `change:plan`, `cancel:subscription`, `manage:payment-method`) and are not IAM admin grants.
