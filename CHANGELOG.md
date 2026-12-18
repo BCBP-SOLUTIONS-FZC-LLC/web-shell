@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-18 - the login and session-screen buttons are flat violet
+
+**The login page's "Continue" button and the session screens' main button are `#8558ec`** *(was a pink-to-violet gradient)*. `#8b5cf6`, the colour asked for, gives white 12px text 4.23:1, under the 4.5:1 AA needs (axe cannot measure a gradient, so the old button was never checked); `#8558ec` is the same colour 4% darker, at 4.56:1. The browser-test server answers `GET /api/v1/notifications/unread-count`, which the shell now polls (the dashboard contract test counted its failure as a failed request).
+
 ### Changed - 2026-12-18 - the button-intent colouring of 0.7.0 is removed; buttons are coloured in each remote
 
 **The shell no longer sets a height and a colour on every remote's buttons** *(was `useButtonIntents` and the `data-intent` rules, released in 0.7.0)*: it removes the hook, its test, the `app.intents.*` word lists and the CSS block. Each remote now colours its own buttons by name, from shell variables in `src/shared/ui/index.css` (`--shell-danger-bg`, `--shell-info-bg`, `--shell-accent-bg`, `--shell-filter-color`), because a rule set from outside the remote overrode the specific colours asked for. Merged with `main` at 0.7.1: the R&G dev proxy, the SDK `alpha.12` pins and the `use:ai-drafting` permission are kept.
