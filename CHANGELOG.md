@@ -10,6 +10,10 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 
 ## [Unreleased]
 
+### Changed - 2026-12-18 - the button-intent colouring of 0.7.0 is removed; buttons are coloured in each remote
+
+**The shell no longer sets a height and a colour on every remote's buttons** *(was `useButtonIntents` and the `data-intent` rules, released in 0.7.0)*: it removes the hook, its test, the `app.intents.*` word lists and the CSS block. Each remote now colours its own buttons by name, from shell variables in `src/shared/ui/index.css` (`--shell-danger-bg`, `--shell-info-bg`, `--shell-accent-bg`, `--shell-filter-color`), because a rule set from outside the remote overrode the specific colours asked for. Merged with `main` at 0.7.1: the R&G dev proxy, the SDK `alpha.12` pins and the `use:ai-drafting` permission are kept.
+
 ### Changed - 2026-12-17 - mfe-dashboard joins the master CSS (guard lifted)
 
 **`.claude/hooks/guard.sh` no longer blocks edits to `mfe-dashboard`** *(was: another team owns it)*, and the dashboard now matches the other remotes: the shared `tailwind.config.js` (`npm run css-check` reports 9 apps identical), `index.css` is Tailwind's entry only (its daisyUI plugin, `aura.css`, `daisyAuraBridge.css`, base reset and standalone `#app` rules are gone), and its KPI cards use `shadow-dash`. The tokens, components and shadow now come from web-shell's master CSS only, so **the dashboard opened on its own (not in the shell) has no Aura variables either**. The change is uncommitted in `mfe-dashboard`, for its owners to review; its build and 368 tests pass. Release it only after the shell.
@@ -45,6 +49,67 @@ Pull requests that change the shell, its dependencies, or the image add an entry
 ### Changed - 2026-12-16 - page background of Themes 1 and 2, table header tint
 
 **Theme 1's page is `#fef9fb` and Theme 2's is white** *(was `#f5f6f8` and `#fcf8fc`)*. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`) and loads after the shell, so its grey won; the shell's rule `html[data-theme='light']:not([data-palette])` outweighs it. Theme 2's `--md-background` and `--md-surface*` are white too. Remotes' buttons are not coloured, sized or rounded by the shell (the earlier `data-intent` colouring, one height and `useButtonIntents` were removed). Table headers (`thead` inside the shell's page, so every remote's tables) get a tint per theme, `--shell-table-head`: `#fce7f0` (Theme 1), `#f6f2f6` (2), `#16264d` (3), `#232e54` (4), `#e3ebe7` (5). `src/shared/ui/index.css`, `src/shared/ui/theme/aura.css`, `src/app/routes/App.tsx`, `src/app/routes/OperatorApp.tsx`.
+
+## [0.7.1] - 2026-12-18
+
+**Not breaking: a role-map change only. The remote contract is as `0.7.0` and the SDK stays `1.0.0-alpha.12`.**
+
+**What users see.** Members can draft with AI (where R&G grants it): a preparator, a plain `member`, is no longer blocked.
+
+**For operators.** Nothing to configure. `docs/hosting-without-cloudfront.md` no longer states 35 s as R&G's time to first byte (R&G has no figure yet); 35 s stays as the allowance.
+
+**For remotes.** `mfe-drafting` removes its `update:tender` fallback only after this release is deployed to the environment.
+
+### Added (2026-12-18 — AI drafting and corpus permissions)
+
+**Members can draft with AI (where R&G grants it).** `use:ai-drafting` is now in every role, so a preparator (a plain `member`) is no longer blocked; before, only `tender_admin` and above (who hold `update:tender`) could draft. It is a UI hint: R&G authorises each call by grant level, and a read-only workspace still disables it in the remote. Also added: `read:knowledge-collections` and `read:collection-grants` (`tender_admin` and above), `manage:collection-retention` (`tenant_admin` and `tenant_owner`; it joins `ADMIN_PERMISSIONS`, as an mfe-admin screen right, and every role that holds it already holds `manage:members`, so the Admin entry is unchanged). Files: `src/domain/rules/permissions.ts`, `test/unit/platform-misc.test.tsx` (every role holds `use:ai-drafting`; the corpus rights by level), LLD §4.3, ARCHITECTURE. `mfe-drafting` removes its `update:tender` fallback once this is released.
+
+### Changed (2026-12-18 — stream time-to-first-byte wording)
+
+**`docs/hosting-without-cloudfront.md` no longer states 35 s as R&G's figure.** R&G has none yet (LLD OQ-34); 35 s stays only as the allowance until R&G measures.
+
+## [0.7.0] - 2026-12-18
+
+**Not breaking for tenant environments: the tenants' remote contract is unchanged from `0.6.0` (no props, containers `__platform_mfe_<name>`), and what is new is added.** The shell shares the SDK as **`1.0.0-alpha.12`** (all three packages, exact; additive: `ApiClient.stream` for POST `text/event-stream`, `parseProblemBody`, `mockSse`; `startWebVitals` now reports). **Upgrade order: the shell before remotes**: `mfe-drafting` builds on alpha.12 only after this release is deployed (an older shell refuses such a remote inside its boundary). `npm run test-contract` passed 12/12 against it on 2026-12-18, but with an existing `mfe-dashboard/dist`, not a fresh build, so the remote range in VERSIONING (alpha.4 to alpha.10) is not widened. The shell's own code changed only as listed below.
+
+**What users see.**
+- **Page background and table headers:** Theme 1's page is `#fef9fb` and Theme 2's is white; table headers inside the shell's page carry a tint per theme.
+- **Buttons of a remote** get one height and a colour by what they do (Delete red, Approve green, Retry amber, View blue), judged again when a label changes.
+- **Drafting opens a sub-menu** (Overview, Section workspace, Generation, Approve & sign); the operator deployment's sections sit under one "Operator" main menu; Plan & Billing is mounted.
+
+**For operators.**
+- **`Cross-Origin-Resource-Policy: same-origin`** is now sent on every response by the image. A page on another origin can no longer load the shell's images or fonts; none is known.
+- **AI streams (Retrieval & Generation):** `docs/hosting-without-cloudfront.md` ("AI streams") lists the buffering and timeout needs of the three stream routes and the one operator route (`/api/v1/operator/generations` only), until CloudFront. The figures are proposals until Platform answers LLM-FE-Q16.
+- **Before the first stream:** the deployed Collector's metric allowlist needs the two stream metric names, and each environment needs the SDK's stream path check (`docs/handoff/platform-stream-deployment-handoff.md` in platform-reactcommon).
+- **Smoke (`live`):** also checks that R&G is routed (`POST /api/v1/answers` without a token is 401 problem+json) and the new CORP header; `SMOKE_OPERATOR=1` targets the operator deployment. It has not run against a real deployment yet.
+
+**For developers and CI.** The dev server proxies Retrieval & Generation (`DEV_LLM_*`) and pipes event streams, and drops browser-sent identity headers; dev dependencies are patched (`npm audit` reports 0); every workflow action is pinned by commit SHA; OWASP Dependency-Check and the operator contract run are in CI.
+
+Details are in the sections below.
+
+### Changed - 2026-12-18 - SDK `1.0.0-alpha.12`
+
+**All three platform packages move to `1.0.0-alpha.12`, exact, on one version** *(was alpha.11)*. **Upgrade order: the shell before remotes**: mfe-drafting builds on alpha.12 only after a shell release that carries it (the SDK is a strict singleton, so an older shell refuses such a remote inside its boundary). The release is additive: `ApiClient.stream` (POST `text/event-stream`), `parseProblemBody`, `mockSse`; `startWebVitals` (which the shell already calls) now reports instead of doing nothing; `DOMAINS` gains `llm` and `commercial`; `ApiClient` gains a required `stream` member (the shell has no hand-written fake of it). The shell's own code is unchanged. The remote contract is unchanged: the dashboard contract suite passes 12/12 against the current mfe-dashboard build. Checks: lint, arch-lint, typecheck, metrics-check, `test:ci` (546 tests, 99.6%), budget, browser (54 passed), the bundle carries `1.0.0-alpha.12`. **Operators:** a deployed Collector's metric allowlist needs the two stream metric names before the first stream runs, and each environment needs the stream path check from the SDK's `docs/handoff/platform-stream-deployment-handoff.md` (see also `docs/hosting-without-cloudfront.md`, "AI streams").
+
+### Security - 2026-12-18 - hardening from the production-readiness review
+
+**Dev dependencies patched, workflow actions pinned by SHA, nginx sends `Cross-Origin-Resource-Policy: same-origin`, and the dev proxy drops browser-sent identity headers** *(were: 7 open Dependabot alerts, tag-pinned actions, no CORP, headers passed through)*. `vite` 8.3.7+, `cross-spawn`, `minimatch` (override `^11.0.8`), `terser` and `semver` (override `^7.8.6`, via dependency-cruiser) move to patched versions; `npm audit` reports 0. Every `uses:` in `.github/` is `owner/repo@<sha> # vX.Y.Z` (rule added to CLAUDE.md). `nginx/default.conf` adds CORP; smoke checks it. `config/dev-platform.mjs` removes `x-tenant-id`, `x-user-id`, `x-tenant-roles`, `x-departments`, `x-plan`, `x-feature-flags` and `x-residency-mode` from a request before adding its own (`test/unit/dev-platform.test.ts`).
+
+### Changed - 2026-12-18 - button intents are batched and re-judged
+
+**`useButtonIntents` works once per animation frame, only when a change touches a button, and judges a button again when its label or role changes** *(was: a full scan on every DOM change, and a button was judged once)*. A streamed paragraph no longer triggers a scan. An intent the hook set is replaced or removed; one a remote set is never touched. Another language adds its own `app.intents.*` lists to the catalogue. `test/unit/button-intents.test.tsx`. Coverage text in `CLAUDE.md` and `ARCHITECTURE.md` says 99.6%.
+
+### Changed - 2026-12-18 - documentation aligned with the R&G proxy, the smoke checks and the button intents
+
+**README, ARCHITECTURE, CONTRIBUTING, the LLD and `.claude/` describe what `main` does** *(were: stale)*. Env-var tables gain `DEV_DEFINITION_*`, `DEV_LLM_*` and `SMOKE_OPERATOR`; the smoke descriptions name the R&G and operator checks; LLD §3 lists `AppTopBar` and `useButtonIntents`, and §6.6d describes the button intents and the table-header tints; the operator contract spec is no longer an open item. `github/codeql-action/upload-sarif` 4.39.5 → 4.39.6 (`ci.yml`, `release.yml`, PR 119, folded into 120).
+
+### Added - 2026-12-18 - AI streams and the R&G operator route
+
+**The dev server proxies Retrieval & Generation and pipes event streams; the hosting docs and smoke suite cover R&G's routes** *(was: a 404 for these paths)*. `config/dev-platform.mjs` sends `/api/v1/{search,answers,sections,extractions,retrieval-sets,classification,required-input-checks,artefacts,generations,collections}` to `DEV_LLM_URL` with identity headers from `DEV_LLM_*`, pipes `text/event-stream` answers (no `content-length`/`content-encoding`, headers flushed, upstream aborted on disconnect). `docs/hosting-without-cloudfront.md` gains "AI streams" (buffering and timeout needs); `docs/operator-deployment.md` records that only `/api/v1/operator/generations` goes to R&G. Smoke (`live`): `POST /api/v1/answers` is 401 problem+json; with `SMOKE_OPERATOR=1` the R&G operator prefix and IAM's `/api/v1/operator/tenants` are both 401, never 404. Proven by `test/unit/dev-platform.test.ts`. The SDK alpha.12 move (the release with `ApiClient.stream()`) followed as its own entry.
+
+### Changed - 2026-12-16 - page background of Themes 1 and 2, table header tint
+
+**Theme 1's page is `#fef9fb` and Theme 2's is white** *(was `#f5f6f8` and `#fcf8fc`)*. A remote carries its own copy of the Aura tokens (`html[data-theme='light']`) and loads after the shell, so its grey won; the shell's rule `html[data-theme='light']:not([data-palette])` outweighs it. Theme 2's `--md-background` and `--md-surface*` are white too. **Every remote's buttons are coloured by what they do and all one height (1.875rem, 26px; `data-btn`, cards excepted; also a link a remote dresses as a button, `a.bg-aura-primary` or `a.btn`)**: the shell sets `data-intent` on each button from the first word of its label (`useButtonIntents`, word lists in the catalogue keys `app.intents.danger|success|warning|info|neutral`): Delete, Reject, Remove, Revoke red; Approve, Save, Submit green; Retry, Refresh, Clear amber; View, Open, Edit blue; Filters white; any other action violet `#7c3aed`. Tabs, toggles (`aria-pressed`), icon-only buttons, page numbers and card-buttons are left alone, and a button a remote gave its own `data-intent` keeps it. `src/shared/ui/index.css`, `src/presentation/widgets/useButtonIntents.ts`, `App.tsx`, `OperatorApp.tsx`, `test/unit/button-intents.test.tsx`. Table headers (`thead` inside the shell's page, so every remote's tables) get a tint per theme, `--shell-table-head`: `#fce7f0` (Theme 1), `#f6f2f6` (2), `#16264d` (3), `#232e54` (4), `#e3ebe7` (5). `src/shared/ui/index.css`, `src/shared/ui/theme/aura.css`, `src/app/routes/App.tsx`, `src/app/routes/OperatorApp.tsx`.
 
 ### Changed - 2026-12-15 - Drafting opens a sub-menu
 

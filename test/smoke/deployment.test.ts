@@ -12,7 +12,7 @@ import { initializeCore } from '@bcbp-solutions-fzc-llc/frontend-sdk/core'
 import { loadManifest } from '@bcbp-solutions-fzc-llc/frontend-sdk/mfe'
 import { smokeenv } from './env'
 
-const { baseUrl, mode, environment, environmentSet } = smokeenv
+const { baseUrl, mode, environment, environmentSet, operator } = smokeenv
 const image = mode === 'image'
 
 interface Fetched {
@@ -31,6 +31,19 @@ async function get(path: string, from: string = baseUrl): Promise<Fetched> {
     res = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(20_000) })
   } catch (cause) {
     throw new Error(`GET ${url} failed: ${String((cause as Error)?.cause ?? cause)}`, { cause })
+  }
+  const body = Buffer.from(await res.arrayBuffer())
+  return { url, status: res.status, headers: res.headers, body, text: body.toString('utf8') }
+}
+
+/** POST `path` with an empty JSON body and no token. */
+async function post(path: string): Promise<Fetched> {
+  const url = new URL(path, baseUrl).href
+  let res: Response
+  try {
+    res = await fetch(url, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(20_000) })
+  } catch (cause) {
+    throw new Error(`POST ${url} failed: ${String((cause as Error)?.cause ?? cause)}`, { cause })
   }
   const body = Buffer.from(await res.arrayBuffer())
   return { url, status: res.status, headers: res.headers, body, text: body.toString('utf8') }
@@ -169,9 +182,31 @@ describe(`web-shell smoke (${mode}, ${baseUrl})`, () => {
     // A trial workspace with a slug never opens without P-35 (its slug is checked against P-35's), so a
     // deployment without it would lock every such trial user out: P-35 must be routed. Without a token
     // the gateway refuses with 401; a 404 means the route or the service is missing.
-    it.skipIf(image)('IAM P-35 is deployed: GET /api/v1/me/session-context without a token is 401, never 404', async () => {
+    it.skipIf(image || operator)('IAM P-35 is deployed: GET /api/v1/me/session-context without a token is 401, never 404', async () => {
       const r = await get('/api/v1/me/session-context')
       expect(r.status, where(r, 'P-35 must be routed in every environment where trial users sign in')).toBe(401)
+    })
+
+    // Retrieval & Generation must be routed, and its stream route must answer as a gateway or service
+    // would (a problem body), not with nginx's 404 page. The operator deployment (SMOKE_OPERATOR=1) routes
+    // only /api/v1/operator/generations to R&G and must not let that prefix swallow IAM's operator routes.
+    it.skipIf(image || operator)('R&G is routed: POST /api/v1/answers without a token is 401 problem+json, never 404', async () => {
+      const r = await post('/api/v1/answers')
+      expect(r.status, where(r, 'R&G must be routed')).toBe(401)
+      expect(contentType(r), where(r, 'Content-Type')).toMatch(/^application\/problem\+json\b/i)
+    })
+
+    it.skipIf(image || !operator)(
+      'the R&G operator prefix is routed: POST /api/v1/operator/generations/<id>/rematerialise without a token is 401, never 404',
+      async () => {
+        const r = await post('/api/v1/operator/generations/00000000-0000-0000-0000-000000000000/rematerialise')
+        expect(r.status, where(r, 'the R&G operator prefix must be routed')).toBe(401)
+      },
+    )
+
+    it.skipIf(image || !operator)('IAM operator routes are not swallowed by the R&G prefix: GET /api/v1/operator/tenants without a token is 401, never 404', async () => {
+      const r = await get('/api/v1/operator/tenants')
+      expect(r.status, where(r, 'only /api/v1/operator/generations may go to R&G')).toBe(401)
     })
 
     it.skipIf(!image).each(['/otel/v1/traces', '/csp-report', '/config/missing.json', '/remotes/missing/remoteEntry.js'])(
@@ -260,6 +295,7 @@ describe(`web-shell smoke (${mode}, ${baseUrl})`, () => {
         expect(r.headers.get('referrer-policy'), where(r, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin')
         expect(r.headers.get('x-frame-options'), where(r, 'X-Frame-Options')).toBe('DENY')
         expect(r.headers.get('cross-origin-opener-policy'), where(r, 'Cross-Origin-Opener-Policy')).toBe('same-origin')
+        expect(r.headers.get('cross-origin-resource-policy'), where(r, 'Cross-Origin-Resource-Policy')).toBe('same-origin')
         expect(r.headers.get('server') ?? '', where(r, 'Server')).not.toMatch(/\d/)
       },
     )

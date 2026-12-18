@@ -2,7 +2,7 @@
 
 The platform operator console (`mfe-operator`, spec screens O1 to O4) runs in **this shell's image, deployed a second time at its own origin** (option B of the operator handoff). The tenant deployment is unchanged and lists no `operator` remote.
 
-**Needs SDK `1.0.0-alpha.11` or later** (operator workspace support, `auth.operatorRealm`). The three packages are pinned to `1.0.0-alpha.11` (2026-12-04); a shell built on an older SDK refuses the key.
+**Needs SDK `1.0.0-alpha.11` or later** (operator workspace support, `auth.operatorRealm`). The three packages are pinned to `1.0.0-alpha.12` on `main` and in `v0.7.0` and `v0.7.1` (`v0.6.0`: alpha.11, 2026-12-04); a shell built on an older SDK refuses the key.
 
 ## What makes it an operator deployment
 
@@ -42,7 +42,7 @@ The role is a UI hint taken from the realm alone: AuthZ Enrichment accepts the p
 | Manifest | lists the `operator` remote only (`ownerDomain: iam`, `integrity` sha384) |
 | `allowedOrigins` | the `mfe-operator` origin only |
 | CSP | as the tenant shell's (`docs/hosting-without-cloudfront.md`): `form-action` allows the IdP origin for the global sign-out POST |
-| nginx / ingress | `/api`, `/otel`, `/csp-report`, `/config`, `/remotes/operator/` |
+| nginx / ingress | `/api`, `/otel`, `/csp-report`, `/config`, `/remotes/operator/`. Under `/api/v1/operator/`, only the prefix `/api/v1/operator/generations` goes to Retrieval & Generation (its one operator route, W-8); every other `/api/v1/operator/*` stays with IAM and Commercial. A prefix match on all of `/api/v1/operator` would swallow their routes |
 | IAM | the operator origin registered as the `platform-web` client's redirect and post-logout URI |
 
 ## Local development
@@ -53,4 +53,4 @@ The role is a UI hint taken from the realm alone: AuthZ Enrichment accepts the p
 
 - The operator's step-up window: IAM has not decided where it comes from. `auth.operatorMfaFreshnessSeconds` is the SDK's interim; the shell sets none.
 - Hostname, DNS and ingress per environment (platform deployment).
-- A browser contract spec for the `operator` remote (the suite names only `dashboard`), when `mfe-operator` has a first build.
+- The operator contract spec (`test/browser/operator-contract.spec.ts`, part of `npm run test-contract`) needs a real `mfe-operator` build to run against.

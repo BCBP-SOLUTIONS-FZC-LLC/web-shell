@@ -10,7 +10,7 @@ CloudFront is not available yet (expected next month). Until then the image serv
 | One origin: `/` the shell, `/remotes/dashboard/<version>/` the dashboard's files, `/remotes/tenders/<version>/` mfe-tender's files, `/remotes/drafting/<version>/`, `/remotes/workflows/<version>/`, `/remotes/admin/<version>/` and `/remotes/me/<version>/` mfe-drafting's, mfe-workflow-designer's, mfe-admin's and mfe-me's (each once released), `/api/*` the gateway, `/otel/*` the collector, `/csp-report` the collector | The ingress routes the same path prefixes to those services; everything else goes to this image. nginx answers 404 for `/api`, `/otel`, `/csp-report` and missing `/remotes` files, so a routing mistake shows as a 404, never as `index.html` |
 | CSP and `Reporting-Endpoints` | Mount [`nginx/security.d/csp.conf.example`](../nginx/security.d/csp.conf.example) as `/etc/nginx/security.d/csp.conf`, with this environment's Keycloak origin in `connect-src` **and `form-action`** (the global sign-out POSTs a form to it) |
 | HSTS | Mount [`nginx/security.d/hsts.conf.example`](../nginx/security.d/hsts.conf.example) as `/etc/nginx/security.d/hsts.conf` (HTTPS-only hosts) |
-| SPA rewrite, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, COOP, `Permissions-Policy`, Cache-Control, gzip | Already in the image (`nginx/default.conf`) |
+| SPA rewrite, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, COOP, CORP (`same-origin`), `Permissions-Policy`, Cache-Control, gzip | Already in the image (`nginx/default.conf`) |
 | Edge cache | None: nginx serves every request. `/assets/` is `immutable`, so browsers still cache it |
 
 Each environment also mounts its own `/config/runtime.json` and `/remotes/manifest.json` over the image's defaults (README § Production image). The `runtime.json` names that environment (`"environment": "dev"`, …; SDK alpha.6): one image serves every environment, and the smoke check below fails a file that names none or another.
@@ -38,6 +38,19 @@ The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell'
 | Idle and response timeouts above 60 s (above 15 s at the least) | A cut stream is retried by the client, but a short timeout makes it drop all the time |
 | The CSP needs no new origin | The stream is same-origin (`connect-src 'self'`), and the live-update client's `SharedWorker` is covered by `worker-src 'self'` |
 
+## AI streams (Retrieval & Generation)
+
+`/api/v1/{search, answers, sections, extractions, retrieval-sets, classification, required-input-checks, artefacts, generations, collections}` go to the gateway and on to Retrieval & Generation (R&G). Three of them answer a POST with `text/event-stream`: `/api/v1/answers`, `/api/v1/sections/drafts` and `/api/v1/artefacts/*/sections/*/regenerate`. For those:
+
+| Need | Why |
+|---|---|
+| No response buffering, no compression that holds frames (R&G sends `X-Accel-Buffering: no`) | Text must reach the browser as it is generated |
+| Idle timeout above 15 s (60 s recommended); a response timeout of at least 5 minutes | R&G sends a `: heartbeat` comment every 15 s while a stage is silent; a draft can run for minutes |
+| `/api/v1/extractions` response timeout of at least 95 s | R-4 is synchronous JSON for up to 90 s |
+| Time to first byte: no figure yet (R&G will measure, LLD OQ-34); allow up to 35 s meanwhile, then use R&G's number, on the three stream routes | R&G runs admission and retrieval before it sends the headers |
+
+These figures are proposals until Platform answers LLM-FE-Q16. The operator deployment routes only `/api/v1/operator/generations` to R&G (`docs/operator-deployment.md`).
+
 ## Entry URL for the sign-up app
 
 The sign-up app (`mfe-signup`, `https://signup.<domain>/`) links to the shell's root, `https://app.<domain>/`, as its `auth.signInUrl`. The shell has no `/login` route: an anonymous visit on any path shows the sign-in page. The link must be `https`.
@@ -61,7 +74,7 @@ In Kubernetes, the same four files as ConfigMap volumes at those paths (`readOnl
 SMOKE_BASE_URL=https://<host> SMOKE_MODE=live ENVIRONMENT=<dev|staging|prod> npm run test-smoke
 ```
 
-`live` mode fails without the CSP (including the IdP in `form-action`), HSTS of at least a year, or `nosniff`, or when IAM P-35 is not routed (`GET /api/v1/me/session-context` without a token must be 401, never 404: trial workspaces with a slug never open without it), and checks the SPA rule, caching, integrity and the runtime files. Then sign in, open the dashboard, and sign out: the sign-out must reach Keycloak (the next sign-in asks for the password).
+`live` mode fails without the CSP (including the IdP in `form-action`), HSTS of at least a year, or `nosniff`, or when IAM P-35 is not routed (`GET /api/v1/me/session-context` without a token must be 401, never 404: trial workspaces with a slug never open without it), or when `POST /api/v1/answers` without a token is not 401 problem+json (R&G is not routed). The operator deployment runs with `SMOKE_OPERATOR=1` and checks `POST /api/v1/operator/generations/<id>/rematerialise` and `GET /api/v1/operator/tenants` instead (both 401), and checks the SPA rule, caching, integrity and the runtime files. Then sign in, open the dashboard, and sign out: the sign-out must reach Keycloak (the next sign-in asks for the password).
 
 ## When CloudFront arrives
 

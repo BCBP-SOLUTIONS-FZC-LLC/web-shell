@@ -5,7 +5,7 @@
 | Command | What |
 |---|---|
 | `npm ci` | Needs `NODE_AUTH_TOKEN` (`gh auth refresh -s read:packages`; `export NODE_AUTH_TOKEN=$(gh auth token)`) |
-| `npm run dev` / `preview` | Rsbuild on :5001 with `config/dev-platform.mjs` (`DEV_API_URL`, `DEV_DEFINITION_URL`, `DEV_REALM`, `DEV_ROLES`, `DEV_TENANT_STATUS`) |
+| `npm run dev` / `preview` | Rsbuild on :5001 with `config/dev-platform.mjs` (`DEV_API_URL`, `DEV_DEFINITION_URL`, `DEV_LLM_URL`, `DEV_BILLING_MOCK`, `DEV_OPERATOR`, `DEV_REALM`, `DEV_ROLES`, `DEV_TENANT_STATUS`) |
 | `npm run keycloak:setup` | Keycloak 26.8.1 on :8080, realm `tenant-bcbp`, client `app1`, seed user |
 | `npm run lint` / `typecheck` / `build` | ESLint (platform rules) / `tsc -p tsconfig.test.json` / `tsc && rsbuild build` |
 | `npm run arch-lint` | dependency-cruiser over `src/` with `.dependency-cruiser.cjs`: the component map (`components`, `deps.mayDependOn`, `vendors`, `typeOnlyVendors`) in allowed mode, plus no cycles and no unresolvable imports. Like go-arch-lint |
@@ -15,7 +15,7 @@
 | `npm run budget` | `.github/scripts/bundle-budget.mjs` over `dist/`: entry 12 KB, JS+CSS 300 KB, largest 85 KB (gzip), images 2.7 MB. Raise a limit only on purpose, with a CHANGELOG line |
 | `npm run test-browser` | Playwright over `dist/` (build first): Chromium, Firefox, WebKit, production CSP, HTTPS (openssl self-signed cert in `test/browser/.build/`), fake Keycloak on a second origin. `-- --project=webkit` for one engine |
 | `npm run test-contract` | `REMOTE_DIST=<mfe-dashboard>/dist` (built, with `remote-manifest-entry.json`): `dashboard.spec.ts` with the real remote. Build mfe-dashboard in a copy, never in the sibling checkout |
-| `npm run test-smoke` | `SMOKE_BASE_URL=http://127.0.0.1:<port>` after `docker run -p 127.0.0.1:<port>:8080 <image>`; `SMOKE_MODE=live` for a deployment |
+| `npm run test-smoke` | `SMOKE_BASE_URL=http://127.0.0.1:<port>` after `docker run -p 127.0.0.1:<port>:8080 <image>`; `SMOKE_MODE=live` for a deployment; add `SMOKE_OPERATOR=1` for the operator deployment |
 | `npm run hooks:install` | `.githooks/pre-commit` (env files, workflow hygiene, digest pin, `tsc --noEmit`) |
 
 Image locally: `docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t web-shell:local .` Keycloak owns host :8080, so map the image elsewhere (`-p 18080:8080`, or any free port).
@@ -43,7 +43,7 @@ Runbooks: `docs/runbook-coverage-gate.md`, `docs/runbook-image-scan.md`, `docs/r
 
 `vX.Y.Z[-*]` tag → `release.yml`: re-validate, `## [X.Y.Z]` changelog section, `web-shell_<tag>_dist.tar.gz` (`BUILD_VERSION` without the `v`), source maps as workflow artifact `sourcemaps-<tag>`, image pushed by digest, scan, SBOM, SLSA provenance (BuildKit attestation, read with `docker buildx imagetools inspect`), Cosign, then the semver tags and `latest` on the signed digest (`tag-signed-image.sh`), GitHub Release. Tagging never deploys. See `VERSIONING.md` and `docs/runbook-release.md`.
 
-It has run for `v0.1.0`, `v0.2.0` (2026-11-05), `v0.3.0` (2026-11-06), `v0.4.0` (2026-11-11), `v0.5.0` (2026-11-25) and `v0.6.0` (2026-12-09), all green end to end. Its provenance step was the one that failed mfe-dashboard's `v0.1.0`; fixed here before the first tag (#27). Tags are added last (#30), so a failed run leaves only an untagged digest in GHCR and moves no version tag or `latest`: fix the cause, then delete and push the Git tag again (`docs/runbook-release.md`).
+It has run for `v0.1.0`, `v0.2.0` (2026-11-05), `v0.3.0` (2026-11-06), `v0.4.0` (2026-11-11), `v0.5.0` (2026-11-25), `v0.6.0` (2026-12-09), `v0.7.0` (2026-12-18) and `v0.7.1` (2026-12-18), all green end to end. Its provenance step was the one that failed mfe-dashboard's `v0.1.0`; fixed here before the first tag (#27). Tags are added last (#30), so a failed run leaves only an untagged digest in GHCR and moves no version tag or `latest`: fix the cause, then delete and push the Git tag again (`docs/runbook-release.md`).
 
 ## SDK upgrade checklist
 

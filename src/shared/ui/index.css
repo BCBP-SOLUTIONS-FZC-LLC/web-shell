@@ -1425,9 +1425,9 @@ html[data-theme='light'][data-palette='theme-5'] {
   --shell-danger-bg: #f03773;
   /* The fill of the buttons that start an edit or a request (Edit classification, Regenerate, Accept risk, Request information, Edit contact). */
   --shell-info-bg: #0caedd;
-  /* The fill of Add citation, Ask AI, Replace and Export (white text). */
   /* The text and border of every Filters button. */
   --shell-filter-color: #8b5cf6;
+  /* The fill of Add citation, Ask AI, Replace and Export (white text). */
   --shell-accent-bg: #3dac89;
   --shell-card-shadow: 0 10px 30px rgba(30, 27, 75, 0.06), 0 2px 6px rgba(30, 27, 75, 0.04);
 }

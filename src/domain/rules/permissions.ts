@@ -23,13 +23,17 @@
 //   screens): `tender_admin` and above, less than §4.3's "all": the product spec (§5, Workflows) shows the
 //   designer to admins and, read-only, to Tender Admin, never to a plain member.
 //   None is an IAM admin grant (`ADMIN_PERMISSIONS` leaves them out).
+// - AI drafting (LLM spec §4.3): `use:ai-drafting` (Ask AI, regenerate, start and steer a generation run): every role.
+//   R&G resolves the real grant per tender (LD-10); not an IAM admin grant; a read-only workspace still disables it in the remote.
+//   Corpus (LLM spec §4.4): `read:knowledge-collections` and `read:collection-grants` (R&G P-3's role check):
+//   `tender_admin` and above; `manage:collection-retention` (P-6): `tenant_admin` and `tenant_owner`.
 // - tenders: not IAM's to decide. These grants are provisional until Tender Service confirms them.
 export const IAM_ROLES = ['member', 'tenant_owner', 'tenant_admin', 'tender_admin'] as const
 
 type Role = (typeof IAM_ROLES)[number]
 type Permission = `${string}:${string}`
 
-const MEMBER: readonly Permission[] = ['read:tender', 'read:members', 'act:tasks']
+const MEMBER: readonly Permission[] = ['read:tender', 'read:members', 'act:tasks', 'use:ai-drafting']
 const TENDER_ADMIN: readonly Permission[] = [
   ...MEMBER,
   'update:tender',
@@ -37,6 +41,8 @@ const TENDER_ADMIN: readonly Permission[] = [
   'manage:tender-access',
   'read:workflows',
   'start:workflows',
+  'read:knowledge-collections',
+  'read:collection-grants',
 ]
 const BILLING_ADMIN: readonly Permission[] = ['read:billing', 'download:invoices', 'manage:subscription']
 const BILLING_OWNER: readonly Permission[] = ['change:plan', 'cancel:subscription', 'manage:payment-method']
@@ -50,6 +56,7 @@ const TENANT_ADMIN: readonly Permission[] = [
   'manage:workflow-runs',
   'manage:workflows',
   'manage:connector-credentials',
+  'manage:collection-retention',
 ]
 // The signup owner usually holds tenant_owner without tenant_admin, so the owner gets every admin
 // right plus the owner-only ones.

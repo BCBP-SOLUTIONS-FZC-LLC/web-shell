@@ -97,6 +97,17 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
     }
   })
 
+  // LLM spec §4.3 / §4.4: a preparator is a plain member and must be able to draft.
+  it('lets every role use AI drafting, and grants the corpus rights by level', () => {
+    for (const role of IAM_ROLES) expect(permissions[role], role).toContain('use:ai-drafting')
+    for (const p of ['read:knowledge-collections', 'read:collection-grants']) {
+      expect(permissions.member).not.toContain(p)
+      for (const role of ['tender_admin', 'tenant_admin', 'tenant_owner'] as const) expect(permissions[role], role).toContain(p)
+    }
+    for (const role of ['member', 'tender_admin'] as const) expect(permissions[role]).not.toContain('manage:collection-retention')
+    for (const role of ['tenant_admin', 'tenant_owner'] as const) expect(permissions[role]).toContain('manage:collection-retention')
+  })
+
   it('lets only tenant owners and tenant admins manage members', () => {
     expect(can(['member', 'tenant_owner'], 'manage', 'members')).toBe(true)
     expect(can(['member', 'tenant_admin'], 'manage', 'members')).toBe(true)
@@ -144,6 +155,7 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
   it('lists the IAM admin grants, none of which a member or tender admin holds', () => {
     expect([...ADMIN_PERMISSIONS].sort()).toEqual([
       'manage:admin-roles',
+      'manage:collection-retention',
       'manage:delegation-policy',
       'manage:members',
       'manage:sso',

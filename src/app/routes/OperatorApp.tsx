@@ -109,7 +109,6 @@ function useOperatorFrame({ onVisit }: { onVisit: () => void }) {
 
 function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) => void) | undefined }) {
   const [visit, setVisit] = useState(0)
-  const slot = useRef<HTMLDivElement>(null)
   const remount = useCallback(() => setVisit((v) => v + 1), [])
   const f = useOperatorFrame({ onVisit: remount })
   return (
@@ -127,7 +126,7 @@ function OperatorLayout({ onRouter }: { onRouter: ((navigate: RouterNavigate) =>
       />
       <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#fef9fb)] [--aura-canvas:var(--shell-canvas,#fef9fb)]" inert={f.drawerOpen}>
         <AppTopBar user={f.user} onNavigate={f.go} onSignOut={() => void f.signOut()} onToggleSidebar={() => f.setCollapsed(!f.collapsed)} />
-        <div ref={slot} className="remote-slot flex-1" key={visit}>
+        <div className="remote-slot flex-1" key={visit}>
           <Routes>
             <Route path="/operator/billing/*" element={<OperatorBilling />} />
             <Route path="/operator/*" element={<Operator />} />
