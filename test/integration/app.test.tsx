@@ -445,14 +445,15 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     window.history.replaceState({}, '', '/t/acme/admin/departments')
     render(<App basename="/t/acme" remotes={ALL} />)
     expect(nav().getAllByRole('link').map((l) => l.textContent)).toEqual([
-      'Dashboard', 'Users', 'Departments', 'Group mappings', 'Settings', 'Audit log',
+      'Dashboard', 'Users', 'Departments', 'Group mappings', 'Settings', 'Audit log', 'Knowledge',
     ])
+    expect(nav().getByRole('link', { name: 'Knowledge' })).toHaveAttribute('href', '/t/acme/admin/knowledge')
     expect(nav().getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/t/acme/admin/audit')
     expect(nav().getByRole('link', { name: 'Departments' })).toHaveAttribute('aria-current', 'page')
     expect(nav().getByRole('link', { name: 'Users' })).not.toHaveAttribute('aria-current')
     expect(nav().getByRole('button', { name: 'Admin' })).toHaveAttribute('aria-expanded', 'true')
     // Each sub-menu item has its own icon, and no line is drawn down the menu.
-    for (const name of ['Users', 'Departments', 'Group mappings', 'Settings', 'Audit log']) {
+    for (const name of ['Users', 'Departments', 'Group mappings', 'Settings', 'Audit log', 'Knowledge']) {
       expect(nav().getByRole('link', { name }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     }
     expect(nav().getByRole('link', { name: 'Users' }).className).toContain('border-s')

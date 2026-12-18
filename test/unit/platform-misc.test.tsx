@@ -139,6 +139,12 @@ describe('permissions (IAM P-35 roles, §10.4 grants)', () => {
     expect(`${BILLING_ENTRY.action}:${BILLING_ENTRY.resource}`).toBe('read:billing')
   })
 
+  // The Admin sub-menu's Knowledge entry needs both rights: a tender admin reads collections but may not manage members.
+  it('gives read:knowledge-collections and manage:members together to tenant admins and owners only', () => {
+    const both = IAM_ROLES.filter((r) => can(['member', r], 'read', 'knowledge-collections') && can(['member', r], 'manage', 'members'))
+    expect([...both].sort()).toEqual(['tenant_admin', 'tenant_owner'])
+  })
+
   // IAM screen spec v0.1 §4.3 (the UI may grant less than IAM, never more).
   it.each([
     ['manage', 'admin-roles', ['tenant_owner']],
