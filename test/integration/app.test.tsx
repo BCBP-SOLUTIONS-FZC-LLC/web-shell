@@ -14,6 +14,7 @@ const frame = {
   admin: false,
   workflows: true, // read:workflows
   on: true,
+  draftingRoutes: false,
   signOut: vi.fn(() => Promise.resolve()),
   switchWorkspace: vi.fn<(identifier: string) => Promise<void>>(() => Promise.resolve()),
 }
@@ -35,7 +36,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
     permissionAsked(`${action}:${resource}`)
     return action === 'read' && resource === 'workflows' ? frame.workflows : frame.admin
   },
-  useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : fallback),
+  useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : key === 'shell.drafting.tenderRoutes' ? frame.draftingRoutes : fallback),
   RemoteBoundary: (p: { remote: string; module: string; fallback: unknown; props?: unknown }) => {
     boundaryProps(p.props)
     useEffect(() => remoteMounted(p.remote), [p.remote])
@@ -297,6 +298,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     frame.admin = false
     frame.workflows = true
     frame.on = true
+    frame.draftingRoutes = false
     frame.user = { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' }
     frame.workspace = { realm: 'tenant-acme', trial: false, slug: 'acme' }
     frame.signOut.mockClear()
@@ -351,6 +353,25 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(nav().getByRole('link', { name: 'Section workspace' })).toHaveAttribute('href', '/t/acme/drafting/sections/sec-methodology?mode=draft')
     expect(nav().getByRole('link', { name: 'Generation' })).toHaveAttribute('aria-current', 'page')
     expect(nav().getByRole('link', { name: 'Approve & sign' })).toHaveAttribute('href', '/t/acme/drafting/approve/apr-tech-1')
+  })
+
+  it('draws Overview and Ask only under Drafting once mfe-drafting serves its tender routes (SH-2, flag shell.drafting.tenderRoutes)', () => {
+    frame.draftingRoutes = true
+    window.history.replaceState({}, '', '/t/acme/drafting/ask')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/t/acme/drafting')
+    expect(nav().getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+    expect(nav().getByRole('link', { name: 'Ask' })).toHaveAttribute('href', '/t/acme/drafting/ask')
+    expect(nav().getByRole('link', { name: 'Ask' })).toHaveAttribute('aria-current', 'page')
+    // the fixture record links are gone
+    for (const gone of ['Section workspace', 'Generation', 'Approve & sign']) expect(nav().queryByRole('link', { name: gone })).not.toBeInTheDocument()
+  })
+
+  it('keeps the sample record links under Drafting while the flag is off (the default)', () => {
+    window.history.replaceState({}, '', '/t/acme/drafting')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().queryByRole('link', { name: 'Ask' })).not.toBeInTheDocument()
+    expect(nav().getByRole('link', { name: 'Section workspace' })).toBeInTheDocument()
   })
 
   it('marks Overview on the drafting index', () => {
@@ -797,6 +818,21 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
     fireEvent.click(screen.getByRole('link', { name: 'My account' }))
     expect(window.location.pathname).toBe('/t/acme/me')
+  })
+
+  it("shows the AI updates the gateway delivered in the bell, worded, linked under the workspace, and live (LLM spec H1)", async () => {
+    const { parseLlmEvent } = await import('../../src/domain/rules/llmNotifications')
+    const { frames } = await import('../fixtures/llmEvents')
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    const updates = createStore<readonly import('../../src/domain/rules/llmNotifications').LlmUpdate[]>([])
+    render(<App basename="/t/acme" remotes={ALL} llmUpdates={updates} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(screen.queryByText('AI updates')).not.toBeInTheDocument()
+    act(() => updates.set([parseLlmEvent('llm.GenerationCompleted', frames.completed())!]))
+    const link = screen.getByRole('link', { name: 'Deliverable generated — Partly supported; 2 gaps, 1 failed' })
+    expect(link.getAttribute('href')).toMatch(/^\/t\/acme\/drafting\/tenders\/[^/]+\/generations\/[^/]+$/)
+    fireEvent.click(link)
+    expect(window.location.pathname).toMatch(/^\/t\/acme\/drafting\/tenders\//)
   })
 
   it('marks the slot a remote loads into, with the "Oops!" heading for the screen shown when it cannot load', () => {
