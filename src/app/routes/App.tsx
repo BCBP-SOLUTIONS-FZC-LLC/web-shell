@@ -24,6 +24,8 @@ import { AppError } from '../../presentation/widgets/AppError'
 import { ContextUnavailable } from '../../presentation/widgets/ContextUnavailable'
 import { ReadOnlyNotice } from '../../presentation/widgets/ReadOnlyNotice'
 import { UpdateAvailable } from '../../presentation/widgets/UpdateAvailable'
+import type { LlmUpdate } from '../../domain/rules/llmNotifications'
+import { llmUpdateText } from './llmUpdateText'
 import { WorkspaceBanners, type BannerProps } from '../../presentation/widgets/WorkspaceBanners'
 
 /** The remote that renders the dashboard, as named in /remotes/manifest.json. */
@@ -51,6 +53,13 @@ export const BILLING_REMOTE = 'billing'
  * e.g. while a remote that still draws its own frame is the only one served. On when absent.
  */
 export const FRAME_FLAG = 'shell.frame'
+/**
+ * The runtime-config flag for mfe-drafting's tender routes (LLM spec §4.2, SH-2). Off when absent: the Drafting
+ * sub-menu keeps the links to the remote's sample records. On, once mfe-drafting serves `/drafting/ask` and its tender
+ * routes: the sub-menu is Overview and Ask only; sections, runs and approvals are reached from the tender's
+ * deliverables, the workflow tickets and the bell.
+ */
+export const DRAFTING_TENDER_ROUTES_FLAG = 'shell.drafting.tenderRoutes'
 
 /** The shell's own name in error logs and web-error metrics (the dashboard reports as `dashboard`). */
 export const SHELL_MFE = 'web-shell'
@@ -154,6 +163,9 @@ export interface Live<T> {
 }
 
 const noUnread: Live<number | undefined> = { get: () => undefined, subscribe: () => () => {} }
+// One empty list, not a new one per read: a store whose value changes on every read loops useSyncExternalStore.
+const NO_UPDATES: readonly LlmUpdate[] = []
+const noUpdates: Live<readonly LlmUpdate[]> = { get: () => NO_UPDATES, subscribe: () => () => {} }
 const NO_NOTICES: AppNotices = { banners: [] }
 const noNotices: Live<AppNotices> = { get: () => NO_NOTICES, subscribe: () => () => {} }
 
@@ -353,6 +365,7 @@ function Frame({
   const adminSections = useAdminSections()
   const mayReadBilling = useHasPermission('read', 'billing')
   const mayManageConnectors = useHasPermission('manage', 'connector-credentials')
+  const draftingTenderRoutes = useFeatureFlag(DRAFTING_TENDER_ROUTES_FLAG, false)
   const topBar = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
   usePublishedSize(topBar, HEADER_HEIGHT_VAR, heightOf)
@@ -396,15 +409,18 @@ function Frame({
   }
   // The Workflows sub-menu (the tabs mfe-workflow-designer used to draw): "All workflows" is the list and its
   // workflow pages. Connectors is for those who may manage connector credentials, as the remote's own gate.
-  // The Drafting sub-menu (the links mfe-drafting used to draw): Overview is the list; the other three open
-  // the section workspace, the generation dashboard and approve & sign on mfe-drafting's sample records.
+  // The Drafting sub-menu. With flag shell.drafting.tenderRoutes it is Overview and Ask (SH-2); until mfe-drafting serves
+  // those routes it is the links the remote used to draw: Overview, and its sample section, run and approval.
   const draftingLink = (s: (typeof SECTIONS)[number]): FrameLink => {
     const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
-    const items = [
-      { id: 'section', to: '/drafting/sections/sec-methodology?mode=draft', on: '/drafting/sections', label: 'app.frame.drafting.section' as const },
-      { id: 'generation', to: '/drafting/generate/gen-tech-1', on: '/drafting/generate', label: 'app.frame.drafting.generation' as const },
-      { id: 'approve', to: '/drafting/approve/apr-tech-1', on: '/drafting/approve', label: 'app.frame.drafting.approve' as const },
-    ].map((i) => ({ ...link(`${DRAFTING_REMOTE}.${i.id}`, i.to, i.label), current: under(i.on) }))
+    const rows = draftingTenderRoutes
+      ? [{ id: 'ask', to: '/drafting/ask', on: '/drafting/ask', label: 'app.frame.drafting.ask' as const }]
+      : [
+          { id: 'section', to: '/drafting/sections/sec-methodology?mode=draft', on: '/drafting/sections', label: 'app.frame.drafting.section' as const },
+          { id: 'generation', to: '/drafting/generate/gen-tech-1', on: '/drafting/generate', label: 'app.frame.drafting.generation' as const },
+          { id: 'approve', to: '/drafting/approve/apr-tech-1', on: '/drafting/approve', label: 'app.frame.drafting.approve' as const },
+        ]
+    const items = rows.map((i) => ({ ...link(`${DRAFTING_REMOTE}.${i.id}`, i.to, i.label), current: under(i.on) }))
     const overview = link(`${DRAFTING_REMOTE}.overview`, s.to, 'app.frame.drafting.overview')
     return {
       ...link(s.remote, s.to, s.label),
@@ -450,11 +466,13 @@ function FrameTopBar({
   onVisit,
   onToggleSidebar,
   unread,
+  updates,
   push,
 }: {
   basename: string | undefined
   remotes: ReadonlySet<string>
   unread: number | undefined
+  updates: readonly LlmUpdate[]
   push: PushControl | undefined
   onVisit: () => void
   onToggleSidebar: () => void
@@ -470,6 +488,7 @@ function FrameTopBar({
     <AppTopBar
       onToggleSidebar={onToggleSidebar}
       unread={unread}
+      updates={updates.map((u) => ({ id: u.id, text: llmUpdateText(u, text), to: u.link, href: `${basename ?? ''}${u.link}` }))}
       push={push}
       user={user}
       account={
@@ -508,6 +527,7 @@ export default function App({
   onRouter,
   notices = noNotices,
   unread = noUnread,
+  llmUpdates = noUpdates,
   push,
   remotes = NO_REMOTES,
   sidebar,
@@ -517,6 +537,8 @@ export default function App({
   notices?: Live<AppNotices>
   /** The bell's unread count (notification-api); undefined until it is known. */
   unread?: Live<number | undefined>
+  /** The AI updates of the bell (LLM spec H1), newest first; empty until the gateway delivers one. */
+  llmUpdates?: Live<readonly LlmUpdate[]>
   /** Web Push opt-in (the bell): given when the environment has a VAPID key. Turned off on sign-out. */
   push?: PushControl
   /** The remotes this environment serves (the manifest's, less those switched off): the sidebar links to these. */
@@ -528,6 +550,7 @@ export default function App({
   const context = useSessionContext()
   const { banners, readOnlyUntil, workspaceName } = useSyncExternalStore(notices.subscribe, notices.get, notices.get)
   const unreadCount = useSyncExternalStore(unread.subscribe, unread.get, unread.get)
+  const updates = useSyncExternalStore(llmUpdates.subscribe, llmUpdates.get, llmUpdates.get)
   const frame = useFeatureFlag(FRAME_FLAG, true)
   // Bumped by a move into the section the user is in (a sidebar link, or a remote's navigate()): the routes are
   // keyed by it, so that remote mounts afresh at the new URL (Frame, RouterBridge).
@@ -556,7 +579,7 @@ export default function App({
         <div className="min-h-screen lg:flex!">
           {frame ? <Frame basename={basename} remotes={remotes} workspaceName={workspaceName} onVisit={remount} collapsed={collapsed} onDrawerChange={setDrawerOpen} /> : null}
           <div className="shell-page flex min-h-screen min-w-0 flex-1 flex-col bg-[var(--shell-canvas,#fef9fb)] [--aura-canvas:var(--shell-canvas,#fef9fb)]" inert={drawerOpen}>
-            {frame ? <FrameTopBar basename={basename} remotes={remotes} unread={unreadCount} push={push} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
+            {frame ? <FrameTopBar basename={basename} remotes={remotes} unread={unreadCount} updates={updates} push={push} onVisit={remount} onToggleSidebar={() => setCollapsed(!collapsed)} /> : null}
             {/* The update notice heads the page, beside the sidebar and under the narrow-screen bar. */}
             <Update />
             <div className="remote-slot flex-1" key={visit} style={{ [OOPS_VAR]: `"${text('app.oops')}"` } as CSSProperties}>

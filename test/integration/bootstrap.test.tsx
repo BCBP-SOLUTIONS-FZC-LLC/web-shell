@@ -1,4 +1,5 @@
 // The bootstrap's order and branches, with every SDK subpath replaced by a recording fake.
+import * as llmFixtures from '../fixtures/llmEvents'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -50,6 +51,8 @@ let appNotices: { get(): { banners: unknown[]; readOnlyUntil?: string } } | unde
 let appPush: unknown
 const flagValues = vi.hoisted(() => ({}) as Record<string, unknown>)
 let appUnread: { get(): number | undefined } | undefined
+let appLlm: { get(): readonly { kind: string }[] } | undefined
+const llmOpen = vi.hoisted(() => vi.fn())
 let appRemotes: ReadonlySet<string> | undefined
 let appSidebar: unknown
 const killed = new Set<string>()
@@ -146,10 +149,11 @@ const routerNavigate = vi.fn()
 vi.mock('../../src/app/routes/App', async () => {
   const { useEffect } = await import('react')
   return {
-    default: function App({ basename, onRouter, notices, unread, push, remotes, sidebar }: { basename?: string; onRouter?: (n: typeof routerNavigate) => void; notices?: unknown; unread?: unknown; push?: unknown; remotes?: ReadonlySet<string>; sidebar?: unknown }) {
+    default: function App({ basename, onRouter, notices, unread, llmUpdates, push, remotes, sidebar }: { basename?: string; onRouter?: (n: typeof routerNavigate) => void; notices?: unknown; unread?: unknown; llmUpdates?: unknown; push?: unknown; remotes?: ReadonlySet<string>; sidebar?: unknown }) {
       useEffect(() => onRouter?.(routerNavigate), [onRouter])
       appNotices = notices as typeof appNotices
       appUnread = unread as typeof appUnread
+      appLlm = llmUpdates as typeof appLlm
       appPush = push
       appRemotes = remotes
       appSidebar = sidebar
@@ -164,6 +168,7 @@ vi.mock('../../src/infrastructure/api/iam', () => ({
   workspaceStatusSource: { tenant: (id: string) => loadTenant(id), seatUsage: (id: string) => loadSeats(id) },
 }))
 const startOperator = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../src/infrastructure/stream/llmEvents', () => ({ llmEventSource: { open: (o: unknown) => llmOpen(o) } }))
 vi.mock('../../src/infrastructure/api/notifications', () => ({ unreadCountSource: { unreadCount: () => loadUnread() } }))
 const pushUnsubscribe = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../src/infrastructure/push/webPush', () => ({
@@ -200,6 +205,7 @@ beforeEach(() => {
   loadTenant.mockResolvedValue({ name: 'Acme', status: 'active' })
   for (const k of Object.keys(flagValues)) delete flagValues[k]
   appPush = undefined
+  appLlm = undefined
   loadUnread.mockRejectedValue(new Error('notification-api is not served here'))
   loadSeats.mockResolvedValue({ activeUsers: 1, pendingInvitations: 0, licensedSeats: 10 })
   granted.clear()
@@ -1678,6 +1684,54 @@ describe('bootstrap, the bell\'s unread count (notification-api)', () => {
     await act(() => bootstrap())
     await waitFor(() => expect(loadUnread).toHaveBeenCalled())
     expect(appUnread?.get()).toBeUndefined()
+  })
+})
+
+describe("bootstrap, the bell's AI updates (LLM spec H1, Workflow Stream Gateway)", () => {
+  const { frames } = llmFixtures
+  type Opened = { names: string[]; signal: AbortSignal; onFrame(f: { name: string; data: string }): void; onError(e: unknown, willRetry: boolean): void }
+  const opened = () => llmOpen.mock.lastCall![0] as Opened
+
+  it('opens nothing unless the environment switches it on (shell.llmNotifications, off when absent)', async () => {
+    await act(() => bootstrap())
+    await waitFor(() => expect(loadUnread).toHaveBeenCalled())
+    expect(llmOpen).not.toHaveBeenCalled()
+    expect(appLlm?.get()).toEqual([])
+  })
+
+  it('opens the stream once the context is known, and gives the app each update as a frame arrives', async () => {
+    flagValues['shell.llmNotifications'] = true
+    await act(() => bootstrap())
+    await waitFor(() => expect(llmOpen).toHaveBeenCalledTimes(1))
+    expect(opened().names).toContain('llm.GenerationCompleted')
+    act(() => opened().onFrame({ name: 'llm.GenerationFailed', data: frames.failed() }))
+    expect(appLlm?.get().map((u) => u.kind)).toEqual(['failed'])
+  })
+
+  it('logs a frame it ignores by name, never its content, and a stream failure once while it retries', async () => {
+    flagValues['shell.llmNotifications'] = true
+    await act(() => bootstrap())
+    await waitFor(() => expect(llmOpen).toHaveBeenCalled())
+    act(() => opened().onFrame({ name: 'llm.GenerationFailed', data: '{"secret":"x"' }))
+    expect(logger.warn).toHaveBeenCalledWith('a gateway frame was ignored', { event: 'llm.GenerationFailed' })
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('secret')
+    const down = new Error('gateway down')
+    opened().onError(down, true)
+    opened().onError(down, true)
+    expect(logger.warn.mock.calls.filter((c) => c[0] === 'AI updates unavailable')).toHaveLength(1)
+    // the end of the stream (a refusal) is always said
+    opened().onError(down, false)
+    expect(logger.warn.mock.calls.filter((c) => c[0] === 'AI updates unavailable')).toHaveLength(2)
+  })
+
+  it('ends the stream with the session (an expiry)', async () => {
+    flagValues['shell.llmNotifications'] = true
+    await act(() => bootstrap())
+    await waitFor(() => expect(llmOpen).toHaveBeenCalled())
+    const { signal } = opened()
+    expect(signal.aborted).toBe(false)
+    act(() => subscriber?.({ status: 'expired', idle: true } as SessionState))
+    expect(signal.aborted).toBe(true)
   })
 })
 

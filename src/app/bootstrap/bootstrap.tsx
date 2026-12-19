@@ -46,6 +46,9 @@ import { upgradeWelcomeStorage } from '../../infrastructure/storage/upgradeWelco
 import { sidebarPreferenceStorage } from '../../infrastructure/storage/sidebarPreference'
 import { loadWorkspaceStatus } from '../../application/use-cases/loadWorkspaceStatus'
 import { pollUnreadCount } from '../../application/use-cases/pollUnreadCount'
+import { watchLlmNotifications } from '../../application/use-cases/watchLlmNotifications'
+import { llmEventSource } from '../../infrastructure/stream/llmEvents'
+import type { LlmUpdate } from '../../domain/rules/llmNotifications'
 import { unreadCountSource } from '../../infrastructure/api/notifications'
 import { createWebPush, type WebPush } from '../../application/use-cases/webPush'
 import { pushDeviceApi } from '../../infrastructure/api/pushDevices'
@@ -109,6 +112,11 @@ const PUSH_OFF_MS = 2_000
 const UNREAD_MAX_BACKOFF_MS = 300_000
 /** The runtime-config flag that turns the bell's unread count off in an environment without notification-api. */
 const NOTIFICATIONS_FLAG = 'shell.notifications'
+/**
+ * The runtime-config flag that turns on the bell's AI updates (LLM spec H1: the Workflow Stream Gateway's `llm.*`
+ * frames). Off when absent: R&G's forwarder to the gateway is off and the frame names are unconfirmed (LLM-FE-Q14).
+ */
+const LLM_NOTIFICATIONS_FLAG = 'shell.llmNotifications'
 /** The runtime-config flag with the environment's VAPID public key; without it the bell offers no Web Push. */
 const VAPID_FLAG = 'push.vapidPublicKey'
 /**
@@ -534,6 +542,25 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       },
     })
   }
+  // The bell's AI updates (LLM spec H1), from the Workflow Stream Gateway, once per page and only where the environment
+  // switches them on; the stream ends with the session, like the unread poll.
+  const llmUpdates = createStore<readonly LlmUpdate[]>([])
+  let llmStarted = false
+  const startLlm = () => {
+    if (llmStarted || !context.get() || !getFlag(LLM_NOTIFICATIONS_FLAG, false)) return
+    llmStarted = true
+    let warned = false
+    watchLlmNotifications(llmEventSource, {
+      signal: AbortSignal.any([signedOutDuringBoot.signal, unreadStop.signal]),
+      onUpdates: (list) => llmUpdates.set(list),
+      onIgnored: (name) => getLogger().warn('a gateway frame was ignored', { event: name }),
+      onError: (error, willRetry) => {
+        if (warned && willRetry) return
+        warned = true
+        getLogger().warn('AI updates unavailable', { error, willRetry })
+      },
+    })
+  }
   // Web Push is offered only where the environment has a VAPID key, and works only after the user's click.
   const vapidPublicKey = getFlag(VAPID_FLAG, '')
   const webPush = vapidPublicKey ? createWebPush({ api: pushDeviceApi, browser: webPushBrowser, store: pushDeviceStorage, vapidPublicKey, owner: session.user.sub }) : undefined
@@ -541,6 +568,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   void webPush?.reconcile()
   const startNotices = () => {
     startUnread()
+    startLlm()
     void loadNotices().catch((error: unknown) => getLogger().warn('workspace status unavailable', { error }))
   }
 
@@ -554,7 +582,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       <StrictMode>
         <ShellRoot context={context} shell={shell}>
           {/* Keyed by the basename: a router whose basename changes is a new router. */}
-          <App key={base ?? '/'} {...(base ? { basename: base } : {})} onRouter={onRouter} notices={notices} unread={unread} {...(webPush ? { push: webPush } : {})} remotes={servedRemotes()} sidebar={sidebarPreferenceStorage} />
+          <App key={base ?? '/'} {...(base ? { basename: base } : {})} onRouter={onRouter} notices={notices} unread={unread} llmUpdates={llmUpdates} {...(webPush ? { push: webPush } : {})} remotes={servedRemotes()} sidebar={sidebarPreferenceStorage} />
         </ShellRoot>
       </StrictMode>,
     )
