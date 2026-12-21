@@ -34,6 +34,27 @@ npx playwright install chromium firefox webkit   # once, if the browsers are mis
 | Web Push worker | `/sw.js` is 200, JavaScript, `no-cache`; the bell's "Turn on push notifications" registers it under `worker-src` and Trusted Types (the shell's `platform-sdk` policy), with no CSP violation. The browser's permission prompt is answered by an init script; a headless browser may refuse the subscription afterwards, which the case does not assert. Skipped in WebKit (Playwright's has no Push API) |
 | Colour contrast | axe `color-contrast` over the login page. The page is served without its CSP for this case only (axe is an injected script). The "BCBP SOLUTIONS" logotype (`data-logotype`) is exempt: WCAG 1.4.3 sets no contrast requirement for text that is part of a logo |
 
+## The real mfe-billing (`billing.spec.ts`)
+
+Commercial spec WS-COM-13. One repository, two builds: `BILLING_DIST` is its `dist/tenant` (remote `billing`, listed in the tenant manifest and mounted at `/t/acme/billing`), `BILLING_OPERATOR_DIST` its `dist/operator` (remote `billing-operator`, listed in the operator deployment's manifest beside `operator` and mounted at `/operator/billing`). Each is skipped without its variable, and the stand-in suites (`shell.spec.ts`, `operator.spec.ts`) skip when one is set. Not in CI yet: the job would need a token that can read `mfe-billing`.
+
+```bash
+(cd ../mfe-billing && npm ci && npm run build)
+BILLING_DIST=../mfe-billing/dist/tenant BILLING_OPERATOR_DIST=../mfe-billing/dist/operator npm run test-contract -- --project=chromium
+```
+
+| Case | Locks |
+|---|---|
+| Tenant: loads | The remote evaluates under the production CSP: its container global, the SDK version it requires against the one the shell shares, integrity, CSS; no failed file of its own, no CSP violation |
+| Tenant: sub-menu | Plan & Billing's links move between the remote's pages under the shell's router and mark the open one |
+| Tenant: deep link | `/t/acme/billing/seats?buy=2` survives a reload |
+| Tenant: return URL | Billing's slug-free `/billing?checkout=success` ends under `/t/acme/billing` (WS-COM-4) |
+| Operator: loads | `/operator/billing/shortfalls` shows the Shortfall queue, with the same checks |
+| Operator: sidebar | The Billing section opens the Commercial pages; a reload stays put |
+| Manifests | The tenant manifest does not list `billing-operator`; the operator one lists both |
+
+The fake server answers none of Commercial's API (a 404 each, which the pages show as "This item no longer exists"): only the remotes' own files, the router and the CSP are the contract here. A stale `node_modules` (an older SDK than `package.json` pins) makes the shell share an older SDK version and the remote fails to evaluate: run `npm ci` and rebuild before the run.
+
 After every case, any report the browser sent to `/csp-report` fails it.
 
 Tests run one at a time (`workers: 1`): they share the fake Keycloak session and the recorders, and reset them in `beforeEach`.

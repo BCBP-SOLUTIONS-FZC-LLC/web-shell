@@ -45,9 +45,11 @@ const isWrongWorkspace = vi.fn(() => false)
 const loadContext = vi.fn()
 const loadTenant = vi.fn()
 const loadUnread = vi.fn()
+const loadQuota = vi.fn()
 const loadSeats = vi.fn()
 let appNotices: { get(): { banners: unknown[]; readOnlyUntil?: string } } | undefined
 let appPush: unknown
+let appBannerAction: ((banner: string, action: string) => void) | undefined
 const flagValues = vi.hoisted(() => ({}) as Record<string, unknown>)
 let appUnread: { get(): number | undefined } | undefined
 let appRemotes: ReadonlySet<string> | undefined
@@ -75,9 +77,15 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/logging', () => ({
   initializeLogging: record('initializeLogging'),
   getLogger: () => logger,
 }))
+const metricPoints = vi.hoisted(() => [] as { name: string; v: number; labels?: Record<string, string> }[])
 vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/metrics', () => ({
   initializeMetrics: record('initializeMetrics'),
   startWebVitals: record('startWebVitals'),
+  // The shell's Tier 3 instruments: every point recorded, by metric name.
+  getServiceMeter: () => ({
+    counter: (name: string) => ({ add: (v: number, labels?: Record<string, string>) => metricPoints.push({ name, v, ...(labels ? { labels } : {}) }) }),
+    histogram: (name: string) => ({ record: (v: number, labels?: Record<string, string>) => metricPoints.push({ name, v, ...(labels ? { labels } : {}) }) }),
+  }),
 }))
 vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/flags', () => ({
   setFlagProvider: record('setFlagProvider'),
@@ -146,11 +154,12 @@ const routerNavigate = vi.fn()
 vi.mock('../../src/app/routes/App', async () => {
   const { useEffect } = await import('react')
   return {
-    default: function App({ basename, onRouter, notices, unread, push, remotes, sidebar }: { basename?: string; onRouter?: (n: typeof routerNavigate) => void; notices?: unknown; unread?: unknown; push?: unknown; remotes?: ReadonlySet<string>; sidebar?: unknown }) {
+    default: function App({ basename, onRouter, notices, unread, push, onBannerAction, remotes, sidebar }: { basename?: string; onRouter?: (n: typeof routerNavigate) => void; notices?: unknown; unread?: unknown; push?: unknown; onBannerAction?: (banner: string, action: string) => void; remotes?: ReadonlySet<string>; sidebar?: unknown }) {
       useEffect(() => onRouter?.(routerNavigate), [onRouter])
       appNotices = notices as typeof appNotices
       appUnread = unread as typeof appUnread
       appPush = push
+      appBannerAction = onBannerAction
       appRemotes = remotes
       appSidebar = sidebar
       return <main>app at {basename ?? '(root)'}</main>
@@ -164,6 +173,7 @@ vi.mock('../../src/infrastructure/api/iam', () => ({
   workspaceStatusSource: { tenant: (id: string) => loadTenant(id), seatUsage: (id: string) => loadSeats(id) },
 }))
 const startOperator = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../src/infrastructure/api/usage', () => ({ tokenQuotaSource: { tokenQuota: (...a: unknown[]) => loadQuota(...a) } }))
 vi.mock('../../src/infrastructure/api/notifications', () => ({ unreadCountSource: { unreadCount: () => loadUnread() } }))
 const pushUnsubscribe = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../src/infrastructure/push/webPush', () => ({
@@ -200,7 +210,10 @@ beforeEach(() => {
   loadTenant.mockResolvedValue({ name: 'Acme', status: 'active' })
   for (const k of Object.keys(flagValues)) delete flagValues[k]
   appPush = undefined
+  appBannerAction = undefined
+  metricPoints.length = 0
   loadUnread.mockRejectedValue(new Error('notification-api is not served here'))
+  loadQuota.mockRejectedValue(new Error('TENANT_NOT_METERED'))
   loadSeats.mockResolvedValue({ activeUsers: 1, pendingInvitations: 0, licensedSeats: 10 })
   granted.clear()
   welcomeSeen.value = false
@@ -1520,11 +1533,15 @@ describe('bootstrap, start-up failure', () => {
   })
 
   it('does not report without core (no identity), and a failing report never hides the error', async () => {
+    const browser = vi.fn()
+    vi.stubGlobal('reportError', browser)
     initializeCore.mockImplementation(() => {
       throw new Error('core')
     })
     await expect(bootstrap()).rejects.toThrow('core')
     expect(logger.error).not.toHaveBeenCalled()
+    // The SDK cannot log without an identity, and the shell does not write to the console: the browser's own error report.
+    expect(browser).toHaveBeenCalledWith(expect.objectContaining({ message: 'core' }))
 
     initializeCore.mockImplementation(() => {})
     loadRuntimeConfig.mockRejectedValue(new Error('config 404'))
@@ -1532,6 +1549,22 @@ describe('bootstrap, start-up failure', () => {
       throw new Error('logger')
     })
     await expect(bootstrap()).rejects.toThrow('config 404')
+    // With an identity the SDK reports it (even when that report fails): never the browser's report as well.
+    expect(browser).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
+
+  it('survives a browser without reportError, and one whose reportError throws', async () => {
+    initializeCore.mockImplementation(() => {
+      throw new Error('core')
+    })
+    vi.stubGlobal('reportError', undefined)
+    await expect(bootstrap()).rejects.toThrow('core')
+    vi.stubGlobal('reportError', () => {
+      throw new Error('report')
+    })
+    await expect(bootstrap()).rejects.toThrow('core')
+    vi.unstubAllGlobals()
   })
 })
 
@@ -1681,6 +1714,62 @@ describe('bootstrap, the bell\'s unread count (notification-api)', () => {
   })
 })
 
+describe("bootstrap, the shell's own metrics (Enterprise Platform Observability Standard, Tier 3)", () => {
+  const points = (name: string) => metricPoints.filter((p) => p.name === name)
+  const labels = (name: string) => points(name).map((p) => p.labels)
+
+  it('records how long the page took to draw the app, once, as "rendered"', async () => {
+    await act(() => bootstrap())
+    expect(points('portal_web_shell_ready_seconds')).toEqual([{ name: 'portal_web_shell_ready_seconds', v: expect.any(Number), labels: { outcome: 'rendered' } }])
+    expect(points('portal_web_shell_workspace_refusals_total')).toEqual([])
+  })
+
+  it('counts a workspace refusal by its reason, and records the page as "refused", never "rendered"', async () => {
+    loadContext.mockRejectedValue(await parseProblemResponse(mockProblem(PlatformProblemTypes.Forbidden, { errorCode: 'TENANT_TRIAL_EXPIRED' })))
+    await act(() => bootstrap())
+    expect(labels('portal_web_shell_workspace_refusals_total')).toEqual([{ reason: 'trial_expired' }])
+    expect(labels('portal_web_shell_ready_seconds')).toEqual([{ outcome: 'refused' }])
+  })
+
+  it('counts each way a refusal can arrive: a suspended member, and a workspace that could not be checked', async () => {
+    loadContext.mockRejectedValue(await parseProblemResponse(mockProblem(PlatformProblemTypes.Forbidden, { errorCode: 'TENANT_SUSPENDED' })))
+    await act(() => bootstrap())
+    expect(labels('portal_web_shell_workspace_refusals_total')).toEqual([{ reason: 'tenant_unavailable' }])
+  })
+
+  it('counts no failed API call (the SDK\'s platform_web_http_client_failures_total does, by route): a failing P-35, P-1, P-27, UM-T1 or unread count adds no point of the shell\'s', async () => {
+    granted.add('manage:members')
+    loadTenant.mockRejectedValue(new Error('P-1 down'))
+    loadSeats.mockRejectedValue(new Error('P-27 down'))
+    await act(() => bootstrap())
+    await waitFor(() => expect(loadQuota).toHaveBeenCalled())
+    await waitFor(() => expect(loadUnread).toHaveBeenCalled())
+    expect(new Set(metricPoints.map((p) => p.name))).toEqual(new Set(['portal_web_shell_ready_seconds']))
+  })
+
+  it('counts what the user does with Web Push in the bell, by outcome, and not the shell\'s own removals', async () => {
+    flagValues['push.vapidPublicKey'] = 'BKEY'
+    await act(() => bootstrap())
+    const push = appPush as { enable(): Promise<unknown>; disable(): Promise<unknown> }
+    await push.disable()
+    await push.enable().catch(() => undefined)
+    expect(labels('portal_web_shell_push_operations_total')).toEqual([
+      { operation: 'disable', outcome: 'ok' },
+      { operation: 'enable', outcome: 'failed' },
+    ])
+    pushUnsubscribe.mockClear()
+    act(() => subscriber?.({ status: 'expired', idle: true } as SessionState))
+    await waitFor(() => expect(pushUnsubscribe).toHaveBeenCalled())
+    expect(points('portal_web_shell_push_operations_total')).toHaveLength(2)
+  })
+
+  it('hands the app the count for a banner action', async () => {
+    await act(() => bootstrap())
+    appBannerAction?.('past_due', 'update_payment')
+    expect(points('portal_web_shell_banner_actions_total')).toEqual([{ name: 'portal_web_shell_banner_actions_total', v: 1, labels: { banner: 'past_due', action: 'update_payment' } }])
+  })
+})
+
 describe('bootstrap, workspace banners (IAM P-1, P-27) and the upgrade welcome (A5)', () => {
   const DAY = 86_400_000
   const notices = () => appNotices?.get()
@@ -1691,6 +1780,84 @@ describe('bootstrap, workspace banners (IAM P-1, P-27) and the upgrade welcome (
     await waitFor(() => expect(notices()).toEqual({ banners: [{ kind: 'trial', days: 3 }], workspaceName: 'Acme' }))
     expect(loadTenant).toHaveBeenCalledWith('t-1')
     expect(loadSeats).not.toHaveBeenCalled()
+  })
+
+  describe('the LLM token quota banner (Usage & Metering UM-T1, Commercial spec WS-COM-8)', () => {
+    const banners = () => (notices() as { banners: { kind: string; state?: string; percent?: number }[] } | undefined)?.banners ?? []
+    const quotaBanner = () => banners().find((b) => b.kind === 'quota')
+
+    it('asks for an owner after P-1 and P-27, and shows the warning with the share used', async () => {
+      granted.add('manage:members').add('manage:tenant-settings')
+      loadQuota.mockResolvedValue({ status: 'warning', used: 85, limit: 100 })
+      await act(() => bootstrap())
+      await waitFor(() => expect(quotaBanner()).toEqual({ kind: 'quota', state: 'warning', percent: 85 }))
+      expect(loadQuota).toHaveBeenCalledWith('t-1', expect.any(AbortSignal))
+    })
+
+    it('asks for a tenant admin too, and shows "reached"', async () => {
+      granted.add('manage:members')
+      loadQuota.mockResolvedValue({ status: 'exceeded', used: 100, limit: 100 })
+      await act(() => bootstrap())
+      await waitFor(() => expect(quotaBanner()).toEqual({ kind: 'quota', state: 'exceeded' }))
+    })
+
+    it('does not ask for a member (the service refuses them), and shows no banner', async () => {
+      loadQuota.mockResolvedValue({ status: 'exceeded' })
+      await act(() => bootstrap())
+      await waitFor(() => expect(notices()).toBeDefined())
+      expect(loadQuota).not.toHaveBeenCalled()
+      expect(quotaBanner()).toBeUndefined()
+    })
+
+    it('shows nothing and says so once when the meter cannot be read (not metered yet, the service down)', async () => {
+      granted.add('manage:members')
+      loadTenant.mockResolvedValue({ name: 'Acme', status: 'past_due' })
+      granted.add('manage:tenant-settings')
+      await act(() => bootstrap())
+      await waitFor(() => expect(loadQuota).toHaveBeenCalled())
+      await waitFor(() => expect(banners().map((b) => b.kind)).toEqual(['past-due']))
+      expect(logger.warn.mock.calls.filter((c) => c[0] === 'token quota unavailable')).toHaveLength(1)
+    })
+
+    it('asks again when the window gets the focus back, after 5 minutes and not before, and follows the new answer', async () => {
+      granted.add('manage:members')
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        loadQuota.mockResolvedValue({ status: 'warning', used: 80, limit: 100 })
+        await act(() => bootstrap())
+        await waitFor(() => expect(quotaBanner()).toMatchObject({ state: 'warning' }))
+        loadQuota.mockResolvedValue({ status: 'exceeded' })
+        vi.setSystemTime(Date.now() + 4 * 60_000)
+        act(() => void window.dispatchEvent(new Event('focus')))
+        expect(loadQuota).toHaveBeenCalledTimes(1)
+        vi.setSystemTime(Date.now() + 61_000)
+        act(() => void window.dispatchEvent(new Event('focus')))
+        await waitFor(() => expect(quotaBanner()).toEqual({ kind: 'quota', state: 'exceeded' }))
+        expect(loadQuota).toHaveBeenCalledTimes(2)
+        // The tab becoming visible counts too, once the gap has passed again.
+        vi.setSystemTime(Date.now() + 5 * 60_000)
+        act(() => void document.dispatchEvent(new Event('visibilitychange')))
+        await waitFor(() => expect(loadQuota).toHaveBeenCalledTimes(3))
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('stops asking once the session expired', async () => {
+      granted.add('manage:members')
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        loadQuota.mockResolvedValue({ status: 'ok' })
+        await act(() => bootstrap())
+        await waitFor(() => expect(loadQuota).toHaveBeenCalledTimes(1))
+        act(() => subscriber?.({ status: 'expired', idle: true } as SessionState))
+        vi.setSystemTime(Date.now() + 10 * 60_000)
+        act(() => void window.dispatchEvent(new Event('focus')))
+        expect(loadQuota).toHaveBeenCalledTimes(1)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('asks P-27 for an owner, and shows "all seats used", the payment problem and the read-only grace date', async () => {

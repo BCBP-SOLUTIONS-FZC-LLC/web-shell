@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestPlatform, mockApi, mockProblem } from '@bcbp-solutions-fzc-llc/frontend-sdk/testing'
 import { PlatformProblemTypes } from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import type { SeatUsage, TenantStatus, WorkspaceStatusSource } from '../../src/domain/repositories/workspaceStatus'
+import type { TokenQuota } from '../../src/domain/repositories/tokenQuota'
 import { readOnlyUntil, recentlyUpgraded, workspaceBanners } from '../../src/domain/rules/workspaceBanners'
 import { toSeatUsage, toTenantStatus, workspaceStatusSource } from '../../src/infrastructure/api/iam'
 import { loadWorkspaceStatus } from '../../src/application/use-cases/loadWorkspaceStatus'
@@ -61,6 +62,34 @@ describe('workspaceBanners (spec §5.6)', () => {
     expect(workspaceBanners(t, undefined, admin, NOW)).toEqual([{ kind: 'ownerless' }])
     expect(workspaceBanners(t, undefined, owner, NOW)).toEqual([])
     expect(workspaceBanners(t, undefined, member, NOW)).toEqual([])
+  })
+
+  it('shows the LLM token meter to owners and admins only: a warning with the share used, or "reached" (Commercial WS-COM-8)', () => {
+    const t = tenant({})
+    const ask = (who: typeof owner, q: TokenQuota | undefined) => workspaceBanners(t, undefined, who, NOW, q)
+    expect(ask(owner, { status: 'warning', used: 83_000, limit: 100_000 })).toEqual([{ kind: 'quota', state: 'warning', percent: 83 }])
+    expect(ask(admin, { status: 'exceeded', used: 100_000, limit: 100_000 })).toEqual([{ kind: 'quota', state: 'exceeded' }])
+    expect(ask(member, { status: 'exceeded' })).toEqual([])
+    expect(ask(member, { status: 'warning' })).toEqual([])
+  })
+
+  it('shows no quota banner while the meter is fine, unlimited, unknown or not read', () => {
+    for (const status of ['ok', 'unlimited', 'something-new']) expect(workspaceBanners(tenant({}), undefined, owner, NOW, { status })).toEqual([])
+    expect(workspaceBanners(tenant({}), undefined, owner, NOW, undefined)).toEqual([])
+  })
+
+  it('words a warning as 80 % when the limit is not known, and never reads 0 % or 100 % in a warning', () => {
+    const percent = (q: TokenQuota) => (workspaceBanners(tenant({}), undefined, owner, NOW, q)[0] as { percent: number }).percent
+    expect(percent({ status: 'warning' })).toBe(80)
+    expect(percent({ status: 'warning', used: 5, limit: 0 })).toBe(80)
+    expect(percent({ status: 'warning', used: 99_999, limit: 100_000 })).toBe(99)
+    expect(percent({ status: 'warning', used: 100_000, limit: 100_000 })).toBe(99)
+    expect(percent({ status: 'warning', used: 0, limit: 100_000 })).toBe(1)
+  })
+
+  it('puts the quota banner after the others', () => {
+    const banners = workspaceBanners(tenant({ status: 'past_due' }), seats(10, 0, 10), owner, NOW, { status: 'exceeded' })
+    expect(banners.map((b) => b.kind)).toEqual(['past-due', 'seats-full', 'quota'])
   })
 
   it('shows nothing without P-1 or P-27', () => {

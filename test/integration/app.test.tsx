@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import en from '../../src/shared/i18n/en.json'
 
@@ -14,6 +14,7 @@ const frame = {
   admin: false,
   workflows: true, // read:workflows
   on: true,
+  perms: new Set<string>(),
   signOut: vi.fn(() => Promise.resolve()),
   switchWorkspace: vi.fn<(identifier: string) => Promise<void>>(() => Promise.resolve()),
 }
@@ -33,6 +34,7 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
   useSwitchWorkspace: () => frame.switchWorkspace,
   useHasPermission: (action: string, resource: string) => {
     permissionAsked(`${action}:${resource}`)
+    if (frame.perms.has(`${action}:${resource}`)) return true
     return action === 'read' && resource === 'workflows' ? frame.workflows : frame.admin
   },
   useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : fallback),
@@ -215,6 +217,127 @@ describe('App', () => {
     expect(within(screen.getAllByRole('status')[0]!.parentElement!).queryByRole('button')).toBeNull()
   })
 
+  describe('the banners lead into Plan & Billing (Commercial spec §4.6)', () => {
+    const BILLING = new Set([BILLING_REMOTE])
+    afterEach(() => {
+      frame.perms.clear()
+      readOnly = false
+    })
+    const renderWith = (banners: unknown[], remotes: ReadonlySet<string> = BILLING) => {
+      window.history.replaceState({}, '', '/t/acme/dashboard')
+      render(<App basename="/t/acme" remotes={remotes} notices={createStore<AppNotices>({ banners: banners as AppNotices['banners'] })} />)
+    }
+    const grant = (...p: string[]) => p.forEach((x) => frame.perms.add(x))
+    /** The links in the notices only: the sidebar has its own. */
+    const noticeLinks = () => screen.queryAllByRole('status').flatMap((n) => within(n).queryAllByRole('link'))
+
+    it('an owner gets Upgrade on the trial, Update payment method when past due, Buy seats when full, Buy tokens and Upgrade at the quota', () => {
+      grant('change:plan', 'manage:payment-method', 'manage:subscription')
+      renderWith([{ kind: 'trial', days: 3 }, { kind: 'past-due' }, { kind: 'seats-full', seats: 5 }, { kind: 'quota', state: 'exceeded' }])
+      const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'))
+      expect(hrefs).toEqual(expect.arrayContaining(['/t/acme/billing/upgrade', '/t/acme/billing/invoices#payment', '/t/acme/billing/seats?buy=1', '/t/acme/billing/add-ons', '/t/acme/billing']))
+    })
+
+    it('opens the page through the router, in the same page, and remounts a remote the user is already in', () => {
+      grant('manage:subscription')
+      window.history.replaceState({}, '', '/t/acme/billing/seats')
+      render(<App basename="/t/acme" remotes={BILLING} notices={createStore<AppNotices>({ banners: [{ kind: 'seats-full', seats: 5 }] })} />)
+      const mounted = remoteMounted.mock.calls.length
+      fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }))
+      expect(window.location.pathname + window.location.search).toBe('/t/acme/billing/seats?buy=1')
+      expect(remoteMounted.mock.calls.length).toBeGreaterThan(mounted)
+    })
+
+    it('keeps the hash for the part of the page to show', () => {
+      grant('manage:payment-method')
+      renderWith([{ kind: 'past-due' }])
+      fireEvent.click(screen.getByRole('link', { name: 'Update payment method' }))
+      expect(window.location.pathname + window.location.hash).toBe('/t/acme/billing/invoices#payment')
+    })
+
+    it('gives an admin Buy seats and Buy tokens, but no Upgrade and no payment link', () => {
+      grant('manage:subscription')
+      renderWith([{ kind: 'past-due' }, { kind: 'seats-full', seats: 5 }, { kind: 'quota', state: 'exceeded' }, { kind: 'trial', days: 2 }])
+      expect(noticeLinks().map((l) => l.textContent)).toEqual(['Buy seats', 'Buy tokens'])
+    })
+
+    it('offers no link where the billing remote is not served, or to a user who may do none of it', () => {
+      grant('change:plan', 'manage:payment-method', 'manage:subscription')
+      renderWith([{ kind: 'trial', days: 3 }, { kind: 'past-due' }, { kind: 'seats-full', seats: 5 }], new Set(['dashboard']))
+      expect(noticeLinks()).toEqual([])
+      cleanup()
+      frame.perms.clear()
+      renderWith([{ kind: 'trial', days: 3 }, { kind: 'past-due' }, { kind: 'seats-full', seats: 5 }])
+      expect(noticeLinks()).toEqual([])
+    })
+
+    it('words the quota banner, and closes the warning (not "reached") until the page loads again', () => {
+      renderWith([{ kind: 'quota', state: 'warning', percent: 87 }])
+      expect(screen.getByRole('status')).toHaveTextContent('LLM tokens 87 % used')
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+      expect(screen.queryByText(/LLM tokens/)).not.toBeInTheDocument()
+      cleanup()
+      renderWith([{ kind: 'quota', state: 'exceeded' }])
+      expect(screen.getByRole('status')).toHaveTextContent('LLM token quota reached')
+      expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument()
+    })
+
+    it('gives the owner Reactivate on the read-only notice, nobody else, and nothing where billing is not served', () => {
+      readOnly = true
+      grant('change:plan')
+      renderWith([])
+      expect(screen.getByRole('link', { name: 'Reactivate' })).toHaveAttribute('href', '/t/acme/billing/invoices#reactivate')
+      fireEvent.click(screen.getByRole('link', { name: 'Reactivate' }))
+      expect(window.location.pathname + window.location.hash).toBe('/t/acme/billing/invoices#reactivate')
+      cleanup()
+      renderWith([], new Set(['dashboard']))
+      expect(screen.queryByRole('link', { name: 'Reactivate' })).not.toBeInTheDocument()
+      cleanup()
+      frame.perms.clear()
+      renderWith([])
+      expect(screen.queryByRole('link', { name: 'Reactivate' })).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(/read-only/i)
+      readOnly = false
+    })
+
+    it('counts the click on an action by its banner and its name, and not a new-tab click', () => {
+      grant('manage:subscription', 'change:plan', 'manage:payment-method')
+      const counted = vi.fn()
+      window.history.replaceState({}, '', '/t/acme/dashboard')
+      render(
+        <App
+          basename="/t/acme"
+          remotes={BILLING}
+          onBannerAction={counted}
+          notices={createStore<AppNotices>({ banners: [{ kind: 'seats-full', seats: 5 }, { kind: 'quota', state: 'exceeded' }, { kind: 'ownerless' }] as AppNotices['banners'] })}
+        />,
+      )
+      fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }), { ctrlKey: true })
+      expect(counted).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Buy tokens' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Upgrade' }))
+      expect(counted.mock.calls).toEqual([['seats_full', 'buy_seats'], ['quota_exceeded', 'buy_tokens'], ['quota_exceeded', 'upgrade']])
+    })
+
+    it('counts Reactivate as an action of the read-only notice', () => {
+      readOnly = true
+      grant('change:plan')
+      const counted = vi.fn()
+      window.history.replaceState({}, '', '/t/acme/dashboard')
+      render(<App basename="/t/acme" remotes={BILLING} onBannerAction={counted} notices={createStore<AppNotices>({ banners: [] })} />)
+      fireEvent.click(screen.getByRole('link', { name: 'Reactivate' }))
+      expect(counted).toHaveBeenCalledWith('read_only', 'reactivate')
+    })
+
+    it('leaves a new-tab click to the browser', () => {
+      grant('manage:subscription')
+      renderWith([{ kind: 'seats-full', seats: 5 }])
+      // Not cancelled: the browser opens the link itself (a new tab), the router does not move.
+      expect(fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }), { ctrlKey: true })).toBe(true)
+    })
+  })
+
   it.each([
     [1, '1 day left in your trial'],
     [0, 'Your trial ends within a day'],
@@ -297,6 +420,7 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     frame.admin = false
     frame.workflows = true
     frame.on = true
+    frame.perms.clear()
     frame.user = { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' }
     frame.workspace = { realm: 'tenant-acme', trial: false, slug: 'acme' }
     frame.signOut.mockClear()

@@ -26,6 +26,7 @@ Condensed from [ARCHITECTURE.md](../ARCHITECTURE.md) and the [LLD](../docs/lld/w
 | `src/infrastructure/storage/rememberedEmail.ts` | `localStorageRememberedEmail` (the one raw-storage file) |
 | `src/infrastructure/storage/sharedTheme.ts` | `keepSharedTheme`: puts the saved theme mode (`html[data-theme]`, `html[data-palette]`) on the page before a remote mounts and saves later changes, in the SDK's `storage('shell')` (`theme`, `palette`), per workspace |
 | `src/infrastructure/storage/sidebarPreference.ts` | `sidebarPreferenceStorage`: whether the sidebar is collapsed, in the SDK's `storage('shell')` (`sidebarCollapsed`), per workspace; implements `SidebarPreferenceRepository` |
+| `src/infrastructure/api/usage.ts` | `tokenQuotaSource`: Usage & Metering UM-T1 (`GET /api/v1/tenants/:id/usage`) for the quota banner; implements `TokenQuotaSource` |
 | `src/infrastructure/api/notifications.ts`, `api/pushDevices.ts` | `unreadCountSource` (the bell's count) and the push-device API (`POST` / `DELETE /api/v1/push-devices`) |
 | `src/infrastructure/push/webPush.ts` | `webPushBrowser`: permission, the service worker `/sw.js` (registered through a Trusted Types policy named `platform-sdk` that admits only that URL), the push subscription |
 | `src/infrastructure/storage/pushDevice.ts` | `pushDeviceStorage`: the device id and its owner (`sub`) in the SDK's `storage('shell')`; a device saved for another user is dropped at start-up |

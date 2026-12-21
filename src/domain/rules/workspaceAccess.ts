@@ -13,6 +13,22 @@
  */
 export type WorkspaceBlock = 'trial-expired' | 'tenant-unavailable' | 'member-paused' | 'no-access'
 
+/**
+ * Why the app was not shown, as a closed set (a metric label, `portal_web_shell_workspace_refusals_total`): IAM's workspace
+ * states, a workspace that could not be checked (`load_failed`), and one that is not this page's (`wrong_workspace`).
+ */
+export type RefusalReason = 'trial_expired' | 'tenant_unavailable' | 'member_paused' | 'no_access' | 'load_failed' | 'wrong_workspace'
+
+const REFUSALS: Readonly<Record<WorkspaceBlock, RefusalReason>> = {
+  'trial-expired': 'trial_expired',
+  'tenant-unavailable': 'tenant_unavailable',
+  'member-paused': 'member_paused',
+  'no-access': 'no_access',
+}
+
+/** The refusal reason of a workspace state IAM refused with. */
+export const refusalReason = (block: WorkspaceBlock): RefusalReason => REFUSALS[block]
+
 const BLOCKS: Readonly<Record<string, { status: number; block: WorkspaceBlock }>> = {
   TENANT_TRIAL_EXPIRED: { status: 403, block: 'trial-expired' },
   TENANT_SUSPENDED: { status: 403, block: 'tenant-unavailable' },

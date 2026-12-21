@@ -4,8 +4,12 @@
 // be imported before the async boundary), so it reads the default catalogue directly.
 import en from '../../shared/i18n/en.json'
 
-export function showUnavailable(error: unknown): void {
-  console.error('the app could not start', error)
+/**
+ * Draws the static message. It reports nothing itself: a start-up failure is reported through the SDK's logger by `bootstrap()`
+ * (an essential error) wherever there is an identity, and the shell never writes to the console (every log, metric and trace goes
+ * through the SDK; eslint.config.js forbids the rest).
+ */
+export function showUnavailable(): void {
   const box = document.createElement('div')
   box.setAttribute('role', 'alert')
   box.className =

@@ -537,13 +537,17 @@ The shell starts the SDK's telemetry once for the whole page; the remote's telem
 
 **Identity.** `service` `web-shell`, `domain` `portal`, `environment` from `runtime.json` (else the build-time fallback), `buildVersion`. The SDK injects them into every span, log and metric; code never sets them.
 
+### Everything goes through the SDK
+
+Every log, metric and trace leaves through the platform SDK (`/logging`, `/metrics`, `/tracing`); `src/` has no `console.*`, no OpenTelemetry API or other telemetry library, and no hand-made beacon. ESLint forbids them (`test/unit/telemetry-rules.test.ts` proves it), `metrics-check` covers metric creation, and a start-up failure without an identity goes to the browser's own `reportError`, not the console. See [docs/observability.md](./docs/observability.md).
+
 ### Metrics
 
 Per the Enterprise Platform Observability Standard's three tiers:
 
 - **Tier 1 — `platform_web_*`** (web vitals, remote loads, API client, errors): bound by the SDK, recording once governance ratifies them.
 - **Tier 2 — `portal_*`**: none in the registry yet.
-- **Tier 3 — `portal_web_shell_*`**: the shell creates **none** today. `npm run metrics-check` (CI) refuses a metric that breaks the standard or is missing from the inventory.
+- **Tier 3 — `portal_web_shell_*`**: four (`workspace_refusals_total`, `banner_actions_total`, `push_operations_total`, `ready_seconds`), created in `src/infrastructure/telemetry/metrics.ts` and listed in [docs/observability.md](./docs/observability.md). Under v1's essential-only consent they are recorded in the page but not exported. `npm run metrics-check` (CI) refuses a metric that breaks the standard or is missing from the inventory.
 
 ### Alerts and dashboards
 
@@ -675,6 +679,12 @@ Plus, until CloudFront: `nginx/security.d/csp.conf.example` (with that environme
 | `POST /api/v1/push-devices`, `DELETE /api/v1/push-devices/:id` | Only after the user turns push on or off in the bell, on Sign out (at most 2 s) and when a refusal screen replaces the app; only where `push.vapidPublicKey` is set |
 | `GET /api/v1/notifications/unread-count` (Bearer token; the gateway adds the identity headers) | The bell's badge: at once when the app mounts, then every 60 s while the tab is visible and when it becomes visible again, until the session expires, is refused or ends. A failing call keeps the last count and waits twice as long (up to 5 min). Off with runtime flag `shell.notifications: false`. |
 
+#### Usage & Metering (same origin, `/api`)
+
+| Call | When |
+|---|---|
+| `GET /api/v1/tenants/:id/usage` (Usage & Metering UM-T1; owner and tenant admin only) | The quota banner: once in the background after P-1 and P-27, then when the tab becomes visible or the window gets the focus back, at most every 5 minutes, until the session ends. Any failure (`404 TENANT_NOT_METERED`, `503`) keeps the last answer and shows nothing |
+
 #### Keycloak (through the SDK)
 
 | Call | When |
@@ -771,6 +781,7 @@ Setup, how to extend the shell, the test gate, and the pull request checklist ar
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Layers and module graph; bootstrap, sign-in, API, PUB-1, session and dashboard flows; data model, caching, observability, CSP, concurrency, deployment, contracts and the threat model |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Local setup, extension rules, tests, and the pull request checklist |
 | [docs/observability.md](./docs/observability.md) | Observability standard: identity, tiers, inventory, how to add a metric |
+| [docs/runbook-workspace-refusals.md](./docs/runbook-workspace-refusals.md) | Runbook: refusals by reason, the session context failing |
 | [docs/hosting-without-cloudfront.md](./docs/hosting-without-cloudfront.md) | Ingress routing and the mounted CSP and HSTS until CloudFront |
 | [docs/runbook-startup-failure.md](./docs/runbook-startup-failure.md), [runbook-release.md](./docs/runbook-release.md), [runbook-image-scan.md](./docs/runbook-image-scan.md), [runbook-coverage-gate.md](./docs/runbook-coverage-gate.md) | Runbooks |
 | [docs/architecture/constitution-assessment.md](./docs/architecture/constitution-assessment.md), [docs/adr/](./docs/adr/README.md) | Constitution compliance, the roadmap and the decisions |

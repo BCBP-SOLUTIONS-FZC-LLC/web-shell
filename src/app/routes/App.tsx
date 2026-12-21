@@ -25,6 +25,7 @@ import { ContextUnavailable } from '../../presentation/widgets/ContextUnavailabl
 import { ReadOnlyNotice } from '../../presentation/widgets/ReadOnlyNotice'
 import { UpdateAvailable } from '../../presentation/widgets/UpdateAvailable'
 import { WorkspaceBanners, type BannerProps } from '../../presentation/widgets/WorkspaceBanners'
+import { bannerActions, bannerName, readOnlyAction, type ActionName, type BannerName, type BillingAccess } from './bannerActions'
 
 /** The remote that renders the dashboard, as named in /remotes/manifest.json. */
 export const DASHBOARD_REMOTE = 'dashboard'
@@ -158,8 +159,37 @@ const NO_NOTICES: AppNotices = { banners: [] }
 const noNotices: Live<AppNotices> = { get: () => NO_NOTICES, subscribe: () => () => {} }
 
 /** The read-only notice, while P-35 says so or the page has seen a DENY_TENANT_READ_ONLY answer. */
-function ReadOnly({ until }: { until: string | undefined }) {
-  return useReadOnly() ? <ReadOnlyNotice until={until} /> : null
+function ReadOnly({
+  until,
+  can,
+  basename,
+  onNavigate,
+  onAction,
+}: {
+  until: string | undefined
+  can: BillingAccess
+  basename: string | undefined
+  onNavigate(to: string): void
+  onAction?(banner: string, action: string): void
+}) {
+  const text = useShellText()
+  const act = readOnlyAction(can)
+  return useReadOnly() ? (
+    <ReadOnlyNotice until={until} action={act ? { name: act.name, label: text(act.label), to: act.to, href: `${basename ?? ''}${act.to}` } : undefined}
+      onNavigate={onNavigate}
+      {...(onAction ? { onAction } : {})}
+    />
+  ) : null
+}
+
+/** What the user may do in Plan & Billing, for the banners' actions (Commercial spec §4.5). */
+function useBillingAccess(served: boolean): BillingAccess {
+  return {
+    served,
+    subscription: useHasPermission('manage', 'subscription'),
+    plan: useHasPermission('change', 'plan'),
+    paymentMethod: useHasPermission('manage', 'payment-method'),
+  }
 }
 
 /**
@@ -497,6 +527,51 @@ function FrameTopBar({
   )
 }
 
+/**
+ * The page's notices, stacked at the bottom so two never cover each other: the workspace banners with their links into
+ * Plan & Billing (Commercial spec §4.6), the read-only notice and the context-unavailable one. Inside the router: a link
+ * is a move in it, and a move into the section the user is in remounts the routes (a remote reads its URL once).
+ */
+function Notices({
+  banners,
+  readOnlyUntil,
+  basename,
+  billing,
+  contextLoaded,
+  onVisit,
+  onBannerAction,
+}: {
+  banners: readonly BannerProps[]
+  readOnlyUntil: string | undefined
+  basename: string | undefined
+  billing: boolean
+  contextLoaded: boolean
+  onVisit: () => void
+  onBannerAction?: ((banner: BannerName, action: ActionName) => void) | undefined
+}) {
+  const text = useShellText()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const can = useBillingAccess(billing)
+  const goTo = (path: string) => {
+    if (sameSection(path, pathname)) onVisit()
+    navigate(path)
+  }
+  // The names come from bannerActions.ts (closed sets), so the count's labels stay bounded.
+  const count = (banner: string, action: string) => onBannerAction?.(banner as BannerName, action as ActionName)
+  return (
+    <NoticeStack>
+      <WorkspaceBanners
+        banners={banners.map((b) => ({ ...b, ...(bannerName(b) ? { name: bannerName(b)! } : {}), actions: bannerActions(b, can).map((a) => ({ name: a.name, label: text(a.label), to: a.to, href: `${basename ?? ''}${a.to}` })) }))}
+        onNavigate={goTo}
+        onAction={count}
+      />
+      <ReadOnly until={readOnlyUntil} can={can} basename={basename} onNavigate={goTo} onAction={count} />
+      {contextLoaded ? null : <ContextUnavailable onReload={() => window.location.reload()} />}
+    </NoticeStack>
+  )
+}
+
 const NO_REMOTES: ReadonlySet<string> = new Set()
 
 /**
@@ -509,6 +584,7 @@ export default function App({
   notices = noNotices,
   unread = noUnread,
   push,
+  onBannerAction,
   remotes = NO_REMOTES,
   sidebar,
 }: {
@@ -519,6 +595,8 @@ export default function App({
   unread?: Live<number | undefined>
   /** Web Push opt-in (the bell): given when the environment has a VAPID key. Turned off on sign-out. */
   push?: PushControl
+  /** Called when the user takes an action on a banner or the read-only notice (a metric: both names are closed sets). */
+  onBannerAction?: (banner: BannerName, action: ActionName) => void
   /** The remotes this environment serves (the manifest's, less those switched off): the sidebar links to these. */
   remotes?: ReadonlySet<string>
   /** Where the sidebar's collapsed state is saved (the bootstrap's SDK storage); none keeps it for the page only. */
@@ -573,11 +651,7 @@ export default function App({
             </div>
             {/* The page's notices, stacked at the bottom so two never cover each other. Sticky, in the page's
                 flow: they stay in view, and the page ends below them, so the remote's last controls scroll clear. */}
-            <NoticeStack>
-              <WorkspaceBanners banners={banners} />
-              <ReadOnly until={readOnlyUntil} />
-              {context ? null : <ContextUnavailable onReload={() => window.location.reload()} />}
-            </NoticeStack>
+            <Notices banners={banners} readOnlyUntil={readOnlyUntil} basename={basename} billing={remotes.has(BILLING_REMOTE)} contextLoaded={Boolean(context)} onVisit={remount} onBannerAction={onBannerAction} />
           </div>
         </div>
       </BrowserRouter>

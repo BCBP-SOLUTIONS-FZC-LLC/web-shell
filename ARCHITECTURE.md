@@ -52,7 +52,7 @@ graph TD
     end
 
     subgraph infrastructure["infrastructure/ — implements domain contracts"]
-        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
+        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
     end
 
     subgraph shared["shared/"]
@@ -124,10 +124,10 @@ graph LR
     login(["presentation/pages/login\nLoginPage, useEmailSignIn"])
     widgets(["presentation/widgets"])
     comps(["presentation/components\nBrandLogo, Icons, PageLinks"])
-    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush"])
-    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
+    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush,\nrefreshTokenQuota"])
+    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, TokenQuotaSource, ShellMetrics, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
     iam(["infrastructure/api/iam.ts"])
-    notif(["infrastructure/api/notifications.ts, pushDevices.ts"])
+    notif(["infrastructure/api/notifications.ts, pushDevices.ts,\nusage.ts, telemetry/metrics.ts"])
     pushbrowser(["infrastructure/push/webPush.ts\n(service worker, Push API)"])
     pushdev(["infrastructure/storage/pushDevice.ts\n(SDK storage)"])
     reset(["infrastructure/auth/passwordReset.ts"])
@@ -719,7 +719,7 @@ flowchart TD
 
 ## Observability stack
 
-The shell starts the SDK's telemetry once per page and emits only five log events of its own; everything else is the SDK's, for the shell and every remote alike. Details, tiers and the metric inventory: [docs/observability.md](docs/observability.md).
+The shell starts the SDK's telemetry once per page and emits five log events of its own and four Tier 3 metrics (recorded, not exported under v1 consent); everything else is the SDK's, for the shell and every remote alike. Details, tiers and the metric inventory: [docs/observability.md](docs/observability.md).
 
 > Source: [`docs/architecture/mermaid/observability-stack.mmd`](docs/architecture/mermaid/observability-stack.mmd)
 
@@ -757,7 +757,7 @@ graph LR
 | Identity | `initializeCore` | `service` `web-shell`, `domain` `portal`, `environment` from `runtime.json` (else the build-time fallback), `buildVersion`; injected into every data point |
 | Logs | SDK logger; five shell events (LLD §11) | `the app could not start` and `manifest load failed` are errors and leave the page; `session context unavailable`, `session context refresh failed` and `workspace status unavailable` are non-essential warnings and stay in the page under v1 consent. `the app could not start` is reported even when the config never loaded (default `/otel`) |
 | Traces | `initializeTracing`; ApiClient and remote-load spans | `traceparent` on same-origin and allowlisted calls; `telemetry.sampleRatio` |
-| Metrics | `initializeMetrics`; SDK Tier 1 `platform_web_*` (pending ratification) | The shell creates none (`npm run metrics-check`) |
+| Metrics | `initializeMetrics`; SDK Tier 1 `platform_web_*` (pending ratification); the shell's four Tier 3 `portal_web_shell_*` (`infrastructure/telemetry/metrics.ts`) | Not exported under v1 consent (essential only). `npm run metrics-check` |
 | Errors | `installGlobalErrorHandlers`; `RemoteBoundary` (`dashboard`, `tenders`, `drafting`, `workflows`, `admin`, `me`); `MFEErrorBoundary` (`web-shell`) | A boundary logs `remote failed to render` (error) with its `mfe`; an API, timeout or network error is a non-essential warning (`remote showed an error`) that v1 consent keeps in the page. It reloads once on a chunk-load error, then shows its fallback |
 | Consent | SDK default, essential only (v1) | Only error logs and essential warnings leave the page |
 | Alert | `WebShellStartupFailures` (Loki, example rule) | [runbook](docs/runbook-startup-failure.md); must be deployed to the Loki ruler (LLD §15) |

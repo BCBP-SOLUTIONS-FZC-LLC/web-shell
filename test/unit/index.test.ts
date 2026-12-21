@@ -23,14 +23,14 @@ describe('entry point', () => {
     const { started } = await import('../../src/app/bootstrap/index')
     await started
     expect(document.querySelector('[role=alert]')).toHaveTextContent('The app is unavailable right now.')
-    expect(error).toHaveBeenCalledWith('the app could not start', expect.any(Error))
+    // The page reports nothing itself: bootstrap() reported it through the SDK, and the shell never writes to the console.
+    expect(error).not.toHaveBeenCalled()
   })
 
   it('offers Try again, which reloads the page', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
     const { showUnavailable } = await import('../../src/app/bootstrap/index')
-    showUnavailable(new Error('x'))
+    showUnavailable()
     const retry = document.querySelector<HTMLButtonElement>('[role=alert] button')!
     expect(retry).toHaveTextContent('Try again')
     retry.click()

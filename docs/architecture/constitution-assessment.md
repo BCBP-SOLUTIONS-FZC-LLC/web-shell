@@ -1,10 +1,10 @@
 # web-shell against the Frontend Architecture Constitution 1.0
 
-Assessment of `main` at `6901bdc` (SDK `1.0.0-alpha.6`, 2026-11-06), with the outputs the constitution requires for an existing microfrontend: assessment, violations, target architecture, folder plan, dependency cleanup, migration roadmap and ADRs ([`docs/adr/`](../adr/)). Every finding below is checkable in the repository.
+First written for `main` at `6901bdc` (SDK `1.0.0-alpha.6`, 2026-11-06), re-checked on 2026-12-21 against `main` at `35ef608` (`v0.8.1`, SDK `1.0.0-alpha.12`) and the changes of that day (the banners' actions, the quota banner, the shell's metrics), with the outputs the constitution requires for an existing microfrontend: assessment, violations, target architecture, folder plan, dependency cleanup, migration roadmap and ADRs ([`docs/adr/`](../adr/)). Every finding below is checkable in the repository.
 
-## Status (2026-11-06)
+## Status (2026-12-21)
 
-Roadmap steps 1–5 are merged (PRs #45–#50), plus an architecture lint (#49) and an error boundary around the shell's own screens (#51). **V1–V4 are fixed; only V5 is open**, waiting on every deployed `runtime.json` naming its `environment` (LLD §15). The rules are enforced by `eslint.config.js` and `npm run arch-lint` (`.dependency-cruiser.cjs`). Sections 1–2 below record the assessment as it was at `6901bdc`; the status column says what changed.
+Roadmap steps 1–5 are merged (PRs #45–#50), plus an architecture lint (#49) and an error boundary around the shell's own screens (#51). **V1–V4 and V6 are fixed; V5 and V7 are open.** V5 waits on every deployed `runtime.json` naming its `environment` (LLD §15). V6 (the shell's metrics were first placed in `app/bootstrap/`, not `infrastructure/telemetry/`) was found and fixed in the change that added them. V7 is new: the constitution requires API schema validation, and only PUB-1, P-35 and now UM-T1 have it (§2). The rules are enforced by `eslint.config.js` and `npm run arch-lint` (`.dependency-cruiser.cjs`). The 2026-12-21 re-check found no layer violation: nothing in `presentation/` reaches `fetch`, storage or Keycloak; `application/` and `domain/` import no React and no browser API. Sections 1–2 record the assessment as it was at `6901bdc`; the status column says what changed.
 
 ## 1. Assessment
 
@@ -13,20 +13,20 @@ web-shell is the **shell**, not a domain microfrontend. Per the constitution's M
 | Constitution area | Status | Evidence |
 |---|---|---|
 | Domain ownership | ✅ | No business logic of any domain (tenders, contracts…); the dashboard is the remote `dashboard` |
-| Required project structure | ✅ (was ❌) | `src/{app,presentation,application,domain,infrastructure,shared}` since #50; was `src/{pages,platform,components}` (V1) |
-| Dependency rules (presentation → application → domain; infrastructure implements contracts) | ✅ (was ❌) | Use cases and a repository contract (#46), enforced by ESLint (#47) and arch-lint (#49); presentation used to reach storage and infrastructure (V2, V3) |
+| Required project structure | ✅ (was ❌) | `src/{app,presentation,application,domain,infrastructure,shared}` since #50; was `src/{pages,platform,components}` (V1). A subfolder the constitution lists is created when something belongs in it: there is no `domain/entities`, `value-objects` or `events` (ADR 0001: the shell owns no business domain), no `application/commands`, `queries` or `services` (the use cases are in `use-cases/`), no `shared/hooks` or `utilities`; `infrastructure/telemetry/` exists since the shell's metrics (V6) |
+| Dependency rules (presentation → application → domain; infrastructure implements contracts) | ✅ (was ❌) | Use cases and repository contracts (#46; today seven in `domain/repositories/`: remembered email, workspace status, sidebar, notifications, push devices, token quota, shell metrics), enforced by ESLint (#47) and arch-lint (#49, 94 modules); presentation used to reach storage and infrastructure (V2, V3) |
 | State management | ⚠️ ADR 0002 | No server-state lists or client stores; shared cross-MFE state is the shell's (SDK `PlatformProvider`), as required |
-| API access through repositories | ✅ | Only `platform/iam.ts` (now `infrastructure/api/iam.ts`) calls APIs, through the SDK `ApiClient`; implements the SDK ports `WorkspaceResolver`, `SessionContextSource` |
+| API access through repositories | ✅ | Only `infrastructure/api/` calls APIs, through the SDK `ApiClient`: `iam.ts` (PUB-1, P-35, P-1, P-27; implements the SDK ports `WorkspaceResolver`, `SessionContextSource` and the domain's `WorkspaceStatusSource`), `notifications.ts` (`UnreadCountSource`), `pushDevices.ts` (`PushDeviceApi`), `usage.ts` (`TokenQuotaSource`, Usage & Metering UM-T1) |
 | Runtime configuration | ✅ / ⚠️ | `/config/runtime.json` for every environment value, including `environment` (alpha.6); the build-time fallback remains until each deployed file names it (V5) |
 | Module Federation, remote loading | ✅ | Entries from `/remotes/manifest.json` with integrity; no hard-coded remote URL |
 | Authentication centralised | ✅ | One OIDC provider (SDK) in the shell; remotes use `useCurrentUser`, `useSignOut` |
 | Shared libraries | ✅ | Only platform SDK, preset and lint plugin are shared; no domain code shared |
 | Design system | ⚠️ ADR 0006 | No `platform-design-system` exists yet; shell-local Tailwind + daisyUI components |
-| Observability | ✅ ADR 0003 | OpenTelemetry tracing, logging, metrics, correlation ids, error boundaries (`RemoteBoundary` for the remote; `MFEErrorBoundary` around the shell's own routes since #51) from the SDK; the SDK's `PlatformProvider` is the `TelemetryProvider` |
+| Observability | ✅ ADR 0003 | OpenTelemetry tracing, logging, metrics, correlation ids, error boundaries (`RemoteBoundary` for the remote; `MFEErrorBoundary` around the shell's own routes since #51) from the SDK; the SDK's `PlatformProvider` is the `TelemetryProvider`. The shell's own metrics are Tier 3 `portal_web_shell_*` (four: refusals, banner actions, push operations, ready time; failed API calls are the SDK's Tier 1 `platform_web_http_client_failures_total{route}`, not counted twice), behind the domain's `ShellMetrics` and implemented in `infrastructure/telemetry/` (V6, ADR 0009); recorded in the page, not exported under v1's essential-only consent ([observability.md](../observability.md)) |
 | Accessibility (WCAG 2.1 AA) | ✅ | axe-core (happy-dom) on every screen; axe colour contrast in Chromium, Firefox, WebKit |
 | Security | ✅ | Production CSP with Trusted Types enforced by the browser suite; no secrets; tokens in memory only |
-| Internationalisation | ✅ (was ❌) | Every user-facing word is a key of the SDK `/i18n` `shell` namespace since #48 (106 keys today), guarded by a syntax-tree test. Was: about 30 hard-coded user-facing strings; the SDK's `/i18n` (the platform localisation framework) is initialised but not used for the shell's text (V4) |
-| Testing | ✅ | Vitest unit/integration (100% coverage), React Testing Library, Playwright in three engines, contract tests (SDK contract cases from IAM's swagger; the real dashboard build) |
+| Internationalisation | ✅ (was ❌) | Every user-facing word is a key of the SDK `/i18n` `shell` namespace since #48 (173 keys on 2026-12-21), guarded by a syntax-tree test. Was: about 30 hard-coded user-facing strings; the SDK's `/i18n` (the platform localisation framework) is initialised but not used for the shell's text (V4) |
+| Testing | ✅ / ⚠️ V7 | Vitest unit, integration and e2e (637 tests; coverage gate 95%, 98.0% of lines today). **Domain 100% of lines and branches** (target > 90%); application 100%, app 99.7%, presentation 99.7%, infrastructure 86% (browser adapters, covered by the real-browser suite). React Testing Library; Playwright in Chromium, Firefox and WebKit; contract runs against the real dashboard, `mfe-me`, `mfe-operator` and `mfe-billing` builds (`npm run test-contract`). **API schema validation** (required): PUB-1 and P-35 against the SDK's contract cases from IAM's Swagger, UM-T1 against a pinned copy of Usage & Metering's Swagger (`test/unit/usage-contract.test.ts`); P-1, P-27, notification-api (unread count, push devices) have none (V7) |
 | Deployment: S3 + CloudFront, build once | ⚠️ ADR 0007 | Interim nginx image until CloudFront (next month); the release tarball is the S3 artefact; one build per environment is now possible (V5) |
 
 ## 2. Violations
@@ -38,8 +38,10 @@ web-shell is the **shell**, not a domain microfrontend. Per the constitution's M
 | V3 | Presentation → infrastructure / browser navigation | `src/platform/SessionScreens.tsx` calls `workspaceResolver.resolve` (PUB-1), `passwordResetUrl`, `window.location.assign` | Use cases `ResolveWorkspace`, `RequestPasswordReset` in `application/use-cases/`; screens call them | Fixed (#46) |
 | V4 | All user-facing text localised | `LoginPage.tsx`, `SessionScreens.tsx`, `App.tsx`, `PageLinks.tsx`, `links.ts`, `useEmailSignIn.ts`, `index.ts` | Shell namespace in the SDK's `/i18n` (`registerNamespace('shell', …)`, `useT('shell')` / `t('shell', …)`), English catalogue `shared/i18n/en.json` | Fixed (#48) |
 | V5 | Build once, deploy everywhere | `__ENVIRONMENT__` / `PLATFORM_ENVIRONMENT` fallback in `bootstrap.tsx` | Remove once every deployed `runtime.json` names `environment` (LLD §15) | Open: waits on operators (LLD §15) |
+| V6 | Observability: telemetry belongs in `infrastructure/telemetry/` behind a domain contract | The shell's first metrics, written in `app/bootstrap/metrics.ts` (2026-12-21) | Contract `ShellMetrics` in `domain/repositories/shellMetrics.ts`, implementation in `infrastructure/telemetry/metrics.ts`, the closed label sets in the domain (`RefusalReason`, `BannerName`, `ActionName`); the bootstrap wires it (ADR 0009) | Fixed (same change) |
+| V7 | Contract tests: API schema validation | P-1, P-27 (IAM), notification-api (`unread-count`, `push-devices`) are called with only hand-written test bodies; UM-T1 now has a pinned Swagger and a test that generates its body from the schema | Pin each service's Swagger in `test/fixtures/contracts/` and add the same test as `usage-contract.test.ts` when the service publishes one (IAM's P-1 and P-27 are in the SDK's contract cases only for PUB-1 and P-35; notification-api has no Swagger in this repository's reach) | Open for P-1, P-27, notification-api; UM-T1 done |
 
-Not violations, recorded as decisions: state libraries (ADR 0002), telemetry provider (0003), runtime config schema (0004), localisation framework (0005), design system (0006), hosting (0007), the shell's thin domain (0001), tests at the repository root (0008).
+Not violations, recorded as decisions: state libraries (ADR 0002), telemetry provider (0003), runtime config schema (0004), localisation framework (0005), design system (0006), hosting (0007), the shell's thin domain (0001), tests at the repository root (0008), the shell's metrics behind a domain contract (0009).
 
 ## 3. Target architecture
 
@@ -63,10 +65,11 @@ flowchart TB
     contracts["repositories/ RememberedEmailRepository<br/>(+ SDK ports WorkspaceResolver, SessionContextSource)"]
   end
   subgraph infrastructure["infrastructure/"]
-    api["api/ iam (PUB-1, P-35)"]
+    api["api/ iam (PUB-1, P-35, P-1, P-27), notifications, pushDevices, usage"]
     auth["auth/ password reset URL"]
     storage["storage/ remembered email (localStorage)"]
     federation["federation/ navigator (SDK registerNavigator)"]
+    telemetry["telemetry/ metrics (portal_web_shell_*)"]
   end
   sdk[["@bcbp-solutions-fzc-llc/frontend-sdk"]]
   presentation --> application --> domain
@@ -130,6 +133,8 @@ Each step is one PR, behaviour unchanged, every test and the browser and contrac
 | 4 | Layer import rules in ESLint (§5) | Keeps V1–V3 fixed | Done (#47, #49) |
 | 5 | Shell namespace in the SDK `/i18n`; English catalogue; every user-facing string through `t` | V4 | Done (#48) |
 | 6 | After every deployed `runtime.json` names `environment`: remove `__ENVIRONMENT__` / `PLATFORM_ENVIRONMENT` | V5 | Open (operators first) |
+| 6b | The shell's metrics behind a domain contract in `infrastructure/telemetry/` (V6); a pinned Swagger and a schema-generated test for UM-T1 (V7, part) | V6, V7 | Done (2026-12-21) |
+| 6c | Pin P-1, P-27 and notification-api contracts as their Swagger files become available | V7 | Open (IAM, Notification teams) |
 | 7 | When the platform publishes them: adopt `platform-design-system` (ADR 0006); CloudFront + S3 hosting (ADR 0007) | Deviations | Open (platform) |
 
 ## 7. ADRs
@@ -144,3 +149,4 @@ Each step is one PR, behaviour unchanged, every test and the browser and contrac
 | [0006](../adr/0006-shell-local-ui-until-platform-design-system.md) | Shell-local UI components until `platform-design-system` exists |
 | [0007](../adr/0007-nginx-image-until-cloudfront.md) | The nginx image until CloudFront + S3; the release tarball is the S3 artefact |
 | [0008](../adr/0008-tests-at-the-repository-root.md) | Tests stay in `test/` at the repository root |
+| [0009](../adr/0009-shell-metrics-behind-a-domain-contract.md) | The shell's metrics are a domain contract implemented in `infrastructure/telemetry/` |

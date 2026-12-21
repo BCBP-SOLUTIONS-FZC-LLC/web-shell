@@ -14,6 +14,8 @@ const LAYERS = ['**/app/**', '**/presentation/**', '**/application/**', '**/doma
 const BROWSER_GLOBALS = ['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'indexedDB', 'fetch', 'XMLHttpRequest', 'history', 'globalThis', 'self', 'open']
 /** Presentation renders the DOM, but never reaches the network, storage or navigation itself. */
 const PRESENTATION_GLOBALS = ['fetch', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB', 'location', 'history', 'navigator', 'open']
+/** Telemetry libraries the page must not use itself: the SDK wraps OpenTelemetry (logs, metrics, traces) and web-vitals. */
+const TELEMETRY_PACKAGES = ['@opentelemetry', 'prom-client', 'web-vitals', 'pino', 'winston', 'loglevel', '@sentry', 'dd-trace', '@datadog']
 const PRESENTATION = 'Presentation does not reach the network, storage or navigation: call a use case it is given.'
 /** Presentation's restricted globals through window, globalThis, self, and document.location. */
 function browserProperties(message) {
@@ -34,6 +36,28 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   { files: ['src/**/*.{ts,tsx}'], ...platform.configs.recommended },
+  // Every log, metric and trace leaves through the platform SDK (`/logging`, `/metrics`, `/tracing`): no console, no
+  // OpenTelemetry API or other telemetry library, no hand-made beacon. The SDK adds the identity (domain, service,
+  // environment), the consent gate, the redaction of tokens and the collector. docs/observability.md § Everything goes
+  // through the SDK; test/unit/telemetry-rules.test.ts proves each rule fires. (scripts/ and .github/scripts/ are
+  // Node tools, not the page, and may print.)
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-console': 'error',
+      'no-restricted-syntax': [
+        'error',
+        ...TELEMETRY_PACKAGES.map((name) => ({
+          selector: `:matches(ImportDeclaration, ImportExpression, ExportAllDeclaration, ExportNamedDeclaration)[source.value=/^${name}(\\/|$)/]`,
+          message: `${name}: telemetry goes through the platform SDK only (/logging, /metrics, /tracing), which adds the identity, the consent gate and the redaction.`,
+        })),
+        {
+          selector: "CallExpression[callee.object.name='navigator'][callee.property.name='sendBeacon']",
+          message: 'No hand-made telemetry beacon: logs, metrics and traces are exported by the SDK.',
+        },
+      ],
+    },
+  },
   {
     // "Remember Email" is needed before any workspace is known and must survive sign-out; the SDK's
     // storage() is workspace-scoped and cleared on sign-out. Only the typed email is kept, never a
