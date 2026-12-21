@@ -156,9 +156,9 @@ web-shell/
 │   │   ├── routes/              # App.tsx: signed-in routes, a RemoteBoundary per remote
 │   │   └── layouts/             # Full-screen host and the session-screen mounting
 │   ├── presentation/            # pages/login, features/session-screens, components, widgets
-│   ├── application/             # Use cases: resolve workspace, password reset, session context retry and refusal mapping, workspace status
-│   ├── domain/                  # Contracts, errors, the role map, the identifier, workspace-access and banner rules
-│   ├── infrastructure/          # api (PUB-1, P-35, P-1, P-27), auth (password reset), storage (remember email, the A5 seen flag, the sidebar's collapsed state), federation (navigator), i18n
+│   ├── application/             # Use cases: resolve workspace, password reset, session context retry and refusal mapping, workspace status, the token quota refresh
+│   ├── domain/                  # Contracts (incl. TokenQuotaSource, ShellMetrics), errors, the role map, the identifier, workspace-access and banner rules
+│   ├── infrastructure/          # api (PUB-1, P-35, P-1, P-27, notifications, push devices, usage UM-T1), telemetry (the shell's metrics), push (Web Push), auth (password reset), storage (remember email, the A5 seen flag, the sidebar's collapsed state), federation (navigator), i18n
 │   └── shared/                  # i18n (the shell's text), constants (links), ui (images, theme, CSS), types
 ├── .dependency-cruiser.cjs      # Architecture lint: components and their allowed dependencies
 ├── rsbuild.config.ts           # Platform plugin, React, Tailwind, dev server

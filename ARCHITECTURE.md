@@ -44,7 +44,7 @@ graph TD
     end
 
     subgraph application["application/"]
-        usecases["use-cases/\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus"]
+        usecases["use-cases/\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\nrefreshTokenQuota"]
     end
 
     subgraph domain["domain/"]
@@ -52,7 +52,7 @@ graph TD
     end
 
     subgraph infrastructure["infrastructure/ — implements domain contracts"]
-        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
+        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), telemetry/metrics (ShellMetrics), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
     end
 
     subgraph shared["shared/"]
@@ -208,7 +208,7 @@ graph LR
 |---|---|
 | `domain/` (contracts, errors, `rules/permissions.ts`, `rules/identifier.ts`, `rules/workspaceAccess.ts`, `rules/workspaceBanners.ts`) | Nothing but SDK types |
 | `application/` (use cases) | `domain/`, SDK types and the `/problem` error classes. No React, no browser APIs (ports injected) |
-| `infrastructure/` | `domain/`, `shared/i18n`, SDK subpaths. `storage/rememberedEmail.ts` implements `RememberedEmailRepository` over `localStorage`; `storage/upgradeWelcome.ts` implements `UpgradeWelcomeRepository` and `storage/sidebarPreference.ts` `SidebarPreferenceRepository` over the SDK's `storage('shell')`; `api/iam.ts` implements `WorkspaceStatusSource` (P-1, P-27); `i18n/shellMessages.ts` (`registerNamespace` + `setLocale`) changes the page's locale, so only the bootstrap calls it |
+| `infrastructure/` | `domain/`, `shared/i18n`, SDK subpaths. `storage/rememberedEmail.ts` implements `RememberedEmailRepository` over `localStorage`; `storage/upgradeWelcome.ts` implements `UpgradeWelcomeRepository` and `storage/sidebarPreference.ts` `SidebarPreferenceRepository` over the SDK's `storage('shell')`; `api/iam.ts` implements `WorkspaceStatusSource` (P-1, P-27); `i18n/shellMessages.ts` (`registerNamespace` + `setLocale`) changes the page's locale, so only the bootstrap calls it; `api/usage.ts` implements `TokenQuotaSource` (UM-T1) and `telemetry/metrics.ts` implements `ShellMetrics` over the SDK's `getServiceMeter` |
 | `presentation/pages` | `components`, `domain/`, `application/` types, `shared/` (their words from `shared/i18n`). Never `infrastructure/`, `app/`, the SDK, `application/` values, storage, the network or navigation: the repository, use cases and state come in as props |
 | `presentation/components` | `shared/` (`ui`, `i18n`, `constants`) |
 | `presentation/widgets` | `shared/i18n`, `components` (`AppSidebar` draws `Icons`); state and actions are props |
@@ -218,7 +218,7 @@ graph LR
 | `shared/ui`, `shared/types` | Nothing (assets, styles, ambient types) |
 | `app/layouts/` | `screen.tsx`: `react-dom/client`. `sessionScreens.tsx`: the session-screen components, the screen host, `shared/i18n` types (`ShellKey`), `application/` and SDK `/auth` types |
 | `app/providers/ShellRoot.tsx` | React, SDK `/react`, the session-context store (`application/`) |
-| `app/routes/App.tsx` | `react-router-dom`, `shared/i18n`, the widgets, `domain/rules/permissions` (`ADMIN_ENTRY`) and the `SidebarPreferenceRepository` type (the `sidebar` prop, from the bootstrap), SDK `/react` (`RemoteBoundary`, `MFEErrorBoundary`, `useRouteTemplate`, `useSessionContext`, `useAppUpdate`, `useReadOnly`, `useFeatureFlag`, and for the sidebar `useCurrentUser`, `useWorkspace`, `useSignOut`, `useSwitchWorkspace`, `useHasPermission`). It hands the router's `navigate` to the bootstrap through `onRouter` instead of importing `/nav`. The `notices` prop is the bootstrap's store of banners, the read-only date and the workspace's name; `remotes` is the set of served remotes the sidebar links to |
+| `app/routes/App.tsx`, `routes/bannerActions.ts` | `Notices` (the banners and the read-only notice, with their links into Plan & Billing: `bannerActions.ts` decides each from the user's rights and whether `billing` is served) and the `onBannerAction` prop (the count of a click, from the bootstrap); `react-router-dom`, `shared/i18n`, the widgets, `domain/rules/permissions` (`ADMIN_ENTRY`) and the `SidebarPreferenceRepository` type (the `sidebar` prop, from the bootstrap), SDK `/react` (`RemoteBoundary`, `MFEErrorBoundary`, `useRouteTemplate`, `useSessionContext`, `useAppUpdate`, `useReadOnly`, `useFeatureFlag`, and for the sidebar `useCurrentUser`, `useWorkspace`, `useSignOut`, `useSwitchWorkspace`, `useHasPermission`). It hands the router's `navigate` to the bootstrap through `onRouter` instead of importing `/nav`. The `notices` prop is the bootstrap's store of banners, the read-only date and the workspace's name; `remotes` is the set of served remotes the sidebar links to |
 | `app/bootstrap/bootstrap.tsx` | Every layer except presentation and `shared/constants`, which it reaches through `layouts`, `providers` and `routes` (the composition root; the only module that imports `infrastructure/`: builds the use cases from infrastructure), every SDK subpath it initialises, `shared/ui/index.css` |
 | `app/bootstrap/index.ts` | `bootstrap.tsx`, dynamically; `shared/i18n/en.json` statically (the unavailable page cannot use the SDK) |
 | `rsbuild.config.ts` | The platform plugin, React, Tailwind, `/version.json`, `config/dev-platform.mjs`. `src/` does not import it |
@@ -719,7 +719,7 @@ flowchart TD
 
 ## Observability stack
 
-The shell starts the SDK's telemetry once per page and emits five log events of its own and four Tier 3 metrics (recorded, not exported under v1 consent); everything else is the SDK's, for the shell and every remote alike. Details, tiers and the metric inventory: [docs/observability.md](docs/observability.md).
+The shell starts the SDK's telemetry once per page and emits seven log events of its own and four Tier 3 metrics (recorded, not exported under v1 consent); everything else is the SDK's, for the shell and every remote alike. Details, tiers and the metric inventory: [docs/observability.md](docs/observability.md).
 
 > Source: [`docs/architecture/mermaid/observability-stack.mmd`](docs/architecture/mermaid/observability-stack.mmd)
 
@@ -727,7 +727,8 @@ The shell starts the SDK's telemetry once per page and emits five log events of 
 graph LR
     subgraph shell["web-shell (identity: portal / web-shell / environment from runtime.json)"]
         boot["bootstrap.tsx\ninitializeTracing · initializeLogging · initializeMetrics\ninstallGlobalErrorHandlers · startWebVitals"]
-        logs["shell logs\nmanifest load failed (error)\nthe app could not start (error)\nsession context unavailable (warn: stays in the page under v1 consent)\nsession context refresh failed (warn: stays in the page)\nworkspace status unavailable (warn: stays in the page)"]
+        logs["shell logs\nmanifest load failed (error)\nthe app could not start (error)\nsession context unavailable (warn: stays in the page under v1 consent)\nsession context refresh failed (warn: stays in the page)\nworkspace status unavailable (warn: stays in the page)\ntoken quota unavailable (warn)\nunread notifications unavailable (warn)"]
+        shellm["shell metrics (Tier 3, portal_web_shell_*)\nworkspace refusals · banner actions\npush operations · ready seconds\n(infrastructure/telemetry, via the SDK meters)"]
         bnd["Error boundaries (SDK)\nRemoteBoundary: dashboard, tenders,\ndrafting, workflows, admin, me\nMFEErrorBoundary: web-shell routes → AppError"]
     end
     subgraph sdk["SDK, for the shell and every remote"]
@@ -743,6 +744,7 @@ graph LR
     boot --> vit
     boot --> err
     logs --> consent
+    shellm --> consent
     bnd --> consent
     api --> consent
     mfe --> consent
@@ -755,7 +757,7 @@ graph LR
 | Signal | Emitted by | Notes |
 |---|---|---|
 | Identity | `initializeCore` | `service` `web-shell`, `domain` `portal`, `environment` from `runtime.json` (else the build-time fallback), `buildVersion`; injected into every data point |
-| Logs | SDK logger; five shell events (LLD §11) | `the app could not start` and `manifest load failed` are errors and leave the page; `session context unavailable`, `session context refresh failed` and `workspace status unavailable` are non-essential warnings and stay in the page under v1 consent. `the app could not start` is reported even when the config never loaded (default `/otel`) |
+| Logs | SDK logger; seven shell events (LLD §11) | `the app could not start` and `manifest load failed` are errors and leave the page; `session context unavailable`, `session context refresh failed`, `workspace status unavailable`, `token quota unavailable` and `unread notifications unavailable` are non-essential warnings and stay in the page under v1 consent. `the app could not start` is reported even when the config never loaded (default `/otel`) |
 | Traces | `initializeTracing`; ApiClient and remote-load spans | `traceparent` on same-origin and allowlisted calls; `telemetry.sampleRatio` |
 | Metrics | `initializeMetrics`; SDK Tier 1 `platform_web_*` (pending ratification); the shell's four Tier 3 `portal_web_shell_*` (`infrastructure/telemetry/metrics.ts`) | Not exported under v1 consent (essential only). `npm run metrics-check` |
 | Errors | `installGlobalErrorHandlers`; `RemoteBoundary` (`dashboard`, `tenders`, `drafting`, `workflows`, `admin`, `me`); `MFEErrorBoundary` (`web-shell`) | A boundary logs `remote failed to render` (error) with its `mfe`; an API, timeout or network error is a non-essential warning (`remote showed an error`) that v1 consent keeps in the page. It reloads once on a chunk-load error, then shows its fallback |
@@ -920,7 +922,7 @@ Vitest 5, happy-dom at `http://localhost:5001/`, Testing Library. `vitest.config
 | Dashboard contract | `test/browser/dashboard.spec.ts`, CI `dashboard-contract` | The real mfe-dashboard build in this shell under the production CSP (informational) |
 | Smoke | `test/smoke/`, `.github/scripts/smoke-tests.sh` | Image at most 200 MB and the startup gate, then the suite against the container: SPA rule, Cache-Control per location, script integrity, 404s, runtime config and manifest validated by the SDK. With `SMOKE_MODE=live`, a deployment's security headers and that P-35 and R&G are routed too (`SMOKE_OPERATOR=1` for the operator deployment) |
 
-`npm run test:ci` is the gate CI runs: coverage, then `coverage-gate.mjs` (95%; 99.6% today). Include is `src/**/*.{ts,tsx}`. Declaration files and CSS are excluded. `test/smoke` and `test/browser` are excluded from `npm test`: the first runs with `vitest.smoke.config.ts` against `SMOKE_BASE_URL`, the second with Playwright (`npm run build && npm run test-browser`). CI also fails a build over its size budget (`npm run budget`: entry, total JS and CSS, largest file, images).
+`npm run test:ci` is the gate CI runs: coverage, then `coverage-gate.mjs` (95%; 98.0% today). Include is `src/**/*.{ts,tsx}`. Declaration files and CSS are excluded. `test/smoke` and `test/browser` are excluded from `npm test`: the first runs with `vitest.smoke.config.ts` against `SMOKE_BASE_URL`, the second with Playwright (`npm run build && npm run test-browser`). CI also fails a build over its size budget (`npm run budget`: entry, total JS and CSS, largest file, images).
 
 The bootstrap test replaces every SDK subpath with a fake that records its call, so the order is asserted directly. The e2e suite then runs the same bootstrap with the real SDK, so the wiring is also checked against the SDK's actual behaviour (PKCE, the `/t/<slug>/` move, hooks, sign-out). Tests of SDK behaviour itself belong in the SDK repository. The full test contract is in [LLD §12](docs/lld/web-shell-lld.md#12-testing).
 

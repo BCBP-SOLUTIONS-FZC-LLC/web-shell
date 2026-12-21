@@ -6,8 +6,8 @@
 // not counted here either: `platform_web_http_client_failures_total{route}` (Tier 1) is that, for every route.
 //
 // Implements the domain's ShellMetrics. Created once the identity exists (after initializeCore) and handed to the
-// bootstrap's callbacks: the layers above it stay free of the SDK, and each failure that was only a log line is also a count
-// an alert can use.
+// bootstrap's callbacks (the refusal paths, the push control, the render, a banner click): the layers above it stay free of
+// the SDK, and what was only a log line or nothing becomes a count an alert can use.
 import { getServiceMeter } from '@bcbp-solutions-fzc-llc/frontend-sdk/metrics'
 import type { ShellMetrics } from '../../domain/repositories/shellMetrics'
 

@@ -12,7 +12,7 @@ The first version put them in `app/bootstrap/metrics.ts`: it worked, but it put 
 
 - The contract is `ShellMetrics` in `domain/repositories/shellMetrics.ts`: one method per measurement, every argument from a closed union (`RefusalReason`, `PushOperation`, `BannerName`, `ActionName`). The unions live in the domain (`rules/workspaceAccess.ts`, `rules/workspaceBanners.ts`) because they describe refusals and banners, not telemetry.
 - The implementation is `infrastructure/telemetry/metrics.ts` (`createShellMetrics`), the only file that creates the shell's instruments, in the shell's Tier 3 namespace.
-- The bootstrap creates it once after `initializeCore` and passes it to the callbacks it already has (the refusal paths, the loaders' `onError`, the push control, the render). The routes layer learns of it only as a plain callback prop (`onBannerAction`), so no layer above infrastructure imports the SDK or knows the metric names.
+- The bootstrap creates it once after `initializeCore` and passes it to the callbacks it already has (the refusal paths, the push control, the render and the banner click). The routes layer learns of it only as a plain callback prop (`onBannerAction`), so no layer above infrastructure imports the SDK or knows the metric names.
 - Labels are closed sets and carry no user, tenant, path or error text; the inventory in `docs/observability.md` lists every metric, and `npm run metrics-check` (CI) refuses one that breaks the standard or is missing from it.
 
 ## Consequences

@@ -14,6 +14,7 @@
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | Commercial spec §4.6, the Observability Standard and the Constitution re-check: banner actions and the quota banner (§6.6b, §6.6c; `refreshTokenQuota`, `app/routes/bannerActions.ts`, `Notices`, `infrastructure/api/usage.ts`); four Tier 3 metrics behind `ShellMetrics` in `infrastructure/telemetry/` (§11, ADR 0009); every log, metric and trace through the SDK only (§5 step 3, §11); open items §15 #20; `docs/architecture/constitution-assessment.md` |
 | 2026-12-18 | SDK `1.0.0-alpha.12` on `main` (additive: `ApiClient.stream` for POST event streams, `parseProblemBody`, `mockSse`; `startWebVitals`, already called by the shell, now reports; the shell upgrades first, then mfe-drafting): version lines only, the shell's code is unchanged. Released in `v0.7.0` (#124) |
 | 2026-12-18 | Released `v0.8.1` (#133, #132): Web Push under Trusted Types, safe on a shared device (§6.6f); the Admin Knowledge entry. Status and pairs updated; `push.vapidPublicKey` may be set again |
 | 2026-12-18 | Released `v0.8.0` (#131): the billing rights and Plan & Billing menu (#129, #130), the unread count and opt-in Web Push, the master CSS (no daisyUI). A review the same day found Web Push unusable under Trusted Types and unsafe on a shared device: fixed in #133 (§6.6f), for `0.8.1`; until then `push.vapidPublicKey` stays unset. Status and pairs updated |
@@ -139,7 +140,7 @@ Removed as duplicates of the SDK (2026-11-05): `platform/consent.ts` (the runtim
 | Signed-in routes and the `dashboard`, `tenders`, `drafting`, `workflows`, `admin` and `me` `RemoteBoundary`s | `src/app/routes/App.tsx` |
 | The sidebar beside every remote (app-chrome handoff, option A; a drawer on a narrow screen): the BCBP mark, section links, the Admin entry point with its sub-menu | `src/presentation/widgets/AppSidebar.tsx` (icons: `src/presentation/components/Icons.tsx`) and `AppTopBar.tsx` (the top bar: the menu button and the user's menu), mounted by `Frame` in `src/app/routes/App.tsx` with the SDK hooks; the links from the manifest (`remotes` prop, §6.6d) |
 | IAM ports: PUB-1 → `Workspace`, P-35 → `SessionContext`, P-1 → `TenantStatus`, P-27 → `SeatUsage` | `src/infrastructure/api/iam.ts` |
-| Workspace banners (spec §5.6), the read-only grace date, the upgrade welcome (A5) | `src/domain/rules/workspaceBanners.ts`, `src/application/use-cases/loadWorkspaceStatus.ts`, `src/presentation/widgets/WorkspaceBanners.tsx`, `src/infrastructure/storage/upgradeWelcome.ts` |
+| Workspace banners (spec §5.6), the read-only grace date, the upgrade welcome (A5) | `src/domain/rules/workspaceBanners.ts`, `src/application/use-cases/loadWorkspaceStatus.ts`, `src/application/use-cases/refreshTokenQuota.ts`, `src/domain/repositories/tokenQuota.ts`, `src/infrastructure/api/usage.ts`, `src/app/routes/bannerActions.ts`, `src/presentation/widgets/WorkspaceBanners.tsx`, `src/infrastructure/storage/upgradeWelcome.ts` |
 | Session screens: sign-in, signed out, session ended, device clock, wrong workspace, workspace not found, workspace unavailable (trial ended, suspended, access paused, no access), workspace not loaded (a trial whose P-35 never loaded), workspace upgraded (A5) | `src/presentation/features/session-screens/` (components), `src/app/layouts/sessionScreens.tsx` (mounting), `src/app/layouts/screen.tsx` (host) |
 | Login page, identifier form (email, workspace name or URL), remember-email, help and legal links | `src/presentation/pages/login/`, `src/presentation/components/PageLinks.tsx`, `src/shared/constants/links.ts` |
 | Password reset hand-off to Keycloak | `src/infrastructure/auth/passwordReset.ts` |
@@ -532,7 +533,7 @@ Nothing happens after a sign-out, an expiry or a refusal screen (`stopped()`; th
 
 | Step | Posture | Result |
 |---|---|---|
-| Identity, `/config/runtime.json` | fatal | "The app is unavailable right now." with Try again (reload) + `console.error` |
+| Identity, `/config/runtime.json` | fatal | "The app is unavailable right now." with Try again (reload); logged as `the app could not start` where there is an identity, else the browser's `reportError` (the shell never uses the console) |
 | Silent restore | degrade | Signed-out flow |
 | PUB-1 | stop on the screen | One generic message; retry |
 | P-35, a workspace state (§7.1) | stop on the screen | A6/A8 dialog with Sign out and Switch workspace; the app never renders (a refusal that a background retry or the focus refresh receives is settled the same way, then unmounts the app) |
@@ -672,7 +673,9 @@ Identity: `service.name` `web-shell`, domain `portal`, environment from `runtime
 | `workspace status unavailable` | `warn` | P-1 or P-27 failed (§6.6c; `what`: `tenant` or `seats`; no `what` when the load itself throws). Not logged for a request a sign-out aborted |
 | `the app could not start` | `error` | Start-up threw after `initializeCore` (§5 step 3). Alert and diagnosis: [runbook](../runbook-startup-failure.md) |
 | `manifest load failed` | `error` | `loadManifest` rejected (§5 step 15) |
-| (no identity) | no log: the browser's own `reportError`, an uncaught error (the shell never uses the console) | Start-up threw before `initializeCore`, so the SDK cannot log; the row above is the case with an identity |
+| `token quota unavailable` | `warn` | Usage & Metering UM-T1 failed for an owner or tenant admin (§6.6c: `404 TENANT_NOT_METERED`, `503`, an answer without the meter); logged once per page, the last answer is kept |
+| `unread notifications unavailable` | `warn` | The bell's unread count failed (§6.6f); logged once per page, the last count is kept |
+| (no identity) | no log: the browser's own `reportError`, an uncaught error (the shell never uses the console) | Start-up threw before `initializeCore`, so the SDK cannot log; the `the app could not start` row is the case with an identity |
 
 Everything else (API spans, remote load logs and metrics, web vitals, global errors) is emitted by the SDK. Metrics follow the Enterprise Platform Observability Standard ([observability.md](../observability.md)): the shell creates four of its own, Tier 3 `portal_web_shell_*` in `infrastructure/telemetry/metrics.ts` (refusals by reason, banner actions, Web Push operations, the seconds until the app is drawn; failed API calls are the SDK's `platform_web_http_client_failures_total{route}`), recorded in the page and not exported under the v1 consent; the SDK injects `domain` `portal`, `service` `web-shell` and `environment`; Tier 1 `platform_web_*` is SDK-bound and pending ratification; a new shell metric is Tier 3 `portal_web_shell_*`, checked in CI by `metrics-check`. Route grouping: `useRouteTemplate('/t/:slug/dashboard')`, `('/t/:slug/tenders')`, `('/t/:slug/drafting')`, `('/t/:slug/workflows')`, `('/t/:slug/admin')` and `('/t/:slug/me')` (each remote's pages register finer templates, such as `/t/:slug/tenders/:tenderId/risk`).
 
