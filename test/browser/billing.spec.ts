@@ -9,8 +9,9 @@
 //   BILLING_DIST=../mfe-billing/dist/tenant BILLING_OPERATOR_DIST=../mfe-billing/dist/operator \
 //     npm run test-contract -- --project=chromium
 //
-// The fake server (test/browser/server.ts) answers none of Commercial's API: a 404 for each call, which the pages show as
-// "This item no longer exists". Only the remotes' own files, the router and the CSP are the contract here.
+// The fake server (test/browser/server.ts) answers none of Commercial's API but UM-T1 (the shell's own quota banner asks it):
+// a 404 for each other call, which the pages show as "This item no longer exists". Only the remotes' own files, the router
+// and the CSP are the contract here.
 import { expect, test, type Page } from '@playwright/test'
 import type { State } from './server'
 

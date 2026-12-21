@@ -316,6 +316,31 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f/seat-usage') {
       return json(res, 200, { active_users: 3, pending_invitations: 0, licensed_seats: 10 })
     }
+    // Usage & Metering UM-T1 for the quota banner (an owner is asked): a paid workspace with its LLM tokens well inside the
+    // limit shows none. The shape is the service's UsageView (test/fixtures/contracts/commercial-usage-metering.swagger.json).
+    // A 404 here would do for the shell, but the SDK's client aborts the connection after an error answer, which Chromium
+    // reports as a failed request, and the dashboard contract counts those.
+    if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f/usage') {
+      return json(res, 200, {
+        tenant_id: '7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f',
+        model_tier: 'standard',
+        period: { kind: 'calendar_month', start: '2026-12-01T00:00:00Z', end: '2027-01-01T00:00:00Z' },
+        freshness: { as_of: '2026-12-21T12:00:00Z', ingest_lag_seconds: 5 },
+        resources: {
+          llm_tokens: {
+            status: 'ok',
+            used: 1_000,
+            limit: 100_000,
+            remaining: 99_000,
+            unlimited: false,
+            plan_quota: { used: 1_000, limit: 100_000 },
+            addon: { balance_remaining: 0, capacity: 0, settled_this_period: 0, used: 0 },
+            activation: { active: true, active_version: 1, entitlement_version: 1 },
+          },
+          api_requests: { status: 'ok', used: 10, limit: 100_000, remaining: 99_990, unlimited: false, rate_limit_rps: 50, sampled_at: '2026-12-21T12:00:00Z', activation: { active: true, active_version: 1, entitlement_version: 1 } },
+        },
+      })
+    }
     // nginx's SPA rule: only extension-less paths are app routes; a missing file is 404.
     if (/^\/(api|otel|config|remotes|assets)(\/|$)/.test(p) || extname(p)) {
       const file = normalize(join(DIST, p))

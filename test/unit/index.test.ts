@@ -41,6 +41,6 @@ describe('entry point', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     document.body.innerHTML = ''
     const { showUnavailable } = await import('../../src/app/bootstrap/index')
-    expect(() => showUnavailable(new Error('x'))).not.toThrow()
+    expect(() => showUnavailable()).not.toThrow()
   })
 })

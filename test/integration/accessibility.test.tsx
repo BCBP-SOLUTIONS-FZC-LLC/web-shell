@@ -75,7 +75,7 @@ describe('accessibility (axe)', () => {
     app.id = 'app'
     document.body.append(app)
     const { showUnavailable } = await import('../../src/app/bootstrap/index')
-    showUnavailable(new Error('x'))
+    showUnavailable()
     expect(await violations()).toEqual([])
   })
 

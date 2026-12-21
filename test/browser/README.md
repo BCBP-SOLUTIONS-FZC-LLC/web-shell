@@ -53,7 +53,7 @@ BILLING_DIST=../mfe-billing/dist/tenant BILLING_OPERATOR_DIST=../mfe-billing/dis
 | Operator: sidebar | The Billing section opens the Commercial pages; a reload stays put |
 | Manifests | The tenant manifest does not list `billing-operator`; the operator one lists both |
 
-The fake server answers none of Commercial's API (a 404 each, which the pages show as "This item no longer exists"): only the remotes' own files, the router and the CSP are the contract here. A stale `node_modules` (an older SDK than `package.json` pins) makes the shell share an older SDK version and the remote fails to evaluate: run `npm ci` and rebuild before the run.
+The fake server answers none of Commercial's API but UM-T1, which the shell's own quota banner asks (a 404 each for the rest, which the pages show as "This item no longer exists"): only the remotes' own files, the router and the CSP are the contract here. A stale `node_modules` (an older SDK than `package.json` pins) makes the shell share an older SDK version and the remote fails to evaluate: run `npm ci` and rebuild before the run.
 
 After every case, any report the browser sent to `/csp-report` fails it.
 
