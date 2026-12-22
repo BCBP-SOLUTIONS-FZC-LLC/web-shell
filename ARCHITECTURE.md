@@ -44,7 +44,7 @@ graph TD
     end
 
     subgraph application["application/"]
-        usecases["use-cases/\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\nrefreshTokenQuota"]
+        usecases["use-cases/\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\nrefreshTokenQuota, watchLlmNotifications"]
     end
 
     subgraph domain["domain/"]
@@ -52,7 +52,7 @@ graph TD
     end
 
     subgraph infrastructure["infrastructure/ — implements domain contracts"]
-        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), telemetry/metrics (ShellMetrics), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
+        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), telemetry/metrics (ShellMetrics), stream/llmEvents (AI updates), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
     end
 
     subgraph shared["shared/"]
@@ -124,10 +124,10 @@ graph LR
     login(["presentation/pages/login\nLoginPage, useEmailSignIn"])
     widgets(["presentation/widgets"])
     comps(["presentation/components\nBrandLogo, Icons, PageLinks"])
-    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush,\nrefreshTokenQuota"])
-    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, TokenQuotaSource, ShellMetrics, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
+    usecases(["application/use-cases\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\npollUnreadCount, webPush,\nrefreshTokenQuota, watchLlmNotifications"])
+    domain(["domain/\nRememberedEmailRepository, WorkspaceStatusSource, UnreadCountSource, TokenQuotaSource, ShellMetrics, LlmEventSource, PushDeviceApi, PushBrowser, PushDeviceStore, UpgradeWelcomeRepository,\nSidebarPreferenceRepository, WorkspaceNotFoundError, rules/permissions, rules/identifier,\nrules/workspaceAccess, rules/workspaceBanners"])
     iam(["infrastructure/api/iam.ts"])
-    notif(["infrastructure/api/notifications.ts, pushDevices.ts,\nusage.ts, telemetry/metrics.ts"])
+    notif(["infrastructure/api/notifications.ts, pushDevices.ts,\nusage.ts, stream/llmEvents.ts, telemetry/metrics.ts"])
     pushbrowser(["infrastructure/push/webPush.ts\n(service worker, Push API)"])
     pushdev(["infrastructure/storage/pushDevice.ts\n(SDK storage)"])
     reset(["infrastructure/auth/passwordReset.ts"])
@@ -419,7 +419,7 @@ The shell passes no props. `dashboard` reads the user with `useCurrentUser()` an
 
 `/t/<slug>/tenders/*` loads `tenders` (mfe-tender) the same way: container `__platform_mfe_tenders`, flag `remote.tenders.disabled`, no props. react-router-dom is not shared, so the remote runs its own router under the shell's basename (LLD §15 #18). `/t/<slug>/drafting/*` (`drafting`, mfe-drafting) and `/t/<slug>/workflows/*` (`workflows`, mfe-workflow-designer) load the same way: containers `__platform_mfe_drafting` and `__platform_mfe_workflows`, flags `remote.drafting.disabled` and `remote.workflows.disabled`, no props, their own routers (LLD §15 #22). `/t/<slug>/admin/*` (`admin`, mfe-admin) and `/t/<slug>/me/*` (`me`, mfe-me) too: containers `__platform_mfe_admin` and `__platform_mfe_me`, flags `remote.admin.disabled` and `remote.me.disabled` (LLD §15 #23).
 
-**The sidebar** (`Frame` in `App.tsx`, `presentation/widgets/AppSidebar.tsx`; LLD §6.6d) sits beside the routes on a wide screen (`sticky top-0`, the window's full height; the page is a `flex` row) and is a drawer opened from a bar at the top on a narrow one. It publishes `--shell-sidebar-width` (its width beside the page, `0px` as a drawer) and `--shell-header-height` (the bar's height, `0px` on a wide screen). It shows the BCBP mark, then under MENU links with icons to Dashboard, Tenders, Drafting and Workflows when the manifest lists the remote and it is not switched off (Workflows also needs `read:workflows`; the bootstrap passes `remotes`: the manifest's keys less `isRemoteKilled`, worked out on every render, so a tenant flag from a late context hides a link), and Admin in the same list for `useHasPermission('manage', 'members')` with `admin` served: Admin, Tenders and Workflows open and close their sub-menus, a page opens from a sub-item. My account, the user (`useCurrentUser`) and Sign out (`useSignOut`) are in the user's menu in `AppTopBar`, the bar across the top of the page on a wide screen, beside the button that collapses the sidebar to its icon rail. Theme mode there picks Theme 1 to 5; the wide logo replaces the mark and the words in Themes 3 to 5 (`BrandLogoWide`). A link is followed by the shell's router, without a page load; a link to the section the user is in remounts the routes, because the remote's own router does not see the shell's navigation. Flag `shell.frame: false` turns the sidebar off.
+**The sidebar** (`Frame` in `App.tsx`, `presentation/widgets/AppSidebar.tsx`; LLD §6.6d) sits beside the routes on a wide screen (`sticky top-0`, the window's full height; the page is a `flex` row) and is a drawer opened from a bar at the top on a narrow one. It publishes `--shell-sidebar-width` (its width beside the page, `0px` as a drawer) and `--shell-header-height` (the bar's height, `0px` on a wide screen). It shows the BCBP mark, then under MENU links with icons to Dashboard, Tenders, Drafting and Workflows when the manifest lists the remote and it is not switched off (Workflows also needs `read:workflows`; the bootstrap passes `remotes`: the manifest's keys less `isRemoteKilled`, worked out on every render, so a tenant flag from a late context hides a link), and Admin in the same list for `useHasPermission('manage', 'members')` with `admin` served: Admin, Tenders, Drafting and Workflows open and close their sub-menus, a page opens from a sub-item. My account, the user (`useCurrentUser`) and Sign out (`useSignOut`) are in the user's menu in `AppTopBar`, the bar across the top of the page on a wide screen, beside the button that collapses the sidebar to its icon rail. Theme mode there picks Theme 1 to 5; the wide logo replaces the mark and the words in Themes 3 to 5 (`BrandLogoWide`). A link is followed by the shell's router, without a page load; a link to the section the user is in remounts the routes, because the remote's own router does not see the shell's navigation. Flag `shell.frame: false` turns the sidebar off.
 
 ---
 
@@ -719,7 +719,7 @@ flowchart TD
 
 ## Observability stack
 
-The shell starts the SDK's telemetry once per page and emits seven log events of its own and four Tier 3 metrics (recorded, not exported under v1 consent); everything else is the SDK's, for the shell and every remote alike. Details, tiers and the metric inventory: [docs/observability.md](docs/observability.md).
+The shell starts the SDK's telemetry once per page and emits nine log events of its own and four Tier 3 metrics (recorded, not exported under v1 consent); everything else is the SDK's, for the shell and every remote alike. Details, tiers and the metric inventory: [docs/observability.md](docs/observability.md).
 
 > Source: [`docs/architecture/mermaid/observability-stack.mmd`](docs/architecture/mermaid/observability-stack.mmd)
 
@@ -727,7 +727,7 @@ The shell starts the SDK's telemetry once per page and emits seven log events of
 graph LR
     subgraph shell["web-shell (identity: portal / web-shell / environment from runtime.json)"]
         boot["bootstrap.tsx\ninitializeTracing · initializeLogging · initializeMetrics\ninstallGlobalErrorHandlers · startWebVitals"]
-        logs["shell logs\nmanifest load failed (error)\nthe app could not start (error)\nsession context unavailable (warn: stays in the page under v1 consent)\nsession context refresh failed (warn: stays in the page)\nworkspace status unavailable (warn: stays in the page)\ntoken quota unavailable (warn)\nunread notifications unavailable (warn)"]
+        logs["shell logs\nmanifest load failed (error)\nthe app could not start (error)\nsession context unavailable (warn: stays in the page under v1 consent)\nsession context refresh failed (warn: stays in the page)\nworkspace status unavailable (warn: stays in the page)\ntoken quota unavailable (warn)\nunread notifications unavailable (warn)\na gateway frame was ignored (warn)\nAI updates unavailable (warn)"]
         shellm["shell metrics (Tier 3, portal_web_shell_*)\nworkspace refusals · banner actions\npush operations · ready seconds\n(infrastructure/telemetry, via the SDK meters)"]
         bnd["Error boundaries (SDK)\nRemoteBoundary: dashboard, tenders,\ndrafting, workflows, admin, me\nMFEErrorBoundary: web-shell routes → AppError"]
     end
@@ -757,7 +757,7 @@ graph LR
 | Signal | Emitted by | Notes |
 |---|---|---|
 | Identity | `initializeCore` | `service` `web-shell`, `domain` `portal`, `environment` from `runtime.json` (else the build-time fallback), `buildVersion`; injected into every data point |
-| Logs | SDK logger; seven shell events (LLD §11) | `the app could not start` and `manifest load failed` are errors and leave the page; `session context unavailable`, `session context refresh failed`, `workspace status unavailable`, `token quota unavailable` and `unread notifications unavailable` are non-essential warnings and stay in the page under v1 consent. `the app could not start` is reported even when the config never loaded (default `/otel`) |
+| Logs | SDK logger; nine shell events (LLD §11) | `the app could not start` and `manifest load failed` are errors and leave the page; `session context unavailable`, `session context refresh failed`, `workspace status unavailable`, `token quota unavailable`, `unread notifications unavailable`, `a gateway frame was ignored` and `AI updates unavailable` are non-essential warnings and stay in the page under v1 consent. `the app could not start` is reported even when the config never loaded (default `/otel`) |
 | Traces | `initializeTracing`; ApiClient and remote-load spans | `traceparent` on same-origin and allowlisted calls; `telemetry.sampleRatio` |
 | Metrics | `initializeMetrics`; SDK Tier 1 `platform_web_*` (pending ratification); the shell's four Tier 3 `portal_web_shell_*` (`infrastructure/telemetry/metrics.ts`) | Not exported under v1 consent (essential only). `npm run metrics-check` |
 | Errors | `installGlobalErrorHandlers`; `RemoteBoundary` (`dashboard`, `tenders`, `drafting`, `workflows`, `admin`, `me`); `MFEErrorBoundary` (`web-shell`) | A boundary logs `remote failed to render` (error) with its `mfe`; an API, timeout or network error is a non-essential warning (`remote showed an error`) that v1 consent keeps in the page. It reloads once on a chunk-load error, then shows its fallback |

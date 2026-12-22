@@ -197,6 +197,7 @@ src/
                                 /tenders/* → RemoteBoundary tenders ./App, /drafting/* → drafting,
                                 /workflows/* → workflows, /admin/* → admin, /me/* → me; Frame (the sidebar,
                                 --shell-sidebar-width, --shell-header-height) beside the routes, NoticeStack below
+    routes/llmUpdateText.ts     llmUpdateText (the words of one AI update in the bell, from the shell's catalogue)
     layouts/screen.tsx          #shell-screen host (fixed overlay outside #app)
     layouts/sessionScreens.tsx  askForWorkspace and the show* functions: mount the session screens
   presentation/
@@ -209,7 +210,8 @@ src/
                                 AppTopBar (menu button, user menu)
   application/                  signIn.ts (SignInUseCases); use-cases/ resolveWorkspace, requestPasswordReset,
                                 loadSessionContext (blockedWorkspace, settleRefusal, isTransient, retrySessionContext,
-                                createStore), loadWorkspaceStatus (P-1, P-27 for the banners), refreshTokenQuota (UM-T1 for the quota banner)
+                                createStore), loadWorkspaceStatus (P-1, P-27 for the banners), refreshTokenQuota (UM-T1 for the quota banner),
+                                pollUnreadCount, webPush, watchLlmNotifications (the bell's AI updates)
   domain/                       repositories/rememberedEmail.ts (contract), errors.ts (WorkspaceNotFoundError),
                                 rules/permissions.ts (IAM_ROLES, permissions: role → action:resource,
                                 ADMIN_PERMISSIONS, ADMIN_ENTRY),
@@ -218,7 +220,9 @@ src/
                                 rules/workspaceBanners.ts (workspaceBanners, readOnlyUntil, recentlyUpgraded),
                                 repositories/workspaceStatus.ts (WorkspaceStatusSource, UpgradeWelcomeRepository),
                                 repositories/tokenQuota.ts (TokenQuotaSource, TokenQuota),
-                                repositories/sidebarPreference.ts (SidebarPreferenceRepository)
+                                repositories/sidebarPreference.ts (SidebarPreferenceRepository),
+                                repositories/notifications.ts, pushDevices.ts, llmEvents.ts (LlmEventSource, LlmFrame),
+                                rules/llmNotifications.ts (parseLlmEvent, addLlmUpdate, toEvidenceTier)
   infrastructure/
     api/iam.ts                  toWorkspace, toSessionContext, toTenantStatus, toSeatUsage, workspaceResolver,
                                 sessionContextSource, loadSessionContextOnce, workspaceStatusSource
@@ -227,6 +231,8 @@ src/
     storage/rememberedEmail.ts  localStorageRememberedEmail (implements RememberedEmailRepository)
     storage/upgradeWelcome.ts   upgradeWelcomeStorage (SDK storage('shell'); implements UpgradeWelcomeRepository)
     storage/sidebarPreference.ts sidebarPreferenceStorage (SDK storage('shell'); implements SidebarPreferenceRepository)
+    api/notifications.ts, api/pushDevices.ts, push/webPush.ts, storage/pushDevice.ts   (the bell, §6.6f)
+    stream/llmEvents.ts         llmEventSource (the Workflow Stream Gateway's ticketed stream; implements LlmEventSource)
     federation/navigator.ts     shellNavigator: the router as the SDK's navigate() target (the path decides)
     i18n/shellMessages.ts       registerShellMessages (bootstrap only)
   shared/
@@ -449,7 +455,7 @@ Here (a remote's `useSignOut()`) or in another tab (`BroadcastChannel('platform-
 
 | Element | Shown when | Action |
 |---|---|---|
-| Section links with icons: Dashboard, Tenders, Drafting, Workflows (that order) | The remote is in the `remotes` prop (Workflows also needs `read:workflows`, §4.3): the manifest's keys (§5 step 15) less those `isRemoteKilled` (kill switch or `remote.<name>.disabled`, a tenant flag included), worked out on every render, so a late context (§5 step 18) that switches a remote off hides its link; none when the manifest failed to load | Followed by the shell's router (no page load, no sign-in round trip); a narrow screen's drawer closes. Tenders and Workflows open a sub-menu (a button, not a link): All tenders and Intake inbox; All workflows, Modules, Starters, and Connectors for who may `manage:connector-credentials`; the section's own page has `aria-current="page"`. The current section has `aria-current="page"`. A link to the section the user is in remounts the routes (`key={visit}`), so the remote, whose own router does not see the shell's navigation, opens at its start page; a link to another section mounts that remote anyway. A click with a modifier key or another button is left to the browser (a new tab) |
+| Section links with icons: Dashboard, Tenders, Drafting, Workflows (that order) | The remote is in the `remotes` prop (Workflows also needs `read:workflows`, §4.3): the manifest's keys (§5 step 15) less those `isRemoteKilled` (kill switch or `remote.<name>.disabled`, a tenant flag included), worked out on every render, so a late context (§5 step 18) that switches a remote off hides its link; none when the manifest failed to load | Followed by the shell's router (no page load, no sign-in round trip); a narrow screen's drawer closes. Tenders, Drafting and Workflows open a sub-menu (a button, not a link): All tenders and Intake inbox; Overview with Section workspace, Generation and Approve & sign (mfe-drafting's sample records) or, with flag `shell.drafting.tenderRoutes` once mfe-drafting serves its tender routes, Overview and Ask (LLM spec SH-2); All workflows, Modules, Starters, and Connectors for who may `manage:connector-credentials`; the section's own page has `aria-current="page"`. The current section has `aria-current="page"`. A link to the section the user is in remounts the routes (`key={visit}`), so the remote, whose own router does not see the shell's navigation, opens at its start page; a link to another section mounts that remote anyway. A click with a modifier key or another button is left to the browser (a new tab) |
 | Plan & Billing, after the section links (after Workflows when shown) and before Admin | `useHasPermission('read', 'billing')` (`BILLING_ENTRY`, §4.3: tenant admin and owner) and `billing` served | A button that opens a sub-menu: Plan (current only on `/billing` itself), Usage, Seats, Add-ons, Invoices, History (mfe-billing's routes). The role map also holds `download:invoices`, `manage:subscription` (tenant admin and owner), `change:plan`, `cancel:subscription` and `manage:payment-method` (owner), which the remotes check; none is an IAM admin grant |
 | Admin, in the same list as the sections | `useHasPermission('manage', 'members')` (`ADMIN_ENTRY`, §4.3) and `admin` served | A button (`aria-expanded`) that opens and closes its sub-menu (Users, Departments, Group mappings, Settings, Audit log, and Knowledge for who holds `read:knowledge-collections` and `manage:members`, i.e. a tenant admin or owner, per the user's permissions) as a list of items with icons under it; it starts open while the user is in `/admin`. A page opens from a sub-item |
 | The top bar (wide screens, `AppTopBar`) | Wide screens, user known | The menu button (Toggle sidebar); on the right a notifications bell (a badge with the unread count from notification-api's `GET /api/v1/notifications/unread-count`, polled every 60 s while the tab is visible, flag `shell.notifications`; its popover says "N unread" or "You are all caught up."; the inbox is in `mfe-me`; with flag `push.vapidPublicKey` it also offers opt-in Web Push, §6.6f) and the user's avatar (initials; its accessible name is the user's name or email). The avatar's menu: the name and email, My account (`me` served, to `/me`), Theme mode (Theme 1 to 5: `html[data-theme]`, `light` or `dark`, plus `html[data-palette]` for Themes 2 to 5; the shell keeps both for every remote, across reloads, with `keepSharedTheme`), Settings (`admin` served and the user may open it: `manage` on `tenant-settings` or `delegation-policy`; to `/admin/settings`), Sign out (`useSignOut()()`, §6.5). One popover is open at a time; Escape or a press outside closes it |
@@ -502,6 +508,8 @@ Nothing happens after a sign-out, an expiry or a refusal screen (`stopped()`; th
 ### 6.6f The bell: unread count and Web Push
 
 **Unread count.** `startUnread` (`bootstrap.tsx`) runs `pollUnreadCount` once per page, when a context exists and flag `shell.notifications` is not `false`: at once, then every 60 s while the tab is visible and when it becomes visible again; a failure keeps the last count and doubles the wait (up to 5 min). It ends with the session: its own `AbortSignal` is aborted by an expiry and by `refuse()`, and the sign-out signal ends it too.
+
+**AI updates** (LLM spec H1; `startLlm` in `bootstrap.tsx`, `application/use-cases/watchLlmNotifications.ts`, `domain/rules/llmNotifications.ts`, the `LlmEventSource` port in `domain/repositories/llmEvents.ts`, `infrastructure/stream/llmEvents.ts`). Only where flag `shell.llmNotifications` is `true`, and when a context exists: the SDK's `openEventStream` on `/api/v1/stream` with a ticket from `POST /api/v1/stream/tickets`, for the five `llm.<Type>` frames. A frame is an Envelope; its `data` is the R&G event of `llm_swagger/01-llm-retrieval-generation/events/`. `parseLlmEvent` reads it and drops what is not what it says it is (another frame name, a type that differs from the frame's, no id or time, a missing required field); `addLlmUpdate` keeps the newest 20, drops a redelivered frame and a second notice for one `artefact_version_id` (`GenerationCompleted` wins over `ArtefactRegenerated`). The gateway delivers only what names the user or one of their departments in `recipients`; the shell does not filter again. `App` words each update (`app/routes/llmUpdateText.ts`, keys `app.llm.*`) and the bell lists them under "AI updates". Evidence labels are the four tiers; an unknown tier is "Not graded". Links: C11 (`/drafting/tenders/:tenderId/generations/:generationId`) for `GenerationCompleted`, `GenerationFailed` and `GenerationSuspended` when the event has `tender_id` and `generation_id` (ids that are not plain are not put in a path), otherwise the Drafting home; `OutlineReady` (no `generation_id`) and `ArtefactRegenerated` (no section ref) open the Drafting home. The stream ends with the session, like the unread poll. Unconfirmed: the `llm.<Type>` frame names and the Envelope's `data` carrying the event (LLM-FE-Q14).
 
 **Web Push** is offered only where flag `push.vapidPublicKey` is set, and does nothing before the user's click (`application/use-cases/webPush.ts`; ports `PushDeviceApi`, `PushBrowser`, `PushDeviceStore` in `domain/repositories/pushDevices.ts`):
 
@@ -604,7 +612,7 @@ Validated strictly by the SDK (unknown keys rejected). Schema: SDK LLD §12.1.
 | `auth.scopes` · `idleTimeoutMs` · `redirectPath` | `["openid"]` · 1800000 · `/auth/callback` | same |
 | `remotes` | `killSwitch` `[]`, 10000 ms, `retries` 2, `allowedOrigins` `[]` | `retries` 1, `allowedOrigins` `["http://localhost:5002", "http://localhost:5003", "http://localhost:5004", "http://localhost:5005", "http://localhost:5006", "http://localhost:5007"]` |
 | `i18n` · `appUpdate` | `en` · 300000 ms | same |
-| `flags` | `{}` (platform flags; tenant flags come from P-35). The shell reads `shell.frame` (the sidebar, §6.6d; on when absent, `false` turns it off) and the SDK `remote.<name>.disabled` | same |
+| `flags` | `{}` (platform flags; tenant flags come from P-35). The shell reads `shell.frame` (the sidebar, §6.6d; on when absent, `false` turns it off), `shell.llmNotifications` (the bell's AI updates, §6.6f; off when absent) and `shell.drafting.tenderRoutes` (the Drafting sub-menu, §6.6d; off when absent) and the SDK `remote.<name>.disabled` | same |
 
 ### 9.2 Build-time constants
 
@@ -675,6 +683,8 @@ Identity: `service.name` `web-shell`, domain `portal`, environment from `runtime
 | `manifest load failed` | `error` | `loadManifest` rejected (§5 step 15) |
 | `token quota unavailable` | `warn` | Usage & Metering UM-T1 failed for an owner or tenant admin (§6.6c: `404 TENANT_NOT_METERED`, `503`, an answer without the meter); logged once per page, the last answer is kept |
 | `unread notifications unavailable` | `warn` | The bell's unread count failed (§6.6f); logged once per page, the last count is kept |
+| `a gateway frame was ignored` | `warn` | An `llm.*` frame of the AI updates was not what it says it is (§6.6f): logged with its name, never its content |
+| `AI updates unavailable` | `warn` | The AI updates' stream failed to connect or ticket (§6.6f); logged once while it retries, and again when it ends |
 | (no identity) | no log: the browser's own `reportError`, an uncaught error (the shell never uses the console) | Start-up threw before `initializeCore`, so the SDK cannot log; the `the app could not start` row is the case with an identity |
 
 Everything else (API spans, remote load logs and metrics, web vitals, global errors) is emitted by the SDK. Metrics follow the Enterprise Platform Observability Standard ([observability.md](../observability.md)): the shell creates four of its own, Tier 3 `portal_web_shell_*` in `infrastructure/telemetry/metrics.ts` (refusals by reason, banner actions, Web Push operations, the seconds until the app is drawn; failed API calls are the SDK's `platform_web_http_client_failures_total{route}`), recorded in the page and not exported under the v1 consent; the SDK injects `domain` `portal`, `service` `web-shell` and `environment`; Tier 1 `platform_web_*` is SDK-bound and pending ratification; a new shell metric is Tier 3 `portal_web_shell_*`, checked in CI by `metrics-check`. Route grouping: `useRouteTemplate('/t/:slug/dashboard')`, `('/t/:slug/tenders')`, `('/t/:slug/drafting')`, `('/t/:slug/workflows')`, `('/t/:slug/admin')` and `('/t/:slug/me')` (each remote's pages register finer templates, such as `/t/:slug/tenders/:tenderId/risk`).
@@ -702,7 +712,7 @@ E2E seams (`test/fixtures/`): `FakeKeycloak` (authorize via `approve()`, token e
 
 | Workflow | Gate |
 |---|---|
-| `ci.yml` → `validate-test.yml` | `npm ci`, `npm run test:coverage`, coverage gate 95%, `npm run build`, `npm run budget` (entry 12 KB, JS+CSS 300 KB, largest 85 KB gzip; images 2.7 MB) |
+| `ci.yml` → `validate-test.yml` | `npm ci`, `npm run test:coverage`, coverage gate 95%, `npm run build`, `npm run budget` (entry 13 KB, JS+CSS 300 KB, largest 85 KB gzip; images 2.7 MB) |
 | `ci.yml` → `validate-quality.yml` | ESLint `--max-warnings 0`, `npm run arch-lint`, `npm run metrics-check`, `npm run typecheck`, workflow hygiene, LF, digest pins, `.dockerignore`, `npm audit --omit=dev --audit-level=high` |
 | `ci.yml` `build-image` | Hadolint, Buildx cache build `web-shell-ci-test` |
 | `ci.yml` `trivy` | Unfixed CRITICAL/HIGH/UNKNOWN fail; SBOM artifact |

@@ -15,7 +15,7 @@ graph TD
     end
 
     subgraph application["application/"]
-        usecases["use-cases/\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\nrefreshTokenQuota"]
+        usecases["use-cases/\nresolveWorkspace, requestPasswordReset,\nloadSessionContext, loadWorkspaceStatus,\nrefreshTokenQuota, watchLlmNotifications"]
     end
 
     subgraph domain["domain/"]
@@ -23,7 +23,7 @@ graph TD
     end
 
     subgraph infrastructure["infrastructure/ — implements domain contracts"]
-        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), telemetry/metrics (ShellMetrics), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
+        infra["api/iam (PUB-1, P-35, P-1, P-27), api/notifications (unread count), api/pushDevices, api/usage (token quota), telemetry/metrics (ShellMetrics), stream/llmEvents (AI updates), push/webPush, storage/pushDevice, auth/passwordReset,\nstorage/rememberedEmail, storage/upgradeWelcome,\nstorage/sidebarPreference, federation/navigator, i18n/shellMessages"]
     end
 
     subgraph shared["shared/"]
