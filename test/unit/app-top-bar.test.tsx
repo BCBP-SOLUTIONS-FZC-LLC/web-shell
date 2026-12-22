@@ -206,4 +206,35 @@ describe('AppTopBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }))
     expect(p.onToggleSidebar).toHaveBeenCalledOnce()
   })
+
+  it('lists the AI updates in the bell, newest first, and opens one through the router without leaving the page', () => {
+    const onNavigate = vi.fn()
+    const updates = [
+      { id: 'u1', text: 'Deliverable generated — Supported; 0 gaps, 0 failed', to: '/drafting/tenders/t/generations/g', href: '/t/acme/drafting/tenders/t/generations/g' },
+      { id: 'u2', text: 'Generation paused: token quota used up', to: '/drafting', href: '/t/acme/drafting' },
+    ]
+    render(<AppTopBar {...props()} onNavigate={onNavigate} updates={updates} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(screen.getByText('AI updates')).toBeInTheDocument()
+    const links = within(screen.getByRole('list')).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual(updates.map((u) => u.text))
+    expect(links[0]).toHaveAttribute('href', '/t/acme/drafting/tenders/t/generations/g')
+    fireEvent.click(links[0]!)
+    expect(onNavigate).toHaveBeenCalledWith('/drafting/tenders/t/generations/g')
+    // the popover closed
+    expect(screen.queryByText('AI updates')).not.toBeInTheDocument()
+  })
+
+  it('leaves a modified click (new tab) to the browser, and draws no AI section when there are no updates', () => {
+    const onNavigate = vi.fn()
+    const updates = [{ id: 'u1', text: 'Generation paused: token quota used up', to: '/drafting', href: '/t/acme/drafting' }]
+    const { rerender } = render(<AppTopBar {...props()} onNavigate={onNavigate} updates={updates} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    fireEvent.click(screen.getByRole('link', { name: updates[0]!.text }), { ctrlKey: true })
+    expect(onNavigate).not.toHaveBeenCalled()
+    rerender(<AppTopBar {...props()} onNavigate={onNavigate} updates={[]} />)
+    expect(screen.queryByText('AI updates')).not.toBeInTheDocument()
+    rerender(<AppTopBar {...props()} onNavigate={onNavigate} />)
+    expect(screen.queryByText('AI updates')).not.toBeInTheDocument()
+  })
 })

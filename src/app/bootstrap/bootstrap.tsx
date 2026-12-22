@@ -10,6 +10,8 @@ import { loadRuntimeConfig, setRuntimeConfig, type RuntimeConfig } from '@bcbp-s
 import { initializeTracing } from '@bcbp-solutions-fzc-llc/frontend-sdk/tracing'
 import { getLogger, initializeLogging } from '@bcbp-solutions-fzc-llc/frontend-sdk/logging'
 import { initializeMetrics, startWebVitals } from '@bcbp-solutions-fzc-llc/frontend-sdk/metrics'
+import { createShellMetrics } from '../../infrastructure/telemetry/metrics'
+import { refusalReason, type RefusalReason } from '../../domain/rules/workspaceAccess'
 import {
   isRemoteKilled,
   runtimeConfigFlagProvider,
@@ -46,6 +48,12 @@ import { upgradeWelcomeStorage } from '../../infrastructure/storage/upgradeWelco
 import { sidebarPreferenceStorage } from '../../infrastructure/storage/sidebarPreference'
 import { loadWorkspaceStatus } from '../../application/use-cases/loadWorkspaceStatus'
 import { pollUnreadCount } from '../../application/use-cases/pollUnreadCount'
+import { refreshTokenQuota } from '../../application/use-cases/refreshTokenQuota'
+import { tokenQuotaSource } from '../../infrastructure/api/usage'
+import type { TokenQuota } from '../../domain/repositories/tokenQuota'
+import { watchLlmNotifications } from '../../application/use-cases/watchLlmNotifications'
+import { llmEventSource } from '../../infrastructure/stream/llmEvents'
+import type { LlmUpdate } from '../../domain/rules/llmNotifications'
 import { unreadCountSource } from '../../infrastructure/api/notifications'
 import { createWebPush, type WebPush } from '../../application/use-cases/webPush'
 import { pushDeviceApi } from '../../infrastructure/api/pushDevices'
@@ -109,6 +117,13 @@ const PUSH_OFF_MS = 2_000
 const UNREAD_MAX_BACKOFF_MS = 300_000
 /** The runtime-config flag that turns the bell's unread count off in an environment without notification-api. */
 const NOTIFICATIONS_FLAG = 'shell.notifications'
+/** The quota banner asks Usage & Metering again when the user returns to the tab, at most this often (Commercial spec WS-COM-8). */
+const QUOTA_MIN_GAP_MS = 5 * 60_000
+/**
+ * The runtime-config flag that turns on the bell's AI updates (LLM spec H1: the Workflow Stream Gateway's `llm.*`
+ * frames). Off when absent: R&G's forwarder to the gateway is off and the frame names are unconfirmed (LLM-FE-Q14).
+ */
+const LLM_NOTIFICATIONS_FLAG = 'shell.llmNotifications'
 /** The runtime-config flag with the environment's VAPID public key; without it the bell offers no Web Push. */
 const VAPID_FLAG = 'push.vapidPublicKey'
 /**
@@ -149,9 +164,20 @@ export async function bootstrap(): Promise<void> {
     identify(cfg.environment ?? __ENVIRONMENT__)
     await start(cfg, report)
   } catch (error) {
-    // Without core there is no identity to report under; the console still has it (index.ts).
+    // With an identity the SDK reports it. Without one there is nothing to report under and the shell does not write to
+    // the console itself: the browser's own error reporting (`reportError`, as for an uncaught exception) shows it.
     if (core) reportStartupFailure(error, report.otlpBaseUrl)
+    else reportToBrowser(error)
     throw error
+  }
+}
+
+/** The failure as an uncaught error, for the one case the SDK cannot log: no identity yet. Never throws. */
+function reportToBrowser(error: unknown): void {
+  try {
+    if (typeof reportError === 'function') reportError(error)
+  } catch {
+    // Reporting must never hide the unavailable page.
   }
 }
 
@@ -174,6 +200,8 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   initializeTracing({ otlpBaseUrl, sampleRatio, propagationAllowlist: cfg.api.propagationAllowlist })
   initializeLogging({ otlpBaseUrl, level: logLevel })
   initializeMetrics({ otlpBaseUrl })
+  // The shell's own Tier 3 metrics (docs/observability.md); the identity exists (initializeCore ran before start).
+  const metrics = createShellMetrics()
   installGlobalErrorHandlers()
   startWebVitals()
   setFlagProvider(runtimeConfigFlagProvider())
@@ -238,6 +266,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
 
   // A trial login through an invitation that landed in another tenant: never cache it, never render.
   if (isWrongWorkspace(session.workspace, session.user)) {
+    metrics.refused('wrong_workspace')
     showWrongWorkspace(idp, signInUseCases)
     return
   }
@@ -273,8 +302,9 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   const unreadStop = new AbortController()
   // Set once a refusal screen replaced the app or the boot (A6/A8, wrong workspace, not loaded): it stays.
   let refused = false
-  const refuse = (show: () => void) => {
+  const refuse = (reason: RefusalReason, show: () => void) => {
     refused = true
+    metrics.refused(reason)
     unreadStop.abort()
     // The token is still valid here, so the device is removed from notification-api too (a refused user gets nothing).
     void pushHolder.webPush?.disable(AbortSignal.timeout(PUSH_OFF_MS))
@@ -341,7 +371,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     const settled = await settleRefusal(firstError, loadOrdered, { signal: signedOutDuringBoot.signal })
     if (stopped()) return
     if ('block' in settled) {
-      refuse(() => showWorkspaceUnavailable(settled.block, idp, signInUseCases))
+      refuse(refusalReason(settled.block), () => showWorkspaceUnavailable(settled.block, idp, signInUseCases))
       return
     }
     if ('context' in settled) context.set(settled.context)
@@ -383,7 +413,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
         const settled = await settleRefusal(tried.refusal, loadOrdered, { signal: signedOutDuringBoot.signal })
         if (stopped()) return
         if ('block' in settled) {
-          refuse(() => showWorkspaceUnavailable(settled.block, idp, signInUseCases))
+          refuse(refusalReason(settled.block), () => showWorkspaceUnavailable(settled.block, idp, signInUseCases))
           return
         }
         if ('context' in settled) retried = settled.context
@@ -394,7 +424,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
           if (stopped()) return
           const block = blockedWorkspace(again.refusal)
           if (block) {
-            refuse(() => showWorkspaceUnavailable(block, idp, signInUseCases))
+            refuse(refusalReason(block), () => showWorkspaceUnavailable(block, idp, signInUseCases))
             return
           }
           retried = again.retried
@@ -402,14 +432,14 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       }
       // Unchecked: never the app. Sign out, switch, or try again (a reload).
       if (!retried) {
-        refuse(() => showWorkspaceLoadFailed(idp, signInUseCases))
+        refuse('load_failed', () => showWorkspaceLoadFailed(idp, signInUseCases))
         return
       }
       context.set(retried)
     }
     // A mismatch caches nothing (no rememberWorkspace) and keeps the URL.
     if (context.get()!.slug !== w.slug) {
-      refuse(() => showWrongWorkspace(idp, signInUseCases))
+      refuse('wrong_workspace', () => showWrongWorkspace(idp, signInUseCases))
       return
     }
   }
@@ -481,6 +511,8 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     if (!c || noticesRequested) return
     noticesRequested = true
     const who = { owner: hasPermission('manage', 'tenant-settings'), manager: hasPermission('manage', 'members') }
+    // The LLM token meter (UM-T1): none until it answers, and kept when a later ask fails.
+    let quota: TokenQuota | undefined
     const status = await loadWorkspaceStatus(workspaceStatusSource, c.tenantId, {
       seats: who.manager,
       signal: signedOutDuringBoot.signal,
@@ -491,7 +523,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     const until = readOnlyUntil(status.tenant)
     const show = (at: number) =>
       notices.set({
-        banners: workspaceBanners(status.tenant, status.seats, who, at),
+        banners: workspaceBanners(status.tenant, status.seats, who, at, quota),
         ...(until ? { readOnlyUntil: until } : {}),
         ...(status.tenant ? { workspaceName: status.tenant.name } : {}),
       })
@@ -500,6 +532,36 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     // (P-1 is not asked again), until a sign-out or an expiry.
     const refresh = setInterval(() => (stopped() ? clearInterval(refresh) : show(Date.now())), BANNER_REFRESH_MS)
     signedOutDuringBoot.signal.addEventListener('abort', () => clearInterval(refresh), { once: true })
+    // The quota banner (owner and tenant admin): UM-T1 once now, and when the user comes back to the tab. A failure
+    // (a workspace not metered yet, the service down) changes nothing and is logged once.
+    if (who.manager) {
+      let warned = false
+      refreshTokenQuota(tokenQuotaSource, {
+        tenantId: c.tenantId,
+        minGapMs: QUOTA_MIN_GAP_MS,
+        signal: AbortSignal.any([signedOutDuringBoot.signal, unreadStop.signal]),
+        now: Date.now,
+        visible: () => document.visibilityState === 'visible',
+        // The tab becomes visible, or its window gets the focus back.
+        onVisible: (listener) => {
+          document.addEventListener('visibilitychange', listener)
+          window.addEventListener('focus', listener)
+          return () => {
+            document.removeEventListener('visibilitychange', listener)
+            window.removeEventListener('focus', listener)
+          }
+        },
+        onQuota: (q) => {
+          quota = q
+          if (!stopped()) show(Date.now())
+        },
+        onError: (error) => {
+          if (warned) return
+          warned = true
+          getLogger().warn('token quota unavailable', { error })
+        },
+      })
+    }
     // A trial that just converted (A5): welcome the user once on this device.
     // Never over another screen (session ended, workspace not found) or after the session expired:
     // the welcome's Continue would hide that screen and leave the user without its action.
@@ -534,13 +596,41 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       },
     })
   }
+  // The bell's AI updates (LLM spec H1), from the Workflow Stream Gateway, once per page and only where the environment
+  // switches them on; the stream ends with the session, like the unread poll.
+  const llmUpdates = createStore<readonly LlmUpdate[]>([])
+  let llmStarted = false
+  const startLlm = () => {
+    if (llmStarted || !context.get() || !getFlag(LLM_NOTIFICATIONS_FLAG, false)) return
+    llmStarted = true
+    let warned = false
+    watchLlmNotifications(llmEventSource, {
+      signal: AbortSignal.any([signedOutDuringBoot.signal, unreadStop.signal]),
+      onUpdates: (list) => llmUpdates.set(list),
+      onIgnored: (name) => getLogger().warn('a gateway frame was ignored', { event: name }),
+      onError: (error, willRetry) => {
+        if (warned && willRetry) return
+        warned = true
+        getLogger().warn('AI updates unavailable', { error, willRetry })
+      },
+    })
+  }
   // Web Push is offered only where the environment has a VAPID key, and works only after the user's click.
   const vapidPublicKey = getFlag(VAPID_FLAG, '')
   const webPush = vapidPublicKey ? createWebPush({ api: pushDeviceApi, browser: webPushBrowser, store: pushDeviceStorage, vapidPublicKey, owner: session.user.sub }) : undefined
   pushHolder.webPush = webPush
+  // What the user does in the bell is counted; the shell's own removals (a sign-out, an expiry, a refusal) are not.
+  const pushControl = webPush
+    ? {
+        ...webPush,
+        enable: () => webPush.enable().then((r) => (metrics.pushOperation('enable', true), r), (e: unknown) => (metrics.pushOperation('enable', false), Promise.reject(e))),
+        disable: (signal?: AbortSignal) => webPush.disable(signal).then((r) => (metrics.pushOperation('disable', true), r), (e: unknown) => (metrics.pushOperation('disable', false), Promise.reject(e))),
+      }
+    : undefined
   void webPush?.reconcile()
   const startNotices = () => {
     startUnread()
+    startLlm()
     void loadNotices().catch((error: unknown) => getLogger().warn('workspace status unavailable', { error }))
   }
 
@@ -554,7 +644,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       <StrictMode>
         <ShellRoot context={context} shell={shell}>
           {/* Keyed by the basename: a router whose basename changes is a new router. */}
-          <App key={base ?? '/'} {...(base ? { basename: base } : {})} onRouter={onRouter} notices={notices} unread={unread} {...(webPush ? { push: webPush } : {})} remotes={servedRemotes()} sidebar={sidebarPreferenceStorage} />
+          <App key={base ?? '/'} {...(base ? { basename: base } : {})} onRouter={onRouter} notices={notices} unread={unread} llmUpdates={llmUpdates} {...(pushControl ? { push: pushControl } : {})} onBannerAction={metrics.bannerAction} remotes={servedRemotes()} sidebar={sidebarPreferenceStorage} />
         </ShellRoot>
       </StrictMode>,
     )
@@ -562,6 +652,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
   hideScreen()
   app = createRoot(document.getElementById('app')!)
   render()
+  metrics.rendered()
   startNotices()
 
   // The background retry (below) ends once a focus refresh has applied a context, or a refusal replaced the
@@ -591,9 +682,9 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     app?.unmount()
     app = undefined
   }
-  const refuseApp = (show: () => void) => {
+  const refuseApp = (reason: RefusalReason, show: () => void) => {
     unmountApp()
-    if (!stopped()) refuse(show)
+    if (!stopped()) refuse(reason, show)
   }
 
   // The focus refresh: on focus or when the tab becomes visible, at most once a minute, P-35 is asked again
@@ -632,7 +723,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
       const settled = await settleRefusal(error, loadOrdered, { signal: signedOutDuringBoot.signal })
       if ('block' in settled) {
         const { block } = settled
-        refuseApp(() => showWorkspaceUnavailable(block, idp, signInUseCases))
+        refuseApp(refusalReason(block), () => showWorkspaceUnavailable(block, idp, signInUseCases))
         return false
       }
       if (stopped()) return false
@@ -646,7 +737,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     const current = context.get()
     // The workspace this page is for: never rebind it to another one (isPageWorkspace).
     if (!isPageWorkspace(next, current, w)) {
-      refuseApp(() => showWrongWorkspace(idp, signInUseCases))
+      refuseApp('wrong_workspace', () => showWrongWorkspace(idp, signInUseCases))
       return false
     }
     if (JSON.stringify(next) === JSON.stringify(current)) return false
@@ -729,7 +820,7 @@ async function start(cfg: RuntimeConfig, report: { otlpBaseUrl: string }): Promi
     // top, with nothing of the workspace under it: its Sign in leaves the page, and the next load meets the
     // refusal again. Otherwise the refusal's own screen replaces the app.
     if (late) {
-      refuseApp(() => showWorkspaceUnavailable(late, idp, signInUseCases))
+      refuseApp(refusalReason(late), () => showWorkspaceUnavailable(late, idp, signInUseCases))
       return
     }
     if (retried && !stopped()) takeContext(retried)

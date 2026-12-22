@@ -90,8 +90,13 @@ describe('inventory and identity', () => {
 })
 
 describe('this repository', () => {
-  it('passes: identity from src/app/bootstrap/bootstrap.tsx, and the inventory lists no metric yet', () => {
+  it('passes: identity from src/app/bootstrap/bootstrap.tsx, and the inventory lists exactly the metrics src/infrastructure/telemetry/metrics.ts creates', () => {
     expect(identityOf(readFileSync(join(root, 'src/app/bootstrap/bootstrap.tsx'), 'utf8'))).toEqual({ service: 'web-shell', domain: 'portal' })
-    expect(inventoryNames(readFileSync(join(root, 'docs/observability.md'), 'utf8')).size).toBe(0)
+    const created = findMetrics(readFileSync(join(root, 'src/infrastructure/telemetry/metrics.ts'), 'utf8'))
+    expect(created.problems).toEqual([])
+    // Every one is Tier 3, in the shell's namespace.
+    for (const m of created.metrics) expect(m).toMatchObject({ tier: 'service', name: expect.stringMatching(/^portal_web_shell_/) })
+    expect([...inventoryNames(readFileSync(join(root, 'docs/observability.md'), 'utf8'))].sort()).toEqual(created.metrics.map((m) => m.name).sort())
+    expect(created.metrics).toHaveLength(4)
   })
 })

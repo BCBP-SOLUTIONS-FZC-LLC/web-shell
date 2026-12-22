@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import en from '../../src/shared/i18n/en.json'
 
@@ -14,6 +14,8 @@ const frame = {
   admin: false,
   workflows: true, // read:workflows
   on: true,
+  perms: new Set<string>(),
+  draftingRoutes: false,
   signOut: vi.fn(() => Promise.resolve()),
   switchWorkspace: vi.fn<(identifier: string) => Promise<void>>(() => Promise.resolve()),
 }
@@ -33,9 +35,10 @@ vi.mock('@bcbp-solutions-fzc-llc/frontend-sdk/react', async (original) => {
   useSwitchWorkspace: () => frame.switchWorkspace,
   useHasPermission: (action: string, resource: string) => {
     permissionAsked(`${action}:${resource}`)
+    if (frame.perms.has(`${action}:${resource}`)) return true
     return action === 'read' && resource === 'workflows' ? frame.workflows : frame.admin
   },
-  useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : fallback),
+  useFeatureFlag: (key: string, fallback: unknown) => (key === 'shell.frame' ? frame.on : key === 'shell.drafting.tenderRoutes' ? frame.draftingRoutes : fallback),
   RemoteBoundary: (p: { remote: string; module: string; fallback: unknown; props?: unknown }) => {
     boundaryProps(p.props)
     useEffect(() => remoteMounted(p.remote), [p.remote])
@@ -215,6 +218,127 @@ describe('App', () => {
     expect(within(screen.getAllByRole('status')[0]!.parentElement!).queryByRole('button')).toBeNull()
   })
 
+  describe('the banners lead into Plan & Billing (Commercial spec §4.6)', () => {
+    const BILLING = new Set([BILLING_REMOTE])
+    afterEach(() => {
+      frame.perms.clear()
+      readOnly = false
+    })
+    const renderWith = (banners: unknown[], remotes: ReadonlySet<string> = BILLING) => {
+      window.history.replaceState({}, '', '/t/acme/dashboard')
+      render(<App basename="/t/acme" remotes={remotes} notices={createStore<AppNotices>({ banners: banners as AppNotices['banners'] })} />)
+    }
+    const grant = (...p: string[]) => p.forEach((x) => frame.perms.add(x))
+    /** The links in the notices only: the sidebar has its own. */
+    const noticeLinks = () => screen.queryAllByRole('status').flatMap((n) => within(n).queryAllByRole('link'))
+
+    it('an owner gets Upgrade on the trial, Update payment method when past due, Buy seats when full, Buy tokens and Upgrade at the quota', () => {
+      grant('change:plan', 'manage:payment-method', 'manage:subscription')
+      renderWith([{ kind: 'trial', days: 3 }, { kind: 'past-due' }, { kind: 'seats-full', seats: 5 }, { kind: 'quota', state: 'exceeded' }])
+      const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'))
+      expect(hrefs).toEqual(expect.arrayContaining(['/t/acme/billing/upgrade', '/t/acme/billing/invoices#payment', '/t/acme/billing/seats?buy=1', '/t/acme/billing/add-ons', '/t/acme/billing']))
+    })
+
+    it('opens the page through the router, in the same page, and remounts a remote the user is already in', () => {
+      grant('manage:subscription')
+      window.history.replaceState({}, '', '/t/acme/billing/seats')
+      render(<App basename="/t/acme" remotes={BILLING} notices={createStore<AppNotices>({ banners: [{ kind: 'seats-full', seats: 5 }] })} />)
+      const mounted = remoteMounted.mock.calls.length
+      fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }))
+      expect(window.location.pathname + window.location.search).toBe('/t/acme/billing/seats?buy=1')
+      expect(remoteMounted.mock.calls.length).toBeGreaterThan(mounted)
+    })
+
+    it('keeps the hash for the part of the page to show', () => {
+      grant('manage:payment-method')
+      renderWith([{ kind: 'past-due' }])
+      fireEvent.click(screen.getByRole('link', { name: 'Update payment method' }))
+      expect(window.location.pathname + window.location.hash).toBe('/t/acme/billing/invoices#payment')
+    })
+
+    it('gives an admin Buy seats and Buy tokens, but no Upgrade and no payment link', () => {
+      grant('manage:subscription')
+      renderWith([{ kind: 'past-due' }, { kind: 'seats-full', seats: 5 }, { kind: 'quota', state: 'exceeded' }, { kind: 'trial', days: 2 }])
+      expect(noticeLinks().map((l) => l.textContent)).toEqual(['Buy seats', 'Buy tokens'])
+    })
+
+    it('offers no link where the billing remote is not served, or to a user who may do none of it', () => {
+      grant('change:plan', 'manage:payment-method', 'manage:subscription')
+      renderWith([{ kind: 'trial', days: 3 }, { kind: 'past-due' }, { kind: 'seats-full', seats: 5 }], new Set(['dashboard']))
+      expect(noticeLinks()).toEqual([])
+      cleanup()
+      frame.perms.clear()
+      renderWith([{ kind: 'trial', days: 3 }, { kind: 'past-due' }, { kind: 'seats-full', seats: 5 }])
+      expect(noticeLinks()).toEqual([])
+    })
+
+    it('words the quota banner, and closes the warning (not "reached") until the page loads again', () => {
+      renderWith([{ kind: 'quota', state: 'warning', percent: 87 }])
+      expect(screen.getByRole('status')).toHaveTextContent('LLM tokens 87 % used')
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+      expect(screen.queryByText(/LLM tokens/)).not.toBeInTheDocument()
+      cleanup()
+      renderWith([{ kind: 'quota', state: 'exceeded' }])
+      expect(screen.getByRole('status')).toHaveTextContent('LLM token quota reached')
+      expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument()
+    })
+
+    it('gives the owner Reactivate on the read-only notice, nobody else, and nothing where billing is not served', () => {
+      readOnly = true
+      grant('change:plan')
+      renderWith([])
+      expect(screen.getByRole('link', { name: 'Reactivate' })).toHaveAttribute('href', '/t/acme/billing/invoices#reactivate')
+      fireEvent.click(screen.getByRole('link', { name: 'Reactivate' }))
+      expect(window.location.pathname + window.location.hash).toBe('/t/acme/billing/invoices#reactivate')
+      cleanup()
+      renderWith([], new Set(['dashboard']))
+      expect(screen.queryByRole('link', { name: 'Reactivate' })).not.toBeInTheDocument()
+      cleanup()
+      frame.perms.clear()
+      renderWith([])
+      expect(screen.queryByRole('link', { name: 'Reactivate' })).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(/read-only/i)
+      readOnly = false
+    })
+
+    it('counts the click on an action by its banner and its name, and not a new-tab click', () => {
+      grant('manage:subscription', 'change:plan', 'manage:payment-method')
+      const counted = vi.fn()
+      window.history.replaceState({}, '', '/t/acme/dashboard')
+      render(
+        <App
+          basename="/t/acme"
+          remotes={BILLING}
+          onBannerAction={counted}
+          notices={createStore<AppNotices>({ banners: [{ kind: 'seats-full', seats: 5 }, { kind: 'quota', state: 'exceeded' }, { kind: 'ownerless' }] as AppNotices['banners'] })}
+        />,
+      )
+      fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }), { ctrlKey: true })
+      expect(counted).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Buy tokens' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Upgrade' }))
+      expect(counted.mock.calls).toEqual([['seats_full', 'buy_seats'], ['quota_exceeded', 'buy_tokens'], ['quota_exceeded', 'upgrade']])
+    })
+
+    it('counts Reactivate as an action of the read-only notice', () => {
+      readOnly = true
+      grant('change:plan')
+      const counted = vi.fn()
+      window.history.replaceState({}, '', '/t/acme/dashboard')
+      render(<App basename="/t/acme" remotes={BILLING} onBannerAction={counted} notices={createStore<AppNotices>({ banners: [] })} />)
+      fireEvent.click(screen.getByRole('link', { name: 'Reactivate' }))
+      expect(counted).toHaveBeenCalledWith('read_only', 'reactivate')
+    })
+
+    it('leaves a new-tab click to the browser', () => {
+      grant('manage:subscription')
+      renderWith([{ kind: 'seats-full', seats: 5 }])
+      // Not cancelled: the browser opens the link itself (a new tab), the router does not move.
+      expect(fireEvent.click(screen.getByRole('link', { name: 'Buy seats' }), { ctrlKey: true })).toBe(true)
+    })
+  })
+
   it.each([
     [1, '1 day left in your trial'],
     [0, 'Your trial ends within a day'],
@@ -297,6 +421,8 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     frame.admin = false
     frame.workflows = true
     frame.on = true
+    frame.perms.clear()
+    frame.draftingRoutes = false
     frame.user = { sub: 'u-1', name: 'Ada Lovelace', email: 'ada@acme.com' }
     frame.workspace = { realm: 'tenant-acme', trial: false, slug: 'acme' }
     frame.signOut.mockClear()
@@ -351,6 +477,25 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     expect(nav().getByRole('link', { name: 'Section workspace' })).toHaveAttribute('href', '/t/acme/drafting/sections/sec-methodology?mode=draft')
     expect(nav().getByRole('link', { name: 'Generation' })).toHaveAttribute('aria-current', 'page')
     expect(nav().getByRole('link', { name: 'Approve & sign' })).toHaveAttribute('href', '/t/acme/drafting/approve/apr-tech-1')
+  })
+
+  it('draws Overview and Ask only under Drafting once mfe-drafting serves its tender routes (SH-2, flag shell.drafting.tenderRoutes)', () => {
+    frame.draftingRoutes = true
+    window.history.replaceState({}, '', '/t/acme/drafting/ask')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/t/acme/drafting')
+    expect(nav().getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+    expect(nav().getByRole('link', { name: 'Ask' })).toHaveAttribute('href', '/t/acme/drafting/ask')
+    expect(nav().getByRole('link', { name: 'Ask' })).toHaveAttribute('aria-current', 'page')
+    // the fixture record links are gone
+    for (const gone of ['Section workspace', 'Generation', 'Approve & sign']) expect(nav().queryByRole('link', { name: gone })).not.toBeInTheDocument()
+  })
+
+  it('keeps the sample record links under Drafting while the flag is off (the default)', () => {
+    window.history.replaceState({}, '', '/t/acme/drafting')
+    render(<App basename="/t/acme" remotes={ALL} />)
+    expect(nav().queryByRole('link', { name: 'Ask' })).not.toBeInTheDocument()
+    expect(nav().getByRole('link', { name: 'Section workspace' })).toBeInTheDocument()
   })
 
   it('marks Overview on the drafting index', () => {
@@ -797,6 +942,21 @@ describe('App sidebar (app-chrome handoff, option A)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ada Lovelace' }))
     fireEvent.click(screen.getByRole('link', { name: 'My account' }))
     expect(window.location.pathname).toBe('/t/acme/me')
+  })
+
+  it("shows the AI updates the gateway delivered in the bell, worded, linked under the workspace, and live (LLM spec H1)", async () => {
+    const { parseLlmEvent } = await import('../../src/domain/rules/llmNotifications')
+    const { frames } = await import('../fixtures/llmEvents')
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    const updates = createStore<readonly import('../../src/domain/rules/llmNotifications').LlmUpdate[]>([])
+    render(<App basename="/t/acme" remotes={ALL} llmUpdates={updates} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(screen.queryByText('AI updates')).not.toBeInTheDocument()
+    act(() => updates.set([parseLlmEvent('llm.GenerationCompleted', frames.completed())!]))
+    const link = screen.getByRole('link', { name: 'Deliverable generated — Partly supported; 2 gaps, 1 failed' })
+    expect(link.getAttribute('href')).toMatch(/^\/t\/acme\/drafting\/tenders\/[^/]+\/generations\/[^/]+$/)
+    fireEvent.click(link)
+    expect(window.location.pathname).toMatch(/^\/t\/acme\/drafting\/tenders\//)
   })
 
   it('marks the slot a remote loads into, with the "Oops!" heading for the screen shown when it cannot load', () => {

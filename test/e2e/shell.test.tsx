@@ -47,8 +47,8 @@ const CONTAINER = '__platform_mfe_dashboard'
 const TENDERS_ENTRY = '/remotes/tenders/1.0.0/remoteEntry.js'
 /** The global mfe-tender's remoteEntry.js defines. */
 const TENDERS_CONTAINER = '__platform_mfe_tenders'
-/** mfe-drafting, mfe-workflow-designer, mfe-admin and mfe-me: each a remote on the SDK's hooks, named by its manifest key. */
-const OTHER_REMOTES = ['drafting', 'workflows', 'admin', 'me'] as const
+/** mfe-drafting, mfe-workflow-designer, mfe-admin, mfe-billing and mfe-me: each a remote on the SDK's hooks, named by its manifest key. */
+const OTHER_REMOTES = ['drafting', 'workflows', 'admin', 'billing', 'me'] as const
 const otherEntry = (name: string) => `/remotes/${name}/1.0.0/remoteEntry.js`
 const TENANT = '7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f'
 const EMAIL = 'ada@acme.test'
@@ -107,14 +107,14 @@ async function tendersModule(): Promise<{ default: ComponentType }> {
   return { default: Tenders }
 }
 
-/** A remote (drafting, workflows, admin, me) that reads the user and the workspace from the shell's SDK. */
+/** A remote (drafting, workflows, admin, billing, me) that reads the user and the workspace from the shell's SDK. */
 async function otherModule(name: string): Promise<{ default: ComponentType }> {
   const { useCurrentUser, useWorkspace } = await import('@bcbp-solutions-fzc-llc/frontend-sdk/react')
   function Remote() {
     const user = useCurrentUser()
     const workspace = useWorkspace()
     // As a remote's own router does: the URL is read once, when it mounts.
-    const [mountedAt] = useState(() => window.location.pathname)
+    const [mountedAt] = useState(() => window.location.pathname + window.location.search)
     return createElement(
       'main',
       null,
@@ -362,6 +362,7 @@ describe('the shell, end to end', () => {
     ['drafting', '/t/acme/drafting/sections/S-1'],
     ['workflows', '/t/acme/workflows/W-1/editor'],
     ['admin', '/t/acme/admin/users'],
+    ['billing', '/t/acme/billing/invoices'],
     ['me', '/t/acme/me/profile'],
   ])('a deep link to /t/<slug>/%s/… loads only that remote, there, after sign-in', async (name, path) => {
     await load(path)
@@ -370,6 +371,30 @@ describe('the shell, end to end', () => {
     await screen.findByRole('heading', { name: `${name} for Ada Lovelace in acme` }, { timeout: 5_000 })
     expect(window.location.pathname).toBe(path)
     expect(injected).toEqual([otherEntry(name)])
+  })
+
+  // Billing builds every provider return URL without the workspace (`TENANT_APP_BASE_URL/billing?checkout=success`,
+  // Commercial spec WS-COM-4): the SDK's move under /t/<slug>/ keeps the path, the query and the hash.
+  it("Billing's slug-free return URL, on a device that knows the workspace, ends under /t/<slug>/ with its query", async () => {
+    await signInByEmail()
+    await load('/billing?checkout=success')
+    await until(() => assigned.length > 0, 'the silent re-sign-in redirect')
+    await approveLogin()
+    await screen.findByRole('heading', { name: 'billing for Ada Lovelace in acme' }, { timeout: 5_000 })
+    expect(window.location.pathname + window.location.search).toBe('/t/acme/billing?checkout=success')
+    expect(screen.getByText('billing shows /t/acme/billing?checkout=success')).toBeInTheDocument()
+    // The remote loaded on this page load (the dashboard's entry is from the sign-in before it).
+    expect(injected.at(-1)).toBe(otherEntry('billing'))
+  })
+
+  it("Billing's slug-free return URL survives the sign-in of a device that does not know the workspace yet", async () => {
+    await load('/billing?payment_method=success#payment')
+    await userEvent.type(await emailBox(), EMAIL)
+    await userEvent.click(continueButton())
+    await until(() => assigned.length > 0, 'the redirect to Keycloak')
+    await approveLogin()
+    await screen.findByRole('heading', { name: 'billing for Ada Lovelace in acme' }, { timeout: 5_000 })
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/t/acme/billing?payment_method=success#payment')
   })
 
   it("a remote's useRefreshSessionContext reloads P-35 at once and the remote follows its new roles, without a reload", async () => {

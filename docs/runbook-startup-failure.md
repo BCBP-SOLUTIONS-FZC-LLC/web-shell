@@ -16,7 +16,7 @@ When `bootstrap()` throws after `initializeCore`, the shell logs one **essential
 
 The collector gateway forwards logs to Loki over OTLP (`examples/collector/gateway.yaml`, `LOGS_OTLP_ENDPOINT`). Loki indexes `service.name` as the label `service_name`.
 
-Nothing is reported when `initializeCore` itself throws (no identity to report under) or when the browser cannot reach `/otel` at all (offline, or the collector is down). The user's console still has the error.
+Nothing reaches the collector when `initializeCore` itself throws (no identity to report under) or when the browser cannot reach `/otel` at all (offline, or the collector is down). In the first case the shell does not write to the console (it never does: every log goes through the SDK); it hands the error to the browser's own error reporting (`reportError`), so it shows in the console as an uncaught error and in any error monitor listening on `window`. In the second the SDK's logger still has it in the page.
 
 ## Alert (example)
 

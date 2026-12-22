@@ -194,6 +194,14 @@ const remoteBuild = () => builtRemote('REMOTE_DIST', REMOTE)
 export const ACCOUNT = 'me'
 const accountBuild = () => builtRemote('ME_DIST', ACCOUNT)
 
+/** The Plan & Billing remote (App.tsx BILLING_REMOTE). BILLING_DIST: mfe-billing's dist/tenant; without it the manifest has no `billing`. */
+export const BILLING = 'billing'
+const billingBuild = () => builtRemote('BILLING_DIST', BILLING)
+
+/** The operator console's Commercial remote. BILLING_OPERATOR_DIST: mfe-billing's dist/operator; without it the operator manifest lists only `operator`. */
+export const BILLING_OPERATOR = 'billing-operator'
+const billingOperatorBuild = () => builtRemote('BILLING_OPERATOR_DIST', BILLING_OPERATOR)
+
 /** OPERATOR_DIST: a built mfe-operator dist/ (the operator contract run); without it the operator deployment serves the stand-in. */
 const operatorBuild = () => builtRemote('OPERATOR_DIST', OPERATOR_REMOTE)
 
@@ -229,11 +237,14 @@ export async function startServers(): Promise<{ app: string; operator: string; i
   const real = remoteBuild()
   /** The real mfe-me build (ME_DIST), or undefined: then the manifest lists no `me`. */
   const account = accountBuild()
+  /** The real mfe-billing tenant build (BILLING_DIST), or undefined: then the manifest lists no `billing`. */
+  const billing = billingBuild()
   const manifest = {
     ...(real
       ? { [REMOTE]: { entry: `${real.base}remoteEntry.js`, version: real.version, ownerDomain: 'portal', integrity: real.integrity } }
       : { [REMOTE]: { entry: entryPath, version: '1.0.0', ownerDomain: 'portal', integrity } }),
     ...(account ? { [ACCOUNT]: { entry: `${account.base}remoteEntry.js`, version: account.version, ownerDomain: 'iam', integrity: account.integrity } } : {}),
+    ...(billing ? { [BILLING]: { entry: `${billing.base}remoteEntry.js`, version: billing.version, ownerDomain: 'billing', integrity: billing.integrity } } : {}),
   }
   const headers = {
     'Content-Security-Policy': buildCsp(idp),
@@ -271,7 +282,7 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     if (p === '/config/runtime.json') return json(res, 200, runtimeConfig)
     if (p === '/remotes/manifest.json') return json(res, 200, manifest)
     if (!real && p === entryPath) return send(res, 200, REMOTE_ENTRY, TYPES['.js']!)
-    const served = [real, account].find((b) => b && p.startsWith(b.base))
+    const served = [real, account, billing].find((b) => b && p.startsWith(b.base))
     if (served) {
       const real = served
       const file = normalize(join(real.dir, p.slice(real.base.length)))
@@ -305,6 +316,31 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f/seat-usage') {
       return json(res, 200, { active_users: 3, pending_invitations: 0, licensed_seats: 10 })
     }
+    // Usage & Metering UM-T1 for the quota banner (an owner is asked): a paid workspace with its LLM tokens well inside the
+    // limit shows none. The shape is the service's UsageView (test/fixtures/contracts/commercial-usage-metering.swagger.json).
+    // A 404 here would do for the shell, but the SDK's client aborts the connection after an error answer, which Chromium
+    // reports as a failed request, and the dashboard contract counts those.
+    if (p === '/api/v1/tenants/7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f/usage') {
+      return json(res, 200, {
+        tenant_id: '7d3c1f9e-2b4a-4c6d-8e0f-1a2b3c4d5e6f',
+        model_tier: 'standard',
+        period: { kind: 'calendar_month', start: '2026-12-01T00:00:00Z', end: '2027-01-01T00:00:00Z' },
+        freshness: { as_of: '2026-12-21T12:00:00Z', ingest_lag_seconds: 5 },
+        resources: {
+          llm_tokens: {
+            status: 'ok',
+            used: 1_000,
+            limit: 100_000,
+            remaining: 99_000,
+            unlimited: false,
+            plan_quota: { used: 1_000, limit: 100_000 },
+            addon: { balance_remaining: 0, capacity: 0, settled_this_period: 0, used: 0 },
+            activation: { active: true, active_version: 1, entitlement_version: 1 },
+          },
+          api_requests: { status: 'ok', used: 10, limit: 100_000, remaining: 99_990, unlimited: false, rate_limit_rps: 50, sampled_at: '2026-12-21T12:00:00Z', activation: { active: true, active_version: 1, entitlement_version: 1 } },
+        },
+      })
+    }
     // nginx's SPA rule: only extension-less paths are app routes; a missing file is 404.
     if (/^\/(api|otel|config|remotes|assets)(\/|$)/.test(p) || extname(p)) {
       const file = normalize(join(DIST, p))
@@ -324,10 +360,14 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     auth: { ...runtimeConfig.auth, operatorRealm: OPERATOR_REALM, operatorClientId: OPERATOR_CLIENT },
   }
   const realOperator = operatorBuild()
+  const realBillingOperator = billingOperatorBuild()
   const operatorManifest = {
     [OPERATOR_REMOTE]: realOperator
       ? { entry: `${realOperator.base}remoteEntry.js`, version: realOperator.version, ownerDomain: 'iam', integrity: realOperator.integrity }
       : { entry: operatorEntryPath, version: '1.0.0', ownerDomain: 'iam', integrity: operatorIntegrity },
+    ...(realBillingOperator
+      ? { [BILLING_OPERATOR]: { entry: `${realBillingOperator.base}remoteEntry.js`, version: realBillingOperator.version, ownerDomain: 'billing', integrity: realBillingOperator.integrity } }
+      : {}),
   }
   operatorServer.on('request', async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', operator)
@@ -343,9 +383,10 @@ export async function startServers(): Promise<{ app: string; operator: string; i
     if (p === '/config/runtime.json') return json(res, 200, operatorConfig)
     if (p === '/remotes/manifest.json') return json(res, 200, operatorManifest)
     if (!realOperator && p === operatorEntryPath) return send(res, 200, OPERATOR_ENTRY, TYPES['.js']!)
-    if (realOperator && p.startsWith(realOperator.base)) {
-      const file = normalize(join(realOperator.dir, p.slice(realOperator.base.length)))
-      if (!file.startsWith(realOperator.dir) || !existsSync(file) || file.endsWith('.map')) return send(res, 404, 'Not Found', 'text/plain')
+    const servedOperator = [realOperator, realBillingOperator].find((b) => b && p.startsWith(b.base))
+    if (servedOperator) {
+      const file = normalize(join(servedOperator.dir, p.slice(servedOperator.base.length)))
+      if (!file.startsWith(servedOperator.dir) || !existsSync(file) || file.endsWith('.map')) return send(res, 404, 'Not Found', 'text/plain')
       return send(res, 200, readFileSync(file), TYPES[extname(file)] ?? 'application/octet-stream')
     }
     if (p.startsWith('/api/')) {

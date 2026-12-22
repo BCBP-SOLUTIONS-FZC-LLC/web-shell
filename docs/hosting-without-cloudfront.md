@@ -30,7 +30,7 @@ Each environment also mounts its own `/config/runtime.json` and `/remotes/manife
 
 ## Live updates (Workflow's stream)
 
-The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell's origin (Workflow Stream Gateway; ticket minted with `POST /api/v1/stream/tickets`). The image serves no `/api`, so the proxy or edge that does must route that path to the Stream Gateway (the Gateway's Swagger carves it out of the standard gateway chain) and for it:
+The browser opens `EventSource` on `GET /api/v1/stream?ticket=…` on the shell's origin (the shell itself does so once per page, from the main thread, only where its runtime flag `shell.llmNotifications` is `true`; the remotes' live-update clients open it too) (Workflow Stream Gateway; ticket minted with `POST /api/v1/stream/tickets`). The image serves no `/api`, so the proxy or edge that does must route that path to the Stream Gateway (the Gateway's Swagger carves it out of the standard gateway chain) and for it:
 
 | Need | Why |
 |---|---|

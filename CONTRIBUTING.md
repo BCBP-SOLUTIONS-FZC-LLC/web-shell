@@ -58,10 +58,12 @@ src/
     features/session-screens/ ← Sign-in, signed out, session ended, device clock, wrong workspace, workspace not found, workspace unavailable (A6/A8), workspace not loaded, workspace upgraded (A5) (components)
     components/          ← BrandLogo, Icons (the sidebar's line icons), PageLinks
     widgets/             ← Sidebar (AppSidebar), update notice, workspace banners, read-only notice, missing-permissions notice (state passed in, or mounted only while it holds)
-  application/           ← Use cases (no React, no browser APIs): resolveWorkspace, requestPasswordReset, loadSessionContext, loadWorkspaceStatus; signIn.ts
+  application/           ← Use cases (no React, no browser APIs): resolveWorkspace, requestPasswordReset, loadSessionContext, loadWorkspaceStatus, refreshTokenQuota; signIn.ts
   domain/                ← Contracts, errors, rules: RememberedEmailRepository, WorkspaceStatusSource, UpgradeWelcomeRepository, SidebarPreferenceRepository, WorkspaceNotFoundError, permissions (role map), identifier (sign-in box), workspaceAccess (P-35 refusals → workspace state), workspaceBanners (which banner, to whom)
   infrastructure/
     api/iam.ts           ← PUB-1 resolver and P-35 session context (the SDK's /auth ports); P-1 and P-27 for the banners
+    api/usage.ts         ← Usage & Metering UM-T1 for the quota banner (TokenQuotaSource)
+    telemetry/metrics.ts ← the shell's Tier 3 metrics over the SDK's meters (ShellMetrics)
     auth/passwordReset.ts ← Keycloak reset-credentials URL for a workspace
     storage/rememberedEmail.ts ← "Remember Email" in localStorage (the one raw-storage file)
     storage/upgradeWelcome.ts  ← A5 seen flag, through the SDK's storage('shell')

@@ -69,6 +69,7 @@ const ICONS: Record<string, (p: { className?: string }) => ReactNode> = {
   'drafting.section': DraftingIcon,
   'drafting.generation': InboxIcon,
   'drafting.approve': UsersIcon,
+  'drafting.ask': DraftingIcon,
   workflows: WorkflowsIcon,
   'workflows.all': TendersListIcon,
   'workflows.modules': ModulesIcon,

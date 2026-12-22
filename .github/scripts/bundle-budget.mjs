@@ -8,10 +8,15 @@ import { gzipSync } from 'node:zlib'
 
 const DIST = 'dist'
 const KB = 1024
-/** Limits, about 15–20% over the size on 2026-11-05 (entry 8 KB, JS+CSS 247 KB, largest 67 KB, images 2.2 MB). */
+/**
+ * Limits, about 15–20% over the size on 2026-11-05 (entry 8 KB, JS+CSS 247 KB, largest 67 KB, images 2.2 MB). The entry limit went
+ * from 12 to 13 KB on 2026-12-22: the entry chunk carries the whole English catalogue (the static unavailable page imports
+ * `en.json` itself), which grew from 165 to 201 keys with Plan & Billing, the AI updates and the Drafting menu. The way to win
+ * it back is to stop bundling the catalogue into the entry (docs/architecture/constitution-assessment.md, V8).
+ */
 export const BUDGET = {
   /** The scripts index.html loads before anything else (the async boundary). */
-  entry: 12 * KB,
+  entry: 13 * KB,
   /** Every JS and CSS file the shell can load (gzip). */
   total: 300 * KB,
   /** Any single JS or CSS file (gzip). */

@@ -22,8 +22,18 @@ export interface AppTopBarProps {
   onToggleSidebar(): void
   /** Unread notifications (notification-api); the bell shows a badge when above 0, nothing while unknown. */
   unread?: number | undefined
+  /** The AI updates the gateway delivered (LLM spec H1), newest first, worded and linked by the caller; none draws nothing. */
+  updates?: readonly BellUpdate[] | undefined
   /** Web Push opt-in, when the environment has a VAPID key: the popover offers a button to turn it on or off. */
   push?: PushControl | undefined
+}
+
+/** One AI update in the bell: its words, and where it opens (`to` for the router, `href` for the link). */
+export interface BellUpdate {
+  id: string
+  text: string
+  to: string
+  href: string
 }
 
 type ThemeMode = 'theme-1' | 'theme-2' | 'theme-3' | 'theme-4' | 'theme-5'
@@ -73,7 +83,7 @@ const ITEM =
  * notifications bell and the user's avatar, which opens the user's details (name, email), My account, Theme mode,
  * Settings and Sign out. The theme is the page's `data-theme`, which the shell already keeps for every remote.
  */
-export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onToggleSidebar, unread, push }: AppTopBarProps) {
+export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onToggleSidebar, unread, push, updates }: AppTopBarProps) {
   const text = useShellText()
   const menuId = useId()
   const bellId = useId()
@@ -180,6 +190,20 @@ export function AppTopBar({ user, account, settings, onNavigate, onSignOut, onTo
             <p className="mt-1 text-[color:var(--chrome-muted)]">
               {unread ? text('app.frame.unreadNotifications', { count: String(unread) }) : text('app.frame.noNotifications')}
             </p>
+            {updates && updates.length > 0 ? (
+              <div className="mt-3 border-t border-[color:var(--chrome-edge)] pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--chrome-muted)]">{text('app.llm.title')}</p>
+                <ul className="mt-1 max-h-64 overflow-y-auto">
+                  {updates.map((u) => (
+                    <li key={u.id}>
+                      <a href={u.href} onClick={(e) => openAccount(e, u.to)} className={`${ITEM} px-0 py-2 leading-snug`}>
+                        {u.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {push && pushState && pushState !== 'unsupported' ? (
               <div className="mt-3 border-t border-[color:var(--chrome-edge)] pt-3">
                 {pushState === 'blocked' ? (

@@ -2,6 +2,7 @@
 // UI hints only, like the role map: the audience comes from the UI permissions, never more than IAM
 // allows. "Settings still applying" (`realm_sync_pending`) belongs to the SSO settings screen (E6) in
 // mfe-admin, not to the shell.
+import type { TokenQuota } from '../repositories/tokenQuota'
 import type { SeatUsage, TenantStatus } from '../repositories/workspaceStatus'
 
 export type WorkspaceBanner =
@@ -18,6 +19,12 @@ export type WorkspaceBanner =
   | { kind: 'seats-full'; seats: number }
   /** Tenant admin: the workspace has no owner. */
   | { kind: 'ownerless' }
+  /**
+   * Owner and tenant admin: the LLM token meter (Usage & Metering UM-T1) is at 80 % or more (`warning`, `percent` of the
+   * limit used, 80 when the limit is not known) or at the limit (`exceeded`). Members learn at the point of use.
+   */
+  | { kind: 'quota'; state: 'warning'; percent: number }
+  | { kind: 'quota'; state: 'exceeded' }
 
 /** Who is looking, from the UI permissions. */
 export interface BannerAudience {
@@ -39,12 +46,19 @@ function trialDays(remaining: number): number {
   return remaining < DAY_MS ? 0 : Math.max(1, Math.round(remaining / DAY_MS))
 }
 
+/** The share of the limit used, a whole percent from 1 to 99 (a warning is under the limit); 80, where the meter starts to warn, when it is not known. */
+function percentUsed(q: TokenQuota): number {
+  if (typeof q.used !== 'number' || typeof q.limit !== 'number' || q.limit <= 0) return 80
+  return Math.min(99, Math.max(1, Math.floor((q.used / q.limit) * 100)))
+}
+
 /** The banners for this user, in display order. */
 export function workspaceBanners(
   tenant: TenantStatus | undefined,
   seats: SeatUsage | undefined,
   who: BannerAudience,
   now: number,
+  quota?: TokenQuota,
 ): WorkspaceBanner[] {
   const banners: WorkspaceBanner[] = []
   const trialEnd = time(tenant?.trialEndsAt)
@@ -57,6 +71,8 @@ export function workspaceBanners(
     banners.push({ kind: 'seats-full', seats: seats.licensedSeats })
   }
   if (tenant?.ownerlessSince !== undefined && who.manager && !who.owner) banners.push({ kind: 'ownerless' })
+  if (who.manager && quota?.status === 'exceeded') banners.push({ kind: 'quota', state: 'exceeded' })
+  else if (who.manager && quota?.status === 'warning') banners.push({ kind: 'quota', state: 'warning', percent: percentUsed(quota) })
   return banners
 }
 
@@ -83,3 +99,27 @@ export function recentlyUpgraded(tenant: TenantStatus | undefined, now: number):
   // first load after it (seconds later) welcomes the owner even on a device a little behind.
   return now >= started - CLOCK_SKEW_MS && now - started < UPGRADE_WELCOME_DAYS * DAY_MS
 }
+
+/** The banner an action sits on (`read_only` is the read-only notice), as a metric label: a closed set. */
+export type BannerName = 'trial' | 'trial_ended' | 'past_due' | 'seats_full' | 'quota_warning' | 'quota_exceeded' | 'read_only'
+/** What the action does, as a metric label: a closed set. */
+export type ActionName = 'upgrade' | 'update_payment' | 'buy_seats' | 'buy_tokens' | 'reactivate'
+
+/** A banner's name for the count of its actions; none for one that has no action (`ownerless`). */
+export function bannerName(b: WorkspaceBanner): BannerName | undefined {
+  switch (b.kind) {
+    case 'trial':
+      return 'trial'
+    case 'trial-ended':
+      return 'trial_ended'
+    case 'past-due':
+      return 'past_due'
+    case 'seats-full':
+      return 'seats_full'
+    case 'quota':
+      return b.state === 'warning' ? 'quota_warning' : 'quota_exceeded'
+    case 'ownerless':
+      return undefined
+  }
+}
+
